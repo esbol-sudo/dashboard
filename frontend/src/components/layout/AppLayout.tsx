@@ -1,0 +1,125 @@
+import { Link, Outlet } from "@tanstack/react-router";
+import { LogOut, Menu } from "lucide-react";
+import { useState } from "react";
+
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { Skeleton } from "@/components/ui/skeleton";
+import { UnauthorizedError } from "@/api/client";
+import { useLogout, useMe } from "@/lib/auth";
+import { LoginPage } from "@/pages/LoginPage";
+
+import { NAV } from "./nav";
+
+function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
+  return (
+    <nav className="flex flex-col gap-1">
+      {NAV.map(({ to, label, icon: Icon }) => (
+        <Link
+          key={to}
+          to={to}
+          onClick={onNavigate}
+          activeOptions={{ exact: to === "/" }}
+          className="flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground data-[status=active]:bg-sidebar-accent data-[status=active]:text-sidebar-accent-foreground"
+        >
+          <Icon className="size-4" />
+          {label}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+function Brand() {
+  return <div className="px-3 text-lg font-semibold tracking-tight">LifeOS</div>;
+}
+
+export function AppLayout() {
+  const me = useMe();
+  const logout = useLogout();
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  if (me.isPending) {
+    return (
+      <div className="flex min-h-svh items-center justify-center">
+        <Skeleton className="h-8 w-40" />
+      </div>
+    );
+  }
+  if (me.error instanceof UnauthorizedError) return <LoginPage />;
+  if (me.isError) {
+    return (
+      <div className="flex min-h-svh items-center justify-center p-4 text-muted-foreground">
+        API недоступно. Проверьте, что контейнер api запущен.
+      </div>
+    );
+  }
+
+  const user = me.data;
+  const initials = (user.name ?? user.email).slice(0, 2).toUpperCase();
+
+  return (
+    <div className="flex min-h-svh bg-background">
+      <aside className="hidden w-60 shrink-0 flex-col gap-6 border-r border-sidebar-border bg-sidebar p-4 md:flex">
+        <Brand />
+        <NavLinks />
+      </aside>
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="flex h-14 items-center gap-2 border-b px-4">
+          <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+            <SheetTrigger asChild>
+              <Button variant="ghost" size="icon" className="md:hidden" aria-label="Меню">
+                <Menu />
+              </Button>
+            </SheetTrigger>
+            <SheetContent side="left" className="w-64 gap-6 p-4">
+              <SheetTitle asChild>
+                <div>
+                  <Brand />
+                </div>
+              </SheetTitle>
+              <NavLinks onNavigate={() => setMobileOpen(false)} />
+            </SheetContent>
+          </Sheet>
+
+          <div className="ml-auto">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="icon" className="rounded-full" aria-label="Аккаунт">
+                  <Avatar className="size-8">
+                    {user.picture_url && <AvatarImage src={user.picture_url} alt="" />}
+                    <AvatarFallback>{initials}</AvatarFallback>
+                  </Avatar>
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuLabel className="font-normal">
+                  <div className="font-medium">{user.name ?? "—"}</div>
+                  <div className="text-xs text-muted-foreground">{user.email}</div>
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onSelect={() => logout.mutate()}>
+                  <LogOut /> Выйти
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        </header>
+
+        <main className="mx-auto w-full max-w-6xl flex-1 p-4 md:p-8">
+          <Outlet />
+        </main>
+      </div>
+    </div>
+  );
+}
