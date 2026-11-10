@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { AlertCircle, Flame } from "lucide-react";
 
 import { useEntries, useHabits, useMetrics, useToday, useToggleCheck } from "@/api/dashboard";
+import { useAppStats, useReminders } from "@/api/applications";
 import { useDigest } from "@/api/jobs";
 import { ColorDot, EmptyState, PageHeader, StatTile } from "@/components/common";
 import { MetricQuickInput } from "@/components/metrics/MetricQuickInput";
@@ -29,6 +30,8 @@ export function TodayPage() {
   const entries = useEntries(today, today);
   const toggle = useToggleCheck();
   const digest = useDigest();
+  const appStats = useAppStats();
+  const reminders = useReminders();
 
   const due = (habits.data ?? []).filter((h) => h.due_today);
   const s = summary.data;
@@ -184,6 +187,62 @@ export function TodayPage() {
                   </li>
                 ))}
               </ul>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card className="lg:col-span-2">
+          <CardHeader>
+            <CardTitle className="text-base">Отклики</CardTitle>
+            <CardAction>
+              <MoreLink to="/applications">трекер</MoreLink>
+            </CardAction>
+          </CardHeader>
+          <CardContent className="grid gap-3">
+            {appStats.data && appStats.data.total > 0 && (
+              <div className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
+                <span>
+                  на этой неделе: <b className="tabular-nums">{appStats.data.applied_this_week}</b>
+                </span>
+                <span>
+                  в процессе: <b className="tabular-nums">{appStats.data.active}</b>
+                </span>
+                <span>
+                  ответили:{" "}
+                  <b className="tabular-nums">{Math.round(appStats.data.response_rate * 100)}%</b>
+                </span>
+                <span>
+                  воронка:{" "}
+                  <span className="tabular-nums">
+                    {appStats.data.funnel.map((f) => f.count).join(" → ")}
+                  </span>
+                </span>
+              </div>
+            )}
+            {reminders.data?.length ? (
+              <ul className="divide-y">
+                {reminders.data.map((a) => (
+                  <li key={a.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
+                    <span className="min-w-0 flex-1">
+                      <b className="font-medium">{a.company}</b>: {a.next_action ?? "следующий шаг"}
+                    </span>
+                    <span
+                      className={cn(
+                        "text-xs",
+                        a.next_action_at! < today
+                          ? "font-medium text-destructive"
+                          : "text-muted-foreground",
+                      )}
+                    >
+                      {a.next_action_at! < today
+                        ? `просрочено, ${fmtDay(a.next_action_at!)}`
+                        : "сегодня"}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-sm text-muted-foreground">Нет запланированных шагов на сегодня.</p>
             )}
           </CardContent>
         </Card>

@@ -115,6 +115,14 @@
 }
 
 /* Data-viz categorical palette (validated: adjacent CVD ΔE ≥ 8, light & dark steps) */
+/* native controls (scrollbars, date pickers) follow the theme */
+:root {
+  color-scheme: light;
+}
+.dark {
+  color-scheme: dark;
+}
+
 :root {
   --series-blue: #2a78d6;
   --series-orange: #eb6834;

@@ -2,8 +2,6 @@ import pytest
 
 from app.config import Settings
 
-MODULES = ["applications"]  # dashboard, jobs, resumes: own test files
-
 
 async def test_health(client):
     r = await client.get("/health")
@@ -11,21 +9,8 @@ async def test_health(client):
     assert r.json() == {"status": "ok", "db": "ok"}
 
 
-@pytest.mark.parametrize("module", MODULES)
-async def test_modules_require_auth(client, module):
-    r = await client.get(f"/{module}/ping")
-    assert r.status_code == 401
-
-
 async def test_me_unauthenticated(client):
     assert (await client.get("/auth/me")).status_code == 401
-
-
-@pytest.mark.parametrize("module", MODULES)
-async def test_modules_with_dev_bypass(client, bypass_auth, module):
-    r = await client.get(f"/{module}/ping")
-    assert r.status_code == 200
-    assert r.json()["module"] == module
 
 
 async def test_me_with_dev_bypass(client, bypass_auth):

@@ -54,6 +54,16 @@ async def generate_resume(resume_id: int) -> dict:
         return {"resume_id": row.id, "status": row.status}
 
 
-# Planned schedule (Phase 4-5), times in UTC:
-#   apps.mark_ghosted   0 12 * * *  - stale applications -> Ghosted
+@task_app.periodic(cron="0 12 * * *", periodic_id="mark_ghosted")
+@task_app.task(name="apps.mark_ghosted", queue="default")
+async def mark_ghosted(timestamp: int | None = None) -> int:
+    """Applications with no movement for 21 days and no planned next step -> Ghosted."""
+    from app.db import SessionLocal
+    from app.modules.applications.service import mark_ghosted as run
+
+    async with SessionLocal() as db:
+        return await run(db)
+
+
+# Planned (Phase 5), UTC:
 #   system.backup_db    0 8 * * *   - pg_dump -> S3

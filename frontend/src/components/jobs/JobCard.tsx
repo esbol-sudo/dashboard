@@ -6,12 +6,14 @@ import {
   ExternalLink,
   EyeOff,
   FileText,
+  KanbanSquare,
   Loader2,
   MapPin,
   RotateCcw,
 } from "lucide-react";
 
 import type { JobCard as Job } from "@/api/client";
+import { useCreateApplication } from "@/api/applications";
 import { useSetJobState } from "@/api/jobs";
 import { isBusy, useGenerateResume, useResumes } from "@/api/resumes";
 import { Badge } from "@/components/ui/badge";
@@ -61,6 +63,29 @@ function ResumeButton({ jobId }: { jobId: number }) {
       disabled={generate.isPending}
     >
       <FileText /> {latest?.status === "error" ? "Резюме ещё раз" : "Резюме"}
+    </Button>
+  );
+}
+
+/** Put the job on the application board (removes it from future digests). */
+function TrackButton({ job }: { job: Job }) {
+  const create = useCreateApplication();
+  if (job.status === "applied")
+    return (
+      <Button asChild size="sm" variant="ghost">
+        <Link to="/applications">
+          <KanbanSquare /> В трекере
+        </Link>
+      </Button>
+    );
+  return (
+    <Button
+      size="sm"
+      variant="ghost"
+      onClick={() => create.mutate({ job_id: job.id })}
+      disabled={create.isPending}
+    >
+      <KanbanSquare /> В трекер
     </Button>
   );
 }
@@ -159,6 +184,7 @@ export function JobCardView({ job, onOpen }: { job: Job; onOpen: (id: number) =>
           Описание
         </Button>
         <ResumeButton jobId={job.id} />
+        <TrackButton job={job} />
         <div className="ml-auto flex gap-1">
           {job.status === "saved" ? (
             <Button

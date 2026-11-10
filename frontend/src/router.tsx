@@ -1,10 +1,10 @@
 import { createRootRoute, createRoute, createRouter } from "@tanstack/react-router";
 
 import { AppLayout } from "@/components/layout/AppLayout";
+import { ApplicationsPage } from "@/pages/ApplicationsPage";
 import { HabitsPage } from "@/pages/HabitsPage";
 import { JobsPage } from "@/pages/JobsPage";
 import { MetricsPage } from "@/pages/MetricsPage";
-import { Placeholder } from "@/pages/Placeholder";
 import { ResumesPage } from "@/pages/ResumesPage";
 import { TasksPage } from "@/pages/TasksPage";
 import { TodayPage } from "@/pages/TodayPage";
@@ -24,18 +24,7 @@ const routeTree = rootRoute.addChildren([
   page("/tasks", TasksPage),
   page("/jobs", JobsPage),
   page("/resumes", ResumesPage),
-  page("/applications", () => (
-    <Placeholder
-      title="Отклики"
-      description="Канбан откликов и воронка."
-      phase="Фаза 4"
-      items={[
-        "Saved → Applied → Screening → Interview → Offer / Rejected",
-        "Next action и напоминания, автоматический статус Ghosted",
-        "Конверсия по этапам, источникам и версиям резюме",
-      ]}
-    />
-  )),
+  page("/applications", ApplicationsPage),
 ]);
 
 export const router = createRouter({ routeTree });
