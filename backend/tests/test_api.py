@@ -2,7 +2,7 @@ import pytest
 
 from app.config import Settings
 
-MODULES = ["jobs", "resumes", "applications"]  # dashboard: see test_dashboard.py
+MODULES = ["resumes", "applications"]  # dashboard, jobs: own test files
 
 
 async def test_health(client):

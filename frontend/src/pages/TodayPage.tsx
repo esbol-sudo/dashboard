@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { AlertCircle, Flame } from "lucide-react";
 
 import { useEntries, useHabits, useMetrics, useToday, useToggleCheck } from "@/api/dashboard";
+import { useDigest } from "@/api/jobs";
 import { ColorDot, EmptyState, PageHeader, StatTile } from "@/components/common";
 import { MetricQuickInput } from "@/components/metrics/MetricQuickInput";
 import { Badge } from "@/components/ui/badge";
@@ -9,6 +10,7 @@ import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/componen
 import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
 import { fmtDay, fmtDayLong, todayISO } from "@/lib/dates";
+import { fmtSalary } from "@/lib/jobFormat";
 import { cn } from "@/lib/utils";
 
 function MoreLink({ to, children }: { to: string; children: string }) {
@@ -26,6 +28,7 @@ export function TodayPage() {
   const metrics = useMetrics();
   const entries = useEntries(today, today);
   const toggle = useToggleCheck();
+  const digest = useDigest();
 
   const due = (habits.data ?? []).filter((h) => h.due_today);
   const s = summary.data;
@@ -40,7 +43,7 @@ export function TodayPage() {
         description={<span className="capitalize">{fmtDayLong(today)}</span>}
       />
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <StatTile
           label="Привычки"
           value={s ? `${s.habits_done} / ${s.habits_due}` : "—"}
@@ -55,6 +58,15 @@ export function TodayPage() {
           label="Задачи на сегодня"
           value={s ? s.tasks.length : "—"}
           hint={overdue ? `из них просрочено: ${overdue}` : "срок сегодня или раньше"}
+        />
+        <StatTile
+          label="Вакансии дня"
+          value={digest.data ? digest.data.items.length : "—"}
+          hint={
+            digest.data
+              ? `из них сохранено: ${digest.data.items.filter((j) => j.status === "saved").length}`
+              : "подборка ещё не собрана"
+          }
         />
       </div>
 
@@ -127,6 +139,48 @@ export function TodayPage() {
                     <ColorDot token={m.color} />
                     <span className="flex-1">{m.name}</span>
                     <MetricQuickInput metric={m} day={today} value={valueOf(m.id)} />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card className="lg:col-span-2">
+          <CardHeader>
+            <CardTitle className="text-base">Вакансии дня: лучшие</CardTitle>
+            <CardAction>
+              <MoreLink to="/jobs">вся подборка</MoreLink>
+            </CardAction>
+          </CardHeader>
+          <CardContent>
+            {digest.isPending ? (
+              <Skeleton className="h-16" />
+            ) : !digest.data?.items.length ? (
+              <EmptyState>
+                Подборка ещё не собрана. <MoreLink to="/jobs">Открыть вакансии</MoreLink>
+              </EmptyState>
+            ) : (
+              <ul className="divide-y">
+                {digest.data.items.slice(0, 3).map((j) => (
+                  <li key={j.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
+                    <span className="inline-flex h-6 min-w-9 items-center justify-center rounded-md border bg-muted px-1.5 text-xs font-semibold tabular-nums">
+                      {Math.round(j.score ?? 0)}
+                    </span>
+                    <a
+                      href={j.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="min-w-0 flex-1 truncate hover:underline"
+                    >
+                      {j.title}
+                    </a>
+                    <span className="text-sm text-muted-foreground">{j.company}</span>
+                    {fmtSalary(j) && (
+                      <Badge variant="outline" className="tabular-nums">
+                        {fmtSalary(j)}
+                      </Badge>
+                    )}
                   </li>
                 ))}
               </ul>

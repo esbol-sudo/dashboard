@@ -75,13 +75,12 @@
 
 | Источник | Способ | Примечание |
 |---|---|---|
-| hh.ru / hh.kz | официальный API | лучший источник для СНГ |
 | LinkedIn, Indeed, Glassdoor, Google Jobs | python-jobspy | не официально, используем бережно (раз в сутки, малые лимиты); LinkedIn может блокировать |
 | Greenhouse / Lever / Ashby | публичные JSON job-board API | список целевых компаний, очень чистые данные |
 | RemoteOK, Remotive, We Work Remotely | API / RSS | remote-вакансии |
 | Djinni, Telegram-каналы | RSS / Telegram Bot API (позже) | опционально |
 
-**Пайплайн (каждый день в 06:00):**
+**Пайплайн (каждый день в 11:00 UTC ≈ 6:00 по Остину; код в `backend/app/modules/jobs/`):**
 1. `fetch` из всех источников, затем нормализация в `jobs(id, source, external_id, url, title, company, location, remote, salary_min/max, currency, description, posted_at, hash)`.
 2. **Дедупликация** по `hash(company + normalized_title + location)` и по URL.
 3. **Жёсткие фильтры** из `search_profiles`: ключевые слова, стоп-слова, локация/remote, минимальная зарплата, seniority, возраст вакансии ≤ 7 дней, компании из blacklist.

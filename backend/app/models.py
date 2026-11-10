@@ -11,9 +11,16 @@ from app.modules.dashboard.models import (
     MetricEntry,
     Task,
 )
+from app.modules.jobs.models import Digest, FetchRun, Job, JobScore, JobState, SearchProfile
 
 __all__ = [
     "Base",
+    "Digest",
+    "FetchRun",
+    "Job",
+    "JobScore",
+    "JobState",
+    "SearchProfile",
     "Board",
     "BoardColumn",
     "Habit",

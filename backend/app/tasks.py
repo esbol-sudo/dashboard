@@ -30,8 +30,19 @@ async def heartbeat(timestamp: int) -> None:
     log.info("heartbeat ts=%s", timestamp)
 
 
-# Planned schedule (Phase 2-5), all times in UTC:
-#   jobs.fetch_all      0 6 * * *   - pull vacancies from every source
-#   jobs.build_digest   0 7 * * *   - score + pick top DAILY_JOBS_LIMIT
-#   apps.mark_ghosted   0 8 * * *   - stale applications -> Ghosted
-#   system.backup_db    0 3 * * *   - pg_dump -> S3
+# 11:00 UTC = 05:00 CST / 06:00 CDT: the digest is ready before an Austin morning.
+@task_app.periodic(cron="0 11 * * *", periodic_id="job_pipeline")
+@task_app.task(name="jobs.run_pipeline", queue="jobs", queueing_lock="job_pipeline")
+async def run_job_pipeline(timestamp: int | None = None) -> dict:
+    """Fetch all sources, score against every search profile, build today's digest."""
+    from app.db import SessionLocal
+    from app.modules.jobs.pipeline import run_pipeline
+
+    async with SessionLocal() as db:
+        run = await run_pipeline(db)
+        return {"run_id": run.id, "status": run.status}
+
+
+# Planned schedule (Phase 4-5), times in UTC:
+#   apps.mark_ghosted   0 12 * * *  - stale applications -> Ghosted
+#   system.backup_db    0 8 * * *   - pg_dump -> S3

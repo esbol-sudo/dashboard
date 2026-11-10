@@ -2,6 +2,7 @@ import { createRootRoute, createRoute, createRouter } from "@tanstack/react-rout
 
 import { AppLayout } from "@/components/layout/AppLayout";
 import { HabitsPage } from "@/pages/HabitsPage";
+import { JobsPage } from "@/pages/JobsPage";
 import { MetricsPage } from "@/pages/MetricsPage";
 import { Placeholder } from "@/pages/Placeholder";
 import { TasksPage } from "@/pages/TasksPage";
@@ -20,18 +21,7 @@ const routeTree = rootRoute.addChildren([
   page("/metrics", MetricsPage),
   page("/habits", HabitsPage),
   page("/tasks", TasksPage),
-  page("/jobs", () => (
-    <Placeholder
-      title="Вакансии дня"
-      description="Около 15 лучших вакансий в день по вашему профилю."
-      phase="Фаза 2"
-      items={[
-        "Сбор с hh, Greenhouse, Lever, Ashby, RemoteOK и других",
-        "Фильтры, дедупликация, оценка соответствия резюме",
-        "Действия: сгенерировать резюме, в трекер, скрыть",
-      ]}
-    />
-  )),
+  page("/jobs", JobsPage),
   page("/resumes", () => (
     <Placeholder
       title="Резюме"
