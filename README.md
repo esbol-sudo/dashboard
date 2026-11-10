@@ -36,8 +36,20 @@ Pre-commit: `pipx install pre-commit && pre-commit install` (до этого в�
 | `worker` | Procrastinate: фоновые и cron-задачи (сбор вакансий, скоринг, резюме) |
 | `web` | Caddy: статика SPA, `/api` → api, автоматический HTTPS в проде |
 
-## Вход через Google
+## Google: вход и Google Drive
 
-1. Google Cloud Console → APIs & Services → Credentials → OAuth client ID (Web application).
-2. Authorized redirect URIs: `http://localhost/api/auth/callback` и `https://app.<домен>/api/auth/callback`.
-3. В `.env` укажите `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `ALLOWED_EMAIL`, поставьте `DEV_AUTH_BYPASS=false`, затем `make up`.
+Один OAuth client на оба сценария.
+
+1. [Google Cloud Console](https://console.cloud.google.com/): создайте проект и включите **Google Drive API** (APIs & Services → Library).
+2. OAuth consent screen: тип External, добавьте scope `.../auth/drive.file` (он не «чувствительный», проверка Google не нужна). Затем **Publish app**: в режиме Testing refresh-токены живут 7 дней.
+3. Credentials → OAuth client ID (Web application), Authorized redirect URIs:
+   - `http://localhost/api/auth/callback` и `http://localhost/api/google/callback`
+   - `https://app.<домен>/api/auth/callback` и `https://app.<домен>/api/google/callback`
+4. В `.env` укажите `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `ALLOWED_EMAIL`, выполните `make up`.
+5. Вход: поставьте `DEV_AUTH_BYPASS=false`. Drive: «Резюме» → «Подключить Google Drive».
+
+Приложение видит только созданные им файлы (папка «LifeOS Resumes»). Refresh-токен хранится зашифрованным (ключ выводится из `SECRET_KEY`: если его сменить, Google нужно будет подключить заново).
+
+## Claude
+
+`ANTHROPIC_API_KEY` в `.env`, модель задаётся через `LLM_MODEL_RESUME` (по умолчанию `claude-opus-5-5`). После изменения выполните `docker compose up -d api worker`.

@@ -6,15 +6,18 @@ import {
   ExternalLink,
   EyeOff,
   FileText,
+  Loader2,
   MapPin,
   RotateCcw,
 } from "lucide-react";
 
 import type { JobCard as Job } from "@/api/client";
 import { useSetJobState } from "@/api/jobs";
+import { isBusy, useGenerateResume, useResumes } from "@/api/resumes";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Link } from "@tanstack/react-router";
+
 import { ago, fmtSalary } from "@/lib/jobFormat";
 import { cn } from "@/lib/utils";
 
@@ -24,6 +27,43 @@ const WORKPLACE: Record<string, string> = {
   onsite: "Офис",
   unknown: "Формат не указан",
 };
+
+/** Generate an ATS resume for this job, or show the one already made. */
+function ResumeButton({ jobId }: { jobId: number }) {
+  const resumes = useResumes();
+  const generate = useGenerateResume();
+  const latest = resumes.data?.find((r) => r.job_id === jobId);
+  if (latest && isBusy(latest.status))
+    return (
+      <Button size="sm" variant="ghost" disabled>
+        <Loader2 className="animate-spin" /> Резюме…
+      </Button>
+    );
+  if (latest?.status === "done")
+    return latest.doc_url ? (
+      <Button asChild size="sm" variant="ghost">
+        <a href={latest.doc_url} target="_blank" rel="noreferrer">
+          <FileText /> Резюме ↗
+        </a>
+      </Button>
+    ) : (
+      <Button asChild size="sm" variant="ghost">
+        <Link to="/resumes">
+          <FileText /> Резюме готово
+        </Link>
+      </Button>
+    );
+  return (
+    <Button
+      size="sm"
+      variant="ghost"
+      onClick={() => generate.mutate(jobId)}
+      disabled={generate.isPending}
+    >
+      <FileText /> {latest?.status === "error" ? "Резюме ещё раз" : "Резюме"}
+    </Button>
+  );
+}
 
 function ScoreBadge({ score }: { score: number | null }) {
   if (score === null) return null;
@@ -118,16 +158,7 @@ export function JobCardView({ job, onOpen }: { job: Job; onOpen: (id: number) =>
         <Button size="sm" variant="ghost" onClick={() => onOpen(job.id)}>
           Описание
         </Button>
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <span>
-              <Button size="sm" variant="ghost" disabled>
-                <FileText /> Резюме
-              </Button>
-            </span>
-          </TooltipTrigger>
-          <TooltipContent>ATS-резюме под вакансию появится в Фазе 3</TooltipContent>
-        </Tooltip>
+        <ResumeButton jobId={job.id} />
         <div className="ml-auto flex gap-1">
           {job.status === "saved" ? (
             <Button

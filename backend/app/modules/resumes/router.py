@@ -1,8 +1,230 @@
-from fastapi import APIRouter
+"""Resume Forge API: master resume, generation, results; Google Drive connection."""
+
+from datetime import UTC, datetime, timedelta
+
+from authlib.integrations.starlette_client import OAuth, OAuthError
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi.responses import RedirectResponse
+from sqlalchemy import select
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.auth.deps import current_user
+from app.auth.models import User
+from app.config import settings
+from app.db import get_session
+from app.modules.jobs.models import Job
+from app.modules.resumes import google
+from app.modules.resumes.models import GoogleAccount, MasterResumeRow, TailoredResume
+from app.modules.resumes.schemas import (
+    GenerateIn,
+    GoogleStatus,
+    MasterResume,
+    ResumeConfig,
+    ResumeDetail,
+    ResumeOut,
+)
 
 router = APIRouter(prefix="/resumes", tags=["resumes"])
+google_router = APIRouter(prefix="/google", tags=["google"])
+
+oauth = OAuth()
+oauth.register(
+    name="google_drive",
+    server_metadata_url="https://accounts.google.com/.well-known/openid-configuration",
+    client_id=settings.google_client_id,
+    client_secret=settings.google_client_secret,
+    client_kwargs={"scope": google.SCOPES},
+)
 
 
-@router.get("/ping")
-async def ping() -> dict:
-    return {"module": "resumes", "status": "stub"}
+def _out(row: TailoredResume, job: Job | None, detail: bool = False) -> ResumeOut:
+    data = ResumeOut.model_validate(row).model_dump()
+    data.update(job_title=job.title if job else None, job_company=job.company if job else None)
+    return ResumeDetail(**data, html=row.html) if detail else ResumeOut(**data)
+
+
+# ------------------------------------------------------------------ master
+
+
+@router.get("/config", response_model=ResumeConfig)
+async def resume_config() -> ResumeConfig:
+    return ResumeConfig(
+        llm_configured=bool(settings.anthropic_api_key), model=settings.llm_model_resume
+    )
+
+
+@router.get("/master", response_model=MasterResume | None)
+async def get_master(
+    user: User = Depends(current_user), db: AsyncSession = Depends(get_session)
+) -> MasterResume | None:
+    row = await db.get(MasterResumeRow, user.id)
+    return MasterResume.model_validate(row.data) if row else None
+
+
+@router.put("/master", response_model=MasterResume)
+async def put_master(
+    body: MasterResume, user: User = Depends(current_user), db: AsyncSession = Depends(get_session)
+) -> MasterResume:
+    data = body.model_dump()
+    stmt = insert(MasterResumeRow).values(user_id=user.id, data=data)
+    await db.execute(stmt.on_conflict_do_update(index_elements=["user_id"], set_={"data": data}))
+    await db.commit()
+    return body
+
+
+# ------------------------------------------------------------------ generation
+
+
+@router.post("/generate", response_model=ResumeOut, status_code=202)
+async def generate(
+    body: GenerateIn, user: User = Depends(current_user), db: AsyncSession = Depends(get_session)
+) -> ResumeOut:
+    from app.tasks import generate_resume
+
+    job = await db.get(Job, body.job_id)
+    if job is None:
+        raise HTTPException(404, "Job not found")
+    if await db.get(MasterResumeRow, user.id) is None:
+        raise HTTPException(409, "Сначала заполните мастер-резюме")
+    row = TailoredResume(
+        user_id=user.id, job_id=job.id, status="queued", model=settings.llm_model_resume
+    )
+    db.add(row)
+    await db.commit()
+    await generate_resume.defer_async(resume_id=row.id)
+    return _out(row, job)
+
+
+@router.get("", response_model=list[ResumeOut])
+async def list_resumes(
+    job_id: int | None = None,
+    user: User = Depends(current_user),
+    db: AsyncSession = Depends(get_session),
+) -> list[ResumeOut]:
+    q = (
+        select(TailoredResume, Job)
+        .outerjoin(Job, Job.id == TailoredResume.job_id)
+        .where(TailoredResume.user_id == user.id)
+        .order_by(TailoredResume.id.desc())
+        .limit(200)
+    )
+    if job_id is not None:
+        q = q.where(TailoredResume.job_id == job_id)
+    return [_out(r, j) for r, j in (await db.execute(q)).all()]
+
+
+async def _owned(db: AsyncSession, resume_id: int, user: User) -> TailoredResume:
+    row = await db.get(TailoredResume, resume_id)
+    if row is None or row.user_id != user.id:
+        raise HTTPException(404, "Resume not found")
+    return row
+
+
+@router.get("/{resume_id}", response_model=ResumeDetail)
+async def get_resume(
+    resume_id: int, user: User = Depends(current_user), db: AsyncSession = Depends(get_session)
+) -> ResumeOut:
+    row = await _owned(db, resume_id, user)
+    job = await db.get(Job, row.job_id) if row.job_id else None
+    return _out(row, job, detail=True)
+
+
+@router.post("/{resume_id}/retry", response_model=ResumeOut, status_code=202)
+async def retry(
+    resume_id: int, user: User = Depends(current_user), db: AsyncSession = Depends(get_session)
+) -> ResumeOut:
+    """Re-run a failed generation or a failed Drive upload (LLM is not re-billed if done)."""
+    from app.tasks import generate_resume
+
+    row = await _owned(db, resume_id, user)
+    stale = row.updated_at < datetime.now(UTC) - timedelta(minutes=10)
+    if row.status in ("queued", "tailoring", "uploading") and not stale:
+        raise HTTPException(409, "Генерация уже идёт")
+    row.status, row.error = "queued", None
+    await db.commit()
+    await db.refresh(row)  # updated_at is set by the database
+    await generate_resume.defer_async(resume_id=row.id)
+    job = await db.get(Job, row.job_id) if row.job_id else None
+    return _out(row, job)
+
+
+@router.delete("/{resume_id}", status_code=204)
+async def delete_resume(
+    resume_id: int, user: User = Depends(current_user), db: AsyncSession = Depends(get_session)
+) -> Response:
+    """Removes the record only; files in Google Drive are left untouched."""
+    await db.delete(await _owned(db, resume_id, user))
+    await db.commit()
+    return Response(status_code=204)
+
+
+# ------------------------------------------------------------------ Google
+
+
+@google_router.get("/status", response_model=GoogleStatus)
+async def google_status(
+    user: User = Depends(current_user), db: AsyncSession = Depends(get_session)
+) -> GoogleStatus:
+    acc = await db.get(GoogleAccount, user.id)
+    return GoogleStatus(
+        configured=bool(settings.google_client_id and settings.google_client_secret),
+        connected=acc is not None,
+        email=acc.email if acc else None,
+        folder_url=google.folder_url(acc.folder_id) if acc else None,
+    )
+
+
+@google_router.get("/connect")
+async def google_connect(request: Request, _: User = Depends(current_user)):
+    if not settings.google_client_id:
+        raise HTTPException(500, "GOOGLE_CLIENT_ID не задан в .env")
+    redirect_uri = f"{settings.public_url.rstrip('/')}/api/google/callback"
+    # offline + consent: Google returns a refresh token every time we connect
+    return await oauth.google_drive.authorize_redirect(
+        request,
+        redirect_uri,
+        access_type="offline",
+        prompt="consent",
+        include_granted_scopes="true",
+    )
+
+
+@google_router.get("/callback")
+async def google_callback(
+    request: Request, user: User = Depends(current_user), db: AsyncSession = Depends(get_session)
+):
+    try:
+        token = await oauth.google_drive.authorize_access_token(request)
+    except OAuthError as e:
+        raise HTTPException(400, f"OAuth error: {e.error}") from e
+    refresh = token.get("refresh_token")
+    if not refresh:
+        raise HTTPException(
+            400, "Google не вернул refresh token: отзовите доступ и подключите снова"
+        )
+    if google.SCOPES.split()[-1] not in token.get("scope", ""):
+        raise HTTPException(
+            400, "Не выдан доступ к Google Drive: отметьте галочку на экране Google"
+        )
+    email = (token.get("userinfo") or {}).get("email")
+    acc = await db.get(GoogleAccount, user.id)
+    if acc is None:
+        db.add(
+            GoogleAccount(user_id=user.id, email=email, refresh_token_enc=google.encrypt(refresh))
+        )
+    else:
+        acc.email, acc.refresh_token_enc = email, google.encrypt(refresh)
+    await db.commit()
+    return RedirectResponse("/resumes?google=connected")
+
+
+@google_router.post("/disconnect", status_code=204)
+async def google_disconnect(
+    user: User = Depends(current_user), db: AsyncSession = Depends(get_session)
+) -> Response:
+    acc = await db.get(GoogleAccount, user.id)
+    if acc:
+        await db.delete(acc)
+        await db.commit()
+    return Response(status_code=204)

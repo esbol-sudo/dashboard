@@ -43,6 +43,17 @@ async def run_job_pipeline(timestamp: int | None = None) -> dict:
         return {"run_id": run.id, "status": run.status}
 
 
+@task_app.task(name="resumes.generate", queue="resumes", retry=0)
+async def generate_resume(resume_id: int) -> dict:
+    """Tailor the master resume to a job (Claude), render it, upload to Google Drive."""
+    from app.db import SessionLocal
+    from app.modules.resumes.service import generate
+
+    async with SessionLocal() as db:
+        row = await generate(db, resume_id)
+        return {"resume_id": row.id, "status": row.status}
+
+
 # Planned schedule (Phase 4-5), times in UTC:
 #   apps.mark_ghosted   0 12 * * *  - stale applications -> Ghosted
 #   system.backup_db    0 8 * * *   - pg_dump -> S3

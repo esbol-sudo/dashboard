@@ -12,11 +12,15 @@ from app.modules.dashboard.models import (
     Task,
 )
 from app.modules.jobs.models import Digest, FetchRun, Job, JobScore, JobState, SearchProfile
+from app.modules.resumes.models import GoogleAccount, MasterResumeRow, TailoredResume
 
 __all__ = [
     "Base",
     "Digest",
     "FetchRun",
+    "GoogleAccount",
+    "MasterResumeRow",
+    "TailoredResume",
     "Job",
     "JobScore",
     "JobState",

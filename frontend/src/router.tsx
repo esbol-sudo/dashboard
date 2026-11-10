@@ -5,6 +5,7 @@ import { HabitsPage } from "@/pages/HabitsPage";
 import { JobsPage } from "@/pages/JobsPage";
 import { MetricsPage } from "@/pages/MetricsPage";
 import { Placeholder } from "@/pages/Placeholder";
+import { ResumesPage } from "@/pages/ResumesPage";
 import { TasksPage } from "@/pages/TasksPage";
 import { TodayPage } from "@/pages/TodayPage";
 
@@ -22,18 +23,7 @@ const routeTree = rootRoute.addChildren([
   page("/habits", HabitsPage),
   page("/tasks", TasksPage),
   page("/jobs", JobsPage),
-  page("/resumes", () => (
-    <Placeholder
-      title="Резюме"
-      description="ATS-резюме под вакансию с сохранением в Google Docs."
-      phase="Фаза 3"
-      items={[
-        "Мастер-резюме как единственный источник фактов",
-        "Генерация под вакансию без выдуманных фактов",
-        "Google Doc и PDF в папке Resumes",
-      ]}
-    />
-  )),
+  page("/resumes", ResumesPage),
   page("/applications", () => (
     <Placeholder
       title="Отклики"

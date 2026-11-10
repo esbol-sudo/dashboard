@@ -62,3 +62,7 @@ export type JobProfile = S["ProfileOut"];
 export type JobProfilePatch = S["ProfilePatch"];
 export type FetchRun = S["RunOut"];
 export type JobStatus = NonNullable<JobCard["status"]>;
+export type MasterResume = S["MasterResume"];
+export type ResumeOut = S["ResumeOut"];
+export type ResumeDetail = S["ResumeDetail"];
+export type GoogleStatus = S["GoogleStatus"];
