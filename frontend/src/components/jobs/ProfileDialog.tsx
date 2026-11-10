@@ -64,6 +64,8 @@ export function ProfileDialog({ profile, onClose }: { profile: JobProfile; onClo
     hybrid_ok: profile.hybrid_ok,
     onsite_ok: profile.onsite_ok,
     open_to_relocation: profile.open_to_relocation,
+    us_citizen: profile.us_citizen,
+    has_clearance: profile.has_clearance,
   });
   const [sources, setSources] = useState<string[]>(profile.sources);
 
@@ -161,6 +163,8 @@ export function ProfileDialog({ profile, onClose }: { profile: JobProfile; onClo
                 ["hybrid_ok", "Гибрид"],
                 ["onsite_ok", "Офис"],
                 ["open_to_relocation", "Готов к переезду"],
+                ["us_citizen", "Гражданин США (иначе вакансии с clearance отсеиваются)"],
+                ["has_clearance", "Есть действующий security clearance"],
               ] as const
             ).map(([key, label]) => (
               <label

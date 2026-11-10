@@ -93,9 +93,28 @@ async def test_pipeline_builds_digest(client, fake_sources):
     assert latest["status"] == "ok"
 
 
+async def test_digest_drops_picks_that_stop_passing(client, fake_sources):
+    await client.get("/jobs/profile")  # creates the profile on first use
+    await _run()
+    assert (await client.get("/jobs/digest")).json()["items"]
+    # every canned job tops out at $190k -> all rejected after rescoring
+    await client.patch("/jobs/profile", json={"min_salary": 200_000})
+    await _run()
+    left = (await client.get("/jobs/digest")).json()["items"]
+    assert all(i["salary_max"] is None for i in left)  # only unknown-salary jobs survive
+    await client.patch("/jobs/profile", json={"min_salary": 130_000})
+    await _run()
+    assert len((await client.get("/jobs/digest")).json()["items"]) == 15  # refilled
+
+
 async def test_states_and_lists(client, fake_sources):
     await _run()
-    digest = (await client.get("/jobs/digest")).json()["items"]
+    # other test modules also create jobs: use only this module's canned ones ("CoN")
+    digest = [
+        i
+        for i in (await client.get("/jobs/digest")).json()["items"]
+        if i["company"].startswith("Co")
+    ]
     a, b = digest[0]["id"], digest[1]["id"]
 
     assert (await client.put(f"/jobs/{a}/state", json={"status": "saved"})).status_code == 204

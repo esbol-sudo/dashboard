@@ -1438,6 +1438,10 @@ export interface components {
             onsite_ok: boolean;
             /** Open To Relocation */
             open_to_relocation: boolean;
+            /** Us Citizen */
+            us_citizen: boolean;
+            /** Has Clearance */
+            has_clearance: boolean;
             /** Min Salary */
             min_salary: number | null;
             /** Target Salary */
@@ -1475,6 +1479,10 @@ export interface components {
             onsite_ok?: boolean | null;
             /** Open To Relocation */
             open_to_relocation?: boolean | null;
+            /** Us Citizen */
+            us_citizen?: boolean | null;
+            /** Has Clearance */
+            has_clearance?: boolean | null;
             /** Min Salary */
             min_salary?: number | null;
             /** Target Salary */

@@ -45,6 +45,9 @@ class SearchProfile(TimestampMixin, Base):
     hybrid_ok: Mapped[bool] = mapped_column(Boolean, default=True)
     onsite_ok: Mapped[bool] = mapped_column(Boolean, default=True)
     open_to_relocation: Mapped[bool] = mapped_column(Boolean, default=True)
+    # work eligibility: a non-citizen can't get a security clearance
+    us_citizen: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    has_clearance: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     min_salary: Mapped[int | None] = mapped_column(Integer)  # USD / year
     target_salary: Mapped[int | None] = mapped_column(Integer)
     max_age_days: Mapped[int] = mapped_column(Integer, default=14)

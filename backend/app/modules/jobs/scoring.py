@@ -9,6 +9,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Protocol
 
+from app.modules.jobs import eligibility
 from app.modules.jobs.normalize import classify_geo, contains_phrase, count_phrase
 
 SENIOR = re.compile(r"\b(senior|sr\.?|staff|lead|principal|iii|iv)\b", re.I)
@@ -31,6 +32,8 @@ class ProfileLike(Protocol):
     min_salary: int | None
     target_salary: int | None
     max_age_days: int
+    us_citizen: bool
+    has_clearance: bool
 
 
 class JobLike(Protocol):
@@ -102,6 +105,21 @@ def score_job(job: JobLike, p: ProfileLike, now: datetime) -> ScoreResult:
         if n:
             score -= 8
             flags.append(f"упоминается {w}")
+
+    # ---- work eligibility: security clearance / citizenship
+    el = eligibility.check(title, desc)
+    if el.citizenship_required and not p.us_citizen:
+        return _reject("требуется гражданство США")
+    if el.clearance and not p.has_clearance:
+        if el.clearance == "active":
+            return _reject("требуется действующий security clearance")
+        if not p.us_citizen:
+            return _reject("требуется получить security clearance (нужно гражданство)")
+    if el.clearance_soft and not p.has_clearance:
+        score -= 5
+        flags.append("может понадобиться clearance")
+    if el.us_person and not p.us_citizen:
+        flags.append("ITAR/FedRAMP: нужен U.S. person, green card подходит")
 
     # ---- workplace
     wp = job.workplace

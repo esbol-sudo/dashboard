@@ -90,6 +90,8 @@ DEFAULT_PROFILE = dict(
     hybrid_ok=True,
     onsite_ok=True,
     open_to_relocation=True,
+    us_citizen=False,  # U.S. Permanent Resident
+    has_clearance=False,
     min_salary=130_000,
     target_salary=160_000,
     max_age_days=30,
@@ -227,6 +229,17 @@ async def build_digest(db: AsyncSession, profile: SearchProfile, now: datetime) 
     acted = select(JobState.job_id).where(JobState.user_id == profile.user_id)
 
     keep = list(digest.job_ids) if digest else []
+    if keep:  # drop picks that no longer pass (profile or rules changed since)
+        still = set(
+            await db.scalars(
+                select(JobScore.job_id).where(
+                    JobScore.profile_id == profile.id,
+                    JobScore.job_id.in_(keep),
+                    JobScore.passed.is_(True),
+                )
+            )
+        )
+        keep = [i for i in keep if i in still]
     room = profile.daily_limit - len(keep)
     if room > 0:
         q = (

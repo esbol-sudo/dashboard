@@ -22,6 +22,8 @@ class ProfileOut(BaseModel):
     hybrid_ok: bool
     onsite_ok: bool
     open_to_relocation: bool
+    us_citizen: bool
+    has_clearance: bool
     min_salary: int | None
     target_salary: int | None
     max_age_days: int
@@ -42,6 +44,8 @@ class ProfilePatch(BaseModel):
     hybrid_ok: bool | None = None
     onsite_ok: bool | None = None
     open_to_relocation: bool | None = None
+    us_citizen: bool | None = None
+    has_clearance: bool | None = None
     min_salary: int | None = Field(default=None, ge=0)
     target_salary: int | None = Field(default=None, ge=0)
     max_age_days: int | None = Field(default=None, ge=1, le=90)
