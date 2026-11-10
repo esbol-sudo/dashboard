@@ -1,10 +1,58 @@
-import createClient from "openapi-fetch";
+import createClient, { type Middleware } from "openapi-fetch";
+import { toast } from "sonner";
 
 import type { components, paths } from "./schema";
 
 // Types are generated from the backend's OpenAPI: `npm run gen:api`
 export const api = createClient<paths>({ baseUrl: "/api", credentials: "include" });
 
-export type Me = components["schemas"]["Me"];
-
 export class UnauthorizedError extends Error {}
+
+export class ApiError extends Error {
+  constructor(
+    public status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+// Surface failed mutations as toasts; 401 is handled by the auth gate instead.
+const errors: Middleware = {
+  async onResponse({ request, response }) {
+    if (!response.ok && response.status !== 401 && request.method !== "GET") {
+      const body = await response
+        .clone()
+        .json()
+        .catch(() => null);
+      const detail = typeof body?.detail === "string" ? body.detail : `Ошибка ${response.status}`;
+      toast.error(detail);
+    }
+  },
+};
+api.use(errors);
+
+/** Unwrap an openapi-fetch result: throw on error, return data. */
+export function unwrap<T>(res: { data?: T; error?: unknown; response: Response }): T {
+  if (res.response.status === 401) throw new UnauthorizedError();
+  if (res.error !== undefined || !res.response.ok) {
+    throw new ApiError(res.response.status, `API ${res.response.status}`);
+  }
+  return res.data as T;
+}
+
+type S = components["schemas"];
+export type Me = S["Me"];
+export type Metric = S["MetricOut"];
+export type MetricIn = S["MetricIn"];
+export type MetricKind = S["MetricKind"];
+export type Entry = S["EntryOut"];
+export type Habit = S["HabitOut"];
+export type HabitIn = S["HabitIn"];
+export type HabitCheck = S["HabitCheckOut"];
+export type Board = S["BoardOut"];
+export type BoardDetail = S["BoardDetail"];
+export type Column = S["ColumnOut"];
+export type Task = S["TaskOut"];
+export type TaskPatch = S["TaskPatch"];
+export type Today = S["TodayOut"];

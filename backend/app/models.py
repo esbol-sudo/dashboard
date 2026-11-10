@@ -2,5 +2,24 @@
 
 from app.auth.models import User
 from app.db import Base
+from app.modules.dashboard.models import (
+    Board,
+    BoardColumn,
+    Habit,
+    HabitCheck,
+    Metric,
+    MetricEntry,
+    Task,
+)
 
-__all__ = ["Base", "User"]
+__all__ = [
+    "Base",
+    "Board",
+    "BoardColumn",
+    "Habit",
+    "HabitCheck",
+    "Metric",
+    "MetricEntry",
+    "Task",
+    "User",
+]

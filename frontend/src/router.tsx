@@ -1,35 +1,26 @@
 import { createRootRoute, createRoute, createRouter } from "@tanstack/react-router";
 
 import { AppLayout } from "@/components/layout/AppLayout";
+import { HabitsPage } from "@/pages/HabitsPage";
+import { MetricsPage } from "@/pages/MetricsPage";
 import { Placeholder } from "@/pages/Placeholder";
+import { TasksPage } from "@/pages/TasksPage";
+import { TodayPage } from "@/pages/TodayPage";
 
 const rootRoute = createRootRoute({
   component: AppLayout,
   notFoundComponent: () => <p className="text-muted-foreground">Страница не найдена.</p>,
 });
 
-const dashboardRoute = createRoute({
-  getParentRoute: () => rootRoute,
-  path: "/",
-  component: () => (
-    <Placeholder
-      title="Dashboard"
-      description="Сегодня: задачи, привычки и метрики."
-      phase="Фаза 1"
-      items={[
-        "Быстрый ввод метрик за день и графики за 7/30/90 дней",
-        "Чек-лист привычек, streak и heatmap",
-        "Канбан задач с drag-n-drop",
-        "Виджеты: вакансии дня и воронка откликов",
-      ]}
-    />
-  ),
-});
+const page = <P extends string>(path: P, component: () => React.ReactNode) =>
+  createRoute({ getParentRoute: () => rootRoute, path, component });
 
-const jobsRoute = createRoute({
-  getParentRoute: () => rootRoute,
-  path: "/jobs",
-  component: () => (
+const routeTree = rootRoute.addChildren([
+  page("/", TodayPage),
+  page("/metrics", MetricsPage),
+  page("/habits", HabitsPage),
+  page("/tasks", TasksPage),
+  page("/jobs", () => (
     <Placeholder
       title="Вакансии дня"
       description="Около 15 лучших вакансий в день по вашему профилю."
@@ -40,13 +31,8 @@ const jobsRoute = createRoute({
         "Действия: сгенерировать резюме, в трекер, скрыть",
       ]}
     />
-  ),
-});
-
-const resumesRoute = createRoute({
-  getParentRoute: () => rootRoute,
-  path: "/resumes",
-  component: () => (
+  )),
+  page("/resumes", () => (
     <Placeholder
       title="Резюме"
       description="ATS-резюме под вакансию с сохранением в Google Docs."
@@ -57,13 +43,8 @@ const resumesRoute = createRoute({
         "Google Doc и PDF в папке Resumes",
       ]}
     />
-  ),
-});
-
-const applicationsRoute = createRoute({
-  getParentRoute: () => rootRoute,
-  path: "/applications",
-  component: () => (
+  )),
+  page("/applications", () => (
     <Placeholder
       title="Отклики"
       description="Канбан откликов и воронка."
@@ -74,14 +55,7 @@ const applicationsRoute = createRoute({
         "Конверсия по этапам, источникам и версиям резюме",
       ]}
     />
-  ),
-});
-
-const routeTree = rootRoute.addChildren([
-  dashboardRoute,
-  jobsRoute,
-  resumesRoute,
-  applicationsRoute,
+  )),
 ]);
 
 export const router = createRouter({ routeTree });

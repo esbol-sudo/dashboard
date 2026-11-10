@@ -1,0 +1,223 @@
+from datetime import date, timedelta
+
+import pytest
+
+pytestmark = pytest.mark.usefixtures("bypass_auth")
+
+TODAY = date(2026, 11, 10)
+
+
+async def test_dashboard_requires_auth(client, monkeypatch):
+    from app.config import settings
+
+    monkeypatch.setattr(settings, "dev_auth_bypass", False)
+    assert (await client.get("/dashboard/metrics")).status_code == 401
+
+
+# ---------- metrics ----------
+
+
+async def test_metric_crud_and_entries(client):
+    r = await client.post(
+        "/dashboard/metrics", json={"name": "Сон", "unit": "ч", "kind": "duration", "target": 8}
+    )
+    assert r.status_code == 201
+    m = r.json()
+
+    # upsert: second PUT for the same day overwrites
+    url = f"/dashboard/metrics/{m['id']}/entries/{TODAY}"
+    assert (await client.put(url, json={"value": 7})).status_code == 200
+    r = await client.put(url, json={"value": 7.5, "note": "ok"})
+    assert r.json()["value"] == 7.5
+
+    r = await client.get(
+        "/dashboard/metrics/entries", params={"start": TODAY - timedelta(days=7), "end": TODAY}
+    )
+    mine = [e for e in r.json() if e["metric_id"] == m["id"]]
+    assert mine == [{"metric_id": m["id"], "date": str(TODAY), "value": 7.5, "note": "ok"}]
+
+    r = await client.patch(f"/dashboard/metrics/{m['id']}", json={"archived": True})
+    assert r.json()["archived"] is True
+    ids = [x["id"] for x in (await client.get("/dashboard/metrics")).json()]
+    assert m["id"] not in ids
+
+    assert (await client.delete(url)).status_code == 204
+    assert (await client.delete(f"/dashboard/metrics/{m['id']}")).status_code == 204
+    assert (await client.patch(f"/dashboard/metrics/{m['id']}", json={})).status_code == 404
+
+
+async def test_metric_validation(client):
+    r = await client.post("/dashboard/metrics", json={"name": "", "kind": "nope"})
+    assert r.status_code == 422
+
+
+# ---------- habits ----------
+
+
+async def test_habit_checks_and_streak(client):
+    h = (await client.post("/dashboard/habits", json={"name": "Зарядка"})).json()
+    assert h["current_streak"] == 0
+
+    for d in (TODAY - timedelta(days=2), TODAY - timedelta(days=1), TODAY):
+        r = await client.put(f"/dashboard/habits/{h['id']}/checks/{d}")
+        assert r.status_code == 204
+    # idempotent
+    assert (await client.put(f"/dashboard/habits/{h['id']}/checks/{TODAY}")).status_code == 204
+
+    habits = (await client.get("/dashboard/habits", params={"today": str(TODAY)})).json()
+    mine = next(x for x in habits if x["id"] == h["id"])
+    assert mine["done_today"] and mine["due_today"]
+    assert mine["current_streak"] == 3 and mine["best_streak"] == 3
+
+    await client.delete(f"/dashboard/habits/{h['id']}/checks/{TODAY}")
+    habits = (await client.get("/dashboard/habits", params={"today": str(TODAY)})).json()
+    mine = next(x for x in habits if x["id"] == h["id"])
+    assert not mine["done_today"] and mine["current_streak"] == 2
+
+
+async def test_habit_days_validation(client):
+    r = await client.post("/dashboard/habits", json={"name": "x", "days_of_week": [0, 8]})
+    assert r.status_code == 422
+    r = await client.post("/dashboard/habits", json={"name": "x", "days_of_week": [5, 1, 1]})
+    assert r.json()["days_of_week"] == [1, 5]
+
+
+# ---------- kanban ----------
+
+
+async def _board(client):
+    boards = (await client.get("/dashboard/boards")).json()
+    assert boards, "a default board is created on first visit"
+    return (await client.get(f"/dashboard/boards/{boards[0]['id']}")).json()
+
+
+async def test_default_board_has_columns(client):
+    board = await _board(client)
+    names = [c["name"] for c in board["columns"]]
+    assert names == ["Backlog", "To do", "In progress", "Done"]
+    assert [c["is_done"] for c in board["columns"]] == [False, False, False, True]
+
+
+async def test_task_create_move_and_complete(client):
+    board = await _board(client)
+    todo, done = board["columns"][1], board["columns"][3]
+
+    a = (await client.post("/dashboard/tasks", json={"column_id": todo["id"], "title": "A"})).json()
+    b = (await client.post("/dashboard/tasks", json={"column_id": todo["id"], "title": "B"})).json()
+    assert a["position"] < b["position"]
+
+    # move B above A in the same column
+    r = await client.post(
+        f"/dashboard/tasks/{b['id']}/move",
+        json={"column_id": todo["id"], "before_task_id": a["id"]},
+    )
+    assert r.status_code == 200 and r.json()["position"] < a["position"]
+
+    # move A to Done -> completed_at set; back to To do -> cleared
+    r = await client.post(f"/dashboard/tasks/{a['id']}/move", json={"column_id": done["id"]})
+    assert r.json()["completed_at"] is not None
+    r = await client.post(f"/dashboard/tasks/{a['id']}/move", json={"column_id": todo["id"]})
+    assert r.json()["completed_at"] is None
+
+    # neighbour from another column is rejected
+    r = await client.post(
+        f"/dashboard/tasks/{a['id']}/move",
+        json={"column_id": done["id"], "after_task_id": b["id"]},
+    )
+    assert r.status_code == 400
+
+
+async def test_move_renumbers_when_gap_exhausted(client):
+    board = await _board(client)
+    col = board["columns"][0]
+    first = (
+        await client.post("/dashboard/tasks", json={"column_id": col["id"], "title": "1"})
+    ).json()
+    second = (
+        await client.post("/dashboard/tasks", json={"column_id": col["id"], "title": "2"})
+    ).json()
+    # keep inserting directly below `first`: halves the gap each time until renumbering kicks in
+    above = first["id"]
+    for i in range(60):
+        t = (
+            await client.post("/dashboard/tasks", json={"column_id": col["id"], "title": f"x{i}"})
+        ).json()
+        r = await client.post(
+            f"/dashboard/tasks/{t['id']}/move",
+            json={"column_id": col["id"], "after_task_id": above, "before_task_id": second["id"]},
+        )
+        assert r.status_code == 200
+        above = t["id"]
+
+    detail = (await client.get(f"/dashboard/boards/{board['id']}")).json()
+    tasks = next(c for c in detail["columns"] if c["id"] == col["id"])["tasks"]
+    titles = [t["title"] for t in tasks]
+    assert titles.index("1") < titles.index("x59") < titles.index("2")
+    positions = [t["position"] for t in tasks]
+    assert positions == sorted(positions) and len(set(positions)) == len(positions)
+
+
+async def test_task_patch_labels_and_delete(client):
+    board = await _board(client)
+    col = board["columns"][0]
+    t = (await client.post("/dashboard/tasks", json={"column_id": col["id"], "title": "L"})).json()
+    r = await client.patch(
+        f"/dashboard/tasks/{t['id']}",
+        json={"labels": [" work ", "work", "", "home"], "priority": 3, "due_date": str(TODAY)},
+    )
+    body = r.json()
+    assert body["labels"] == ["work", "home"] and body["priority"] == 3
+    r = await client.patch(f"/dashboard/tasks/{t['id']}", json={"due_date": None})
+    assert r.json()["due_date"] is None
+    assert (await client.delete(f"/dashboard/tasks/{t['id']}")).status_code == 204
+
+
+async def test_column_delete_requires_empty(client):
+    board = await _board(client)
+    col = (
+        await client.post(f"/dashboard/boards/{board['id']}/columns", json={"name": "Tmp"})
+    ).json()
+    assert col["tasks"] == []
+    t = (await client.post("/dashboard/tasks", json={"column_id": col["id"], "title": "x"})).json()
+    assert (await client.delete(f"/dashboard/columns/{col['id']}")).status_code == 409
+    await client.delete(f"/dashboard/tasks/{t['id']}")
+    assert (await client.delete(f"/dashboard/columns/{col['id']}")).status_code == 204
+
+
+# ---------- today ----------
+
+
+async def test_today_summary(client):
+    board = await _board(client)
+    todo, done = board["columns"][1], board["columns"][3]
+    overdue = (
+        await client.post(
+            "/dashboard/tasks",
+            json={
+                "column_id": todo["id"],
+                "title": "overdue",
+                "due_date": str(TODAY - timedelta(days=1)),
+            },
+        )
+    ).json()
+    await client.post(
+        "/dashboard/tasks",
+        json={
+            "column_id": todo["id"],
+            "title": "later",
+            "due_date": str(TODAY + timedelta(days=3)),
+        },
+    )
+    await client.post(
+        "/dashboard/tasks",
+        json={"column_id": done["id"], "title": "finished", "due_date": str(TODAY)},
+    )
+
+    r = await client.get("/dashboard/today", params={"today": str(TODAY)})
+    assert r.status_code == 200
+    body = r.json()
+    titles = [t["title"] for t in body["tasks"]]
+    assert "overdue" in titles and "later" not in titles and "finished" not in titles
+    item = next(t for t in body["tasks"] if t["id"] == overdue["id"])
+    assert item["overdue"] is True and item["column_name"] == "To do"
+    assert body["habits_due"] >= body["habits_done"] >= 0

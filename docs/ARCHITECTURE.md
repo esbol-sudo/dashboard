@@ -66,7 +66,7 @@
 
 ### Dashboard
 - `metrics(id, name, unit, target, kind[number|bool|duration])` и `metric_entries(metric_id, date, value)`: вес, сон, шаги, часы фокуса.
-- `habits(id, name, schedule[daily|weekdays|custom], color)` и `habit_checks(habit_id, date)`: streak и heatmap как в GitHub.
+- `habits(id, name, days_of_week[1..7], color)` и `habit_checks(habit_id, date)`: streak по запланированным дням и годовой heatmap как в GitHub.
 - `boards / columns / tasks(id, column_id, title, description, priority, due, labels[], position)`: канбан на drag-n-drop.
 - Главная страница: задачи на сегодня, привычки дня, графики метрик за 30 дней, виджет «вакансии дня» и воронка откликов.
 

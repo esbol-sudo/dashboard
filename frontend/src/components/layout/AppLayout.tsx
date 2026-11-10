@@ -18,22 +18,29 @@ import { UnauthorizedError } from "@/api/client";
 import { useLogout, useMe } from "@/lib/auth";
 import { LoginPage } from "@/pages/LoginPage";
 
-import { NAV } from "./nav";
+import { NAV_GROUPS } from "./nav";
 
 function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
   return (
-    <nav className="flex flex-col gap-1">
-      {NAV.map(({ to, label, icon: Icon }) => (
-        <Link
-          key={to}
-          to={to}
-          onClick={onNavigate}
-          activeOptions={{ exact: to === "/" }}
-          className="flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground data-[status=active]:bg-sidebar-accent data-[status=active]:text-sidebar-accent-foreground"
-        >
-          <Icon className="size-4" />
-          {label}
-        </Link>
+    <nav className="flex flex-col gap-5">
+      {NAV_GROUPS.map((group) => (
+        <div key={group.label} className="flex flex-col gap-1">
+          <div className="px-3 pb-1 text-xs font-medium tracking-wide text-muted-foreground/80 uppercase">
+            {group.label}
+          </div>
+          {group.items.map(({ to, label, icon: Icon }) => (
+            <Link
+              key={to}
+              to={to}
+              onClick={onNavigate}
+              activeOptions={{ exact: to === "/" }}
+              className="flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground data-[status=active]:bg-sidebar-accent data-[status=active]:text-sidebar-accent-foreground"
+            >
+              <Icon className="size-4" />
+              {label}
+            </Link>
+          ))}
+        </div>
       ))}
     </nav>
   );

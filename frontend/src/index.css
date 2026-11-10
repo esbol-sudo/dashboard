@@ -114,6 +114,33 @@
   --sidebar-ring: oklch(0.556 0 0);
 }
 
+/* Data-viz categorical palette (validated: adjacent CVD ΔE ≥ 8, light & dark steps) */
+:root {
+  --series-blue: #2a78d6;
+  --series-orange: #eb6834;
+  --series-aqua: #1baf7a;
+  --series-yellow: #eda100;
+  --series-magenta: #e87ba4;
+  --series-green: #008300;
+  --series-violet: #6250d6;
+  --series-red: #e34948;
+  --viz-grid: oklch(0.922 0 0);
+  --viz-empty: oklch(0.94 0 0);
+}
+
+.dark {
+  --series-blue: #3987e5;
+  --series-orange: #d95926;
+  --series-aqua: #199e70;
+  --series-yellow: #c98500;
+  --series-magenta: #d55181;
+  --series-green: #008300;
+  --series-violet: #9085e9;
+  --series-red: #e66767;
+  --viz-grid: oklch(1 0 0 / 8%);
+  --viz-empty: oklch(1 0 0 / 7%);
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
