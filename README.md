@@ -4,6 +4,7 @@
 
 - Архитектура, стек и хостинг: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 - План, TODO и прогресс: [PLAN.md](PLAN.md)
+- Деплой на homelab-ноутбук через Tailscale: [deploy/README.md](deploy/README.md)
 
 ## Быстрый старт
 
