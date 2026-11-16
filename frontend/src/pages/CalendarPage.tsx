@@ -11,7 +11,16 @@ import {
   startOfISOWeek,
   startOfMonth,
 } from "date-fns";
-import { ChevronLeft, ChevronRight, ExternalLink, MapPin, Plus, Trash2, Video } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  ExternalLink,
+  MapPin,
+  Plus,
+  Settings2,
+  Trash2,
+  Video,
+} from "lucide-react";
 import { useMemo, useState } from "react";
 
 import {
@@ -26,8 +35,8 @@ import type { GCalendar, GEvent } from "@/api/client";
 import { useGoogleStatus } from "@/api/resumes";
 import { EmptyState, PageHeader } from "@/components/common";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   Dialog,
   DialogContent,
@@ -53,6 +62,15 @@ import { iso, todayISO, WEEKDAYS_SHORT } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 
 const time = (s: string) => format(parseISO(s), "h:mm a");
+const isUrl = (s: string) => /^https?:\/\//i.test(s.trim());
+/** "https://lob.zoom.us/j/9336…" → "lob.zoom.us" */
+const host = (s: string) => {
+  try {
+    return new URL(s.trim()).hostname;
+  } catch {
+    return s;
+  }
+};
 
 /** Does the event touch this calendar day (local time)? All-day end dates are exclusive. */
 function onDay(e: GEvent, day: Date): boolean {
@@ -78,7 +96,7 @@ function EventChip({
       onClick={() => onOpen(e)}
       title={e.title}
       className={cn(
-        "w-full rounded-md border-l-4 bg-muted/60 text-left hover:bg-muted",
+        "w-full min-w-0 overflow-hidden rounded-md border-l-4 bg-muted/60 text-left break-words hover:bg-muted",
         compact ? "px-1.5 py-0.5 text-xs" : "px-2.5 py-2 text-sm",
       )}
       style={{ borderLeftColor: e.color }}
@@ -99,7 +117,9 @@ function EventChip({
           </div>
           <div className="line-clamp-3 font-medium">{e.title}</div>
           {e.location && (
-            <div className="mt-0.5 truncate text-xs text-muted-foreground">{e.location}</div>
+            <div className="mt-0.5 truncate text-xs text-muted-foreground">
+              {isUrl(e.location) ? host(e.location) : e.location}
+            </div>
           )}
         </>
       )}
@@ -136,11 +156,23 @@ function EventDialog({
               {cal.name}
             </div>
           )}
-          {event.location && (
-            <div className="flex items-center gap-2">
-              <MapPin className="size-4" /> {event.location}
-            </div>
-          )}
+          {event.location &&
+            (isUrl(event.location) ? (
+              <a
+                className="flex min-w-0 items-center gap-2 underline"
+                href={event.location.trim()}
+                target="_blank"
+                rel="noreferrer"
+              >
+                <Video className="size-4 shrink-0" />
+                <span className="truncate">Join on {host(event.location)}</span>
+              </a>
+            ) : (
+              <div className="flex min-w-0 items-center gap-2">
+                <MapPin className="size-4 shrink-0" />
+                <span className="break-words">{event.location}</span>
+              </div>
+            ))}
           {event.meet_url && (
             <a
               className="flex items-center gap-2 underline"
@@ -484,6 +516,40 @@ export function CalendarPage() {
             >
               <ChevronRight />
             </Button>
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button variant="outline" size="icon" aria-label="Calendars to show">
+                  <Settings2 />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent align="end" className="w-72">
+                <p className="mb-3 text-sm font-medium">Calendars to show</p>
+                <div className="grid gap-2">
+                  {cals.isError ? (
+                    <p className="text-xs text-muted-foreground">Unavailable</p>
+                  ) : cals.isPending ? (
+                    <Skeleton className="h-16" />
+                  ) : (
+                    cals.data?.map((c) => (
+                      <label key={c.id} className="flex min-w-0 items-center gap-2 text-sm">
+                        <Checkbox
+                          checked={c.shown}
+                          onCheckedChange={(v) => toggleCal(c.id, v === true)}
+                          style={
+                            c.shown
+                              ? { background: c.color, borderColor: c.color }
+                              : { borderColor: c.color }
+                          }
+                        />
+                        <span className="truncate" title={c.name}>
+                          {c.name}
+                        </span>
+                      </label>
+                    ))
+                  )}
+                </div>
+              </PopoverContent>
+            </Popover>
             <Button onClick={() => setCreating(true)} disabled={!cals.data}>
               <Plus /> Event
             </Button>
@@ -509,129 +575,97 @@ export function CalendarPage() {
         </div>
       )}
 
-      <div className="grid gap-4 xl:grid-cols-[240px_1fr]">
-        <Card className="h-fit">
-          <CardHeader>
-            <CardTitle className="text-sm">Calendars</CardTitle>
-          </CardHeader>
-          <CardContent className="grid gap-2 sm:grid-cols-2 xl:grid-cols-1">
-            {cals.isError ? (
-              <p className="text-xs text-muted-foreground">Unavailable</p>
-            ) : cals.isPending ? (
-              <Skeleton className="h-24" />
-            ) : (
-              cals.data?.map((c) => (
-                <label key={c.id} className="flex items-center gap-2 text-sm">
-                  <Checkbox
-                    checked={c.shown}
-                    onCheckedChange={(v) => toggleCal(c.id, v === true)}
-                    style={
-                      c.shown
-                        ? { background: c.color, borderColor: c.color }
-                        : { borderColor: c.color }
-                    }
-                  />
-                  <span className="truncate" title={c.name}>
-                    {c.name}
-                  </span>
-                </label>
-              ))
-            )}
-          </CardContent>
-        </Card>
-
-        {events.isPending && !events.isError ? (
-          <Skeleton className="h-[70vh]" />
-        ) : view === "month" ? (
-          <div className="overflow-x-auto">
-            <div className="grid min-w-[720px] grid-cols-7 gap-1.5">
-              {WEEKDAYS_SHORT.map((w) => (
-                <div key={w} className="px-2 text-xs font-medium text-muted-foreground">
-                  {w}
-                </div>
-              ))}
-              {days.map((d) => {
-                const list = eventsOn(d);
-                const key = iso(d);
-                const inMonth = isSameMonth(d, anchor);
-                return (
-                  <section
-                    key={key}
+      {events.isPending && !events.isError ? (
+        <Skeleton className="h-[70vh]" />
+      ) : view === "month" ? (
+        <div className="overflow-x-auto">
+          <div className="grid min-w-[720px] grid-cols-[repeat(7,minmax(0,1fr))] gap-1.5">
+            {WEEKDAYS_SHORT.map((w) => (
+              <div key={w} className="px-2 text-xs font-medium text-muted-foreground">
+                {w}
+              </div>
+            ))}
+            {days.map((d) => {
+              const list = eventsOn(d);
+              const key = iso(d);
+              const inMonth = isSameMonth(d, anchor);
+              return (
+                <section
+                  key={key}
+                  className={cn(
+                    "flex min-h-36 min-w-0 flex-col gap-1 rounded-lg border p-1.5 lg:min-h-40",
+                    !inMonth && "bg-muted/30 opacity-60",
+                    key === today && "border-primary ring-1 ring-primary",
+                  )}
+                >
+                  <button
+                    type="button"
                     className={cn(
-                      "flex min-h-36 flex-col gap-1 rounded-lg border p-1.5 lg:min-h-40",
-                      !inMonth && "bg-muted/30 opacity-60",
-                      key === today && "border-primary ring-1 ring-primary",
+                      "flex size-7 items-center justify-center rounded-full text-sm hover:bg-muted",
+                      key === today &&
+                        "bg-primary font-semibold text-primary-foreground hover:bg-primary",
                     )}
+                    title="Open this week"
+                    onClick={() => {
+                      setAnchor(d);
+                      setView("week");
+                    }}
                   >
+                    {format(d, "d")}
+                  </button>
+                  {list.slice(0, MAX_IN_CELL).map((e) => (
+                    <EventChip key={`${e.calendar_id}/${e.id}`} e={e} onOpen={setOpen} compact />
+                  ))}
+                  {list.length > MAX_IN_CELL && (
                     <button
                       type="button"
-                      className={cn(
-                        "flex size-7 items-center justify-center rounded-full text-sm hover:bg-muted",
-                        key === today &&
-                          "bg-primary font-semibold text-primary-foreground hover:bg-primary",
-                      )}
-                      title="Open this week"
+                      className="px-1.5 text-left text-xs text-muted-foreground hover:underline"
                       onClick={() => {
                         setAnchor(d);
                         setView("week");
                       }}
                     >
-                      {format(d, "d")}
+                      +{list.length - MAX_IN_CELL} more
                     </button>
-                    {list.slice(0, MAX_IN_CELL).map((e) => (
-                      <EventChip key={`${e.calendar_id}/${e.id}`} e={e} onOpen={setOpen} compact />
-                    ))}
-                    {list.length > MAX_IN_CELL && (
-                      <button
-                        type="button"
-                        className="px-1.5 text-left text-xs text-muted-foreground hover:underline"
-                        onClick={() => {
-                          setAnchor(d);
-                          setView("week");
-                        }}
-                      >
-                        +{list.length - MAX_IN_CELL} more
-                      </button>
-                    )}
-                  </section>
-                );
-              })}
-            </div>
-          </div>
-        ) : (
-          <div className="grid gap-2 md:grid-cols-7">
-            {days.map((d) => {
-              const list = eventsOn(d);
-              const isToday = iso(d) === today;
-              return (
-                <section
-                  key={iso(d)}
-                  className={cn(
-                    "grid min-h-40 content-start gap-2 rounded-lg border p-2.5 md:min-h-[32rem]",
-                    isToday && "border-primary ring-1 ring-primary",
-                  )}
-                >
-                  <h2 className="flex items-baseline gap-1.5">
-                    <span className="text-xs text-muted-foreground uppercase">
-                      {format(d, "EEE")}
-                    </span>
-                    <span className={cn("text-2xl font-semibold", isToday && "text-primary")}>
-                      {format(d, "d")}
-                    </span>
-                  </h2>
-                  {list.length === 0 ? (
-                    <span className="text-xs text-muted-foreground/60">No events</span>
-                  ) : (
-                    list.map((e) => (
-                      <EventChip key={`${e.calendar_id}/${e.id}`} e={e} onOpen={setOpen} />
-                    ))
                   )}
                 </section>
               );
             })}
           </div>
-        )}
-      </div>
+        </div>
+      ) : (
+        <div className="grid gap-2 md:grid-cols-[repeat(7,minmax(0,1fr))]">
+          {days.map((d) => {
+            const list = eventsOn(d);
+            const isToday = iso(d) === today;
+            return (
+              <section
+                key={iso(d)}
+                className={cn(
+                  "flex min-h-40 min-w-0 flex-col gap-2 rounded-lg border p-2.5 md:min-h-[32rem]",
+                  isToday && "border-primary ring-1 ring-primary",
+                )}
+              >
+                <h2 className="flex items-baseline gap-1.5">
+                  <span className="text-xs text-muted-foreground uppercase">
+                    {format(d, "EEE")}
+                  </span>
+                  <span className={cn("text-2xl font-semibold", isToday && "text-primary")}>
+                    {format(d, "d")}
+                  </span>
+                </h2>
+                {list.length === 0 ? (
+                  <span className="text-xs text-muted-foreground/60">No events</span>
+                ) : (
+                  list.map((e) => (
+                    <EventChip key={`${e.calendar_id}/${e.id}`} e={e} onOpen={setOpen} />
+                  ))
+                )}
+              </section>
+            );
+          })}
+        </div>
+      )}
 
       <EventDialog event={open} calendars={cals.data ?? []} onClose={() => setOpen(null)} />
       {creating && cals.data && (
