@@ -67,7 +67,7 @@ export function useUpdateJobProfile() {
     mutationFn: async (patch: JobProfilePatch) =>
       unwrap(await api.PATCH("/jobs/profile", { body: patch })),
     onSuccess: () => {
-      toast.success("Профиль сохранён, вакансии пересчитаны");
+      toast.success("Profile saved, jobs rescored");
       return qc.invalidateQueries({ queryKey: all });
     },
   });
@@ -96,7 +96,7 @@ export function useRefreshJobs() {
   return useMutation({
     mutationFn: async () => unwrap(await api.POST("/jobs/refresh")),
     onSuccess: (r) => {
-      if (!r.queued) toast.info("Сбор уже идёт");
+      if (!r.queued) toast.info("A fetch is already running");
       // the worker picks it up within a second; start polling
       setTimeout(() => qc.invalidateQueries({ queryKey: jk.run }), 1000);
     },

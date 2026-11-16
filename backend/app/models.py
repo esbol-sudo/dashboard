@@ -13,7 +13,9 @@ from app.modules.dashboard.models import (
     Task,
 )
 from app.modules.jobs.models import Digest, FetchRun, Job, JobScore, JobState, SearchProfile
+from app.modules.prep.models import PrepProgress
 from app.modules.resumes.models import GoogleAccount, MasterResumeRow, TailoredResume
+from app.modules.scripts.models import Script
 
 __all__ = [
     "Application",
@@ -23,6 +25,8 @@ __all__ = [
     "FetchRun",
     "GoogleAccount",
     "MasterResumeRow",
+    "PrepProgress",
+    "Script",
     "TailoredResume",
     "Job",
     "JobScore",

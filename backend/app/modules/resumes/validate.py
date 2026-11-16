@@ -62,21 +62,21 @@ def repair(tailored: Tailored, master: MasterResume) -> tuple[Tailored, list[str
     seen_exp: set[str] = set()
     for te in tailored.experience:
         if te.experience_id not in exp_ids or te.experience_id in seen_exp:
-            warnings.append(f"неизвестная или повторная работа {te.experience_id} убрана")
+            warnings.append(f"unknown or duplicate job {te.experience_id} removed")
             continue
         seen_exp.add(te.experience_id)
         bullets: list[TailoredBullet] = []
         for b in te.bullets:
             known = [i for i in b.source_ids if i in facts]
             if not known:
-                warnings.append(f"буллет без источника убран: «{b.text[:60]}…»")
+                warnings.append(f"bullet without a source removed: “{b.text[:60]}…”")
                 continue
             source_text = " ".join(facts[i] for i in known)
             extra = numbers(b.text) - numbers(source_text)
             if extra:
                 shown = ", ".join(f"{v:g}" for v in sorted(extra))
                 warnings.append(
-                    f"в буллете числа не из источника ({shown}), возвращён исходный текст"
+                    f"bullet had numbers not in its source ({shown}); original text restored"
                 )
                 b = TailoredBullet(text=facts[known[0]], source_ids=[known[0]])
             bullets.append(TailoredBullet(text=b.text.strip(), source_ids=known))
@@ -85,7 +85,7 @@ def repair(tailored: Tailored, master: MasterResume) -> tuple[Tailored, list[str
     # every master job must appear (ATS hates gaps); keep its original bullets if missing
     for e in master.experience:
         if e.id not in seen_exp:
-            warnings.append(f"работа «{e.title}, {e.company}» отсутствовала, добавлена как есть")
+            warnings.append(f"job “{e.title}, {e.company}” was missing; added as is")
             experience.append(
                 TailoredExperience(
                     experience_id=e.id,
@@ -103,7 +103,7 @@ def repair(tailored: Tailored, master: MasterResume) -> tuple[Tailored, list[str
             if _skill_key(s) in allowed:
                 items.append(s)
             else:
-                warnings.append(f"навык «{s}» не из мастер-резюме, убран")
+                warnings.append(f"skill “{s}” is not in the master resume; removed")
         if items:
             skills.append(TailoredSkills(category=g.category, items=items))
     if not skills:
@@ -113,7 +113,7 @@ def repair(tailored: Tailored, master: MasterResume) -> tuple[Tailored, list[str
     all_master_numbers = numbers(" ".join(facts.values()))
     all_master_timed = timed_numbers(" ".join(facts.values()))
     if numbers(summary) - all_master_numbers or timed_numbers(summary) - all_master_timed:
-        warnings.append("в summary числа не из резюме, использован исходный summary")
+        warnings.append("summary had numbers not in the resume; original summary used")
         summary = master.summary
 
     return (

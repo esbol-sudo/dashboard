@@ -1,6 +1,6 @@
 export const PRIORITIES = [
-  { value: 0, label: "Без приоритета" },
-  { value: 1, label: "Низкий" },
-  { value: 2, label: "Средний" },
-  { value: 3, label: "Высокий" },
+  { value: 0, label: "No priority" },
+  { value: 1, label: "Low" },
+  { value: 2, label: "Medium" },
+  { value: 3, label: "High" },
 ] as const;

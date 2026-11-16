@@ -16,11 +16,11 @@ import { ago } from "@/lib/jobFormat";
 type Tab = "today" | "matched" | "saved" | "hidden" | "rejected";
 
 function RunStatus({ run }: { run: FetchRun | null | undefined }) {
-  if (!run) return <span>Сбора ещё не было</span>;
+  if (!run) return <span>No fetch yet</span>;
   if (run.status === "running")
     return (
       <span className="inline-flex items-center gap-1.5">
-        <Loader2 className="size-3.5 animate-spin" /> Идёт сбор вакансий…
+        <Loader2 className="size-3.5 animate-spin" /> Fetching jobs…
       </span>
     );
   const sources = (run.stats?.sources ?? {}) as Record<
@@ -33,10 +33,10 @@ function RunStatus({ run }: { run: FetchRun | null | undefined }) {
   return (
     <span className="inline-flex flex-wrap items-center gap-1.5">
       <Icon className="size-3.5" />
-      Последний сбор {ago(run.finished_at ?? run.started_at)}
-      {scanned > 0 && <>: просмотрено {scanned.toLocaleString("ru-RU")}</>}
-      {run.status === "error" && <span className="text-destructive">: ошибка ({run.error})</span>}
-      {failed.length > 0 && <span>, недоступно досок: {failed.length}</span>}
+      Last fetch {ago(run.finished_at ?? run.started_at)}
+      {scanned > 0 && <>: {scanned.toLocaleString("en-US")} scanned</>}
+      {run.status === "error" && <span className="text-destructive">: error ({run.error})</span>}
+      {failed.length > 0 && <span>, unavailable boards: {failed.length}</span>}
     </span>
   );
 }
@@ -88,15 +88,15 @@ export function JobsPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="Вакансии дня"
+        title="Jobs of the day"
         description={<RunStatus run={run.data} />}
         actions={
           <>
             <Button variant="outline" onClick={() => setEditing(true)} disabled={!profile.data}>
-              <SlidersHorizontal /> Профиль
+              <SlidersHorizontal /> Profile
             </Button>
             <Button onClick={() => refresh.mutate()} disabled={running}>
-              <RefreshCw className={running ? "animate-spin" : undefined} /> Обновить
+              <RefreshCw className={running ? "animate-spin" : undefined} /> Refresh
             </Button>
           </>
         }
@@ -105,27 +105,25 @@ export function JobsPage() {
       <Tabs value={tab} onValueChange={(v) => setTab(v as Tab)}>
         <TabsList className="flex-wrap">
           <TabsTrigger value="today">
-            Сегодня {digest.data ? `(${digest.data.items.length})` : ""}
+            Today {digest.data ? `(${digest.data.items.length})` : ""}
           </TabsTrigger>
-          <TabsTrigger value="matched">Все подходящие</TabsTrigger>
-          <TabsTrigger value="saved">
-            Сохранённые {saved.data ? `(${saved.data.total})` : ""}
-          </TabsTrigger>
-          <TabsTrigger value="hidden">Скрытые</TabsTrigger>
-          <TabsTrigger value="rejected">Отсеянные</TabsTrigger>
+          <TabsTrigger value="matched">All matches</TabsTrigger>
+          <TabsTrigger value="saved">Saved {saved.data ? `(${saved.data.total})` : ""}</TabsTrigger>
+          <TabsTrigger value="hidden">Hidden</TabsTrigger>
+          <TabsTrigger value="rejected">Rejected</TabsTrigger>
         </TabsList>
 
         <TabsContent value="today" className="mt-4 flex flex-col gap-3">
           {digest.data && (
             <p className="text-sm text-muted-foreground">
-              Подборка на <span className="capitalize">{fmtDayLong(digest.data.day)}</span>. Каждая
-              вакансия попадает сюда один раз; новые подбираются каждое утро около 6:00 по Остину.
+              Picks for <span className="capitalize">{fmtDayLong(digest.data.day)}</span>. Each job
+              appears here once; new picks arrive every morning around 6:00 Austin time.
             </p>
           )}
           <JobGrid
             jobs={digest.data?.items}
             loading={digest.isPending}
-            empty="Подборка на сегодня пуста. Нажмите «Обновить», чтобы собрать вакансии сейчас."
+            empty="No picks for today yet. Click Refresh to fetch jobs now."
             onOpen={setOpen}
           />
         </TabsContent>
@@ -133,7 +131,7 @@ export function JobsPage() {
           <JobGrid
             jobs={matched.data?.items}
             loading={matched.isPending}
-            empty="Нет вакансий, прошедших фильтры. Попробуйте ослабить профиль."
+            empty="No jobs pass the filters. Try relaxing the profile."
             onOpen={setOpen}
           />
         </TabsContent>
@@ -141,7 +139,7 @@ export function JobsPage() {
           <JobGrid
             jobs={saved.data?.items}
             loading={saved.isPending}
-            empty="Сохранённых вакансий нет."
+            empty="No saved jobs."
             onOpen={setOpen}
           />
         </TabsContent>
@@ -149,18 +147,18 @@ export function JobsPage() {
           <JobGrid
             jobs={hidden.data?.items}
             loading={hidden.isPending}
-            empty="Скрытых вакансий нет."
+            empty="No hidden jobs."
             onOpen={setOpen}
           />
         </TabsContent>
         <TabsContent value="rejected" className="mt-4 flex flex-col gap-3">
           <p className="text-sm text-muted-foreground">
-            Что отсеял фильтр и почему. Если здесь есть хорошие вакансии, поправьте профиль.
+            What the filters rejected and why. If good jobs end up here, adjust the profile.
           </p>
           <JobGrid
             jobs={rejected.data?.items}
             loading={rejected.isPending}
-            empty="Ничего не отсеяно."
+            empty="Nothing rejected."
             onOpen={setOpen}
           />
         </TabsContent>

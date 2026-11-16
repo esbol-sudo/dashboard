@@ -22,6 +22,7 @@ from app.modules.applications.schemas import (
 )
 from app.modules.dashboard.services import POSITION_STEP, position_between
 from app.modules.jobs.models import Job, JobState
+from app.modules.jobs.roles import role_key, seen_roles
 from app.modules.resumes.models import TailoredResume
 
 router = APIRouter(prefix="/applications", tags=["applications"])
@@ -72,11 +73,7 @@ async def create_app(
         job = await db.get(Job, body.job_id)
         if job is None:
             raise HTTPException(404, "Job not found")
-        existing = await db.scalar(
-            select(Application).where(Application.user_id == user.id, Application.job_id == job.id)
-        )
-        if existing:
-            raise HTTPException(409, "Эта вакансия уже в трекере")
+
         resume_id = await db.scalar(
             select(TailoredResume.id)
             .where(
@@ -100,6 +97,12 @@ async def create_app(
     else:
         data = dict(company=body.company, title=body.title, url=body.url, location=body.location)
 
+    # one application per role: the same role posted on another board or in another
+    # city is still the same application
+    stage = (await seen_roles(db, user.id)).tracked.get(role_key(data["company"], data["title"]))
+    if stage is not None:
+        raise HTTPException(409, f"Already in the tracker ({stage})")
+
     app = Application(
         user_id=user.id,
         status="saved",
@@ -109,7 +112,7 @@ async def create_app(
     db.add(app)
     await db.flush()
     db.add(
-        ApplicationEvent(application_id=app.id, from_status=None, to_status="saved", note="создано")
+        ApplicationEvent(application_id=app.id, from_status=None, to_status="saved", note="created")
     )
     if body.status != "saved":
         await service.change_status(db, app, body.status)
@@ -194,11 +197,11 @@ async def move_app(
 ) -> AppOut:
     app = await _owned(db, app_id, user)
     if app_id in (body.after_id, body.before_id):
-        raise HTTPException(400, "Карточка не может быть своим соседом")
+        raise HTTPException(400, "A card cannot be its own neighbour")
     above = await service.neighbour_pos(db, user.id, body.after_id, body.status)
     below = await service.neighbour_pos(db, user.id, body.before_id, body.status)
     if (body.after_id and above is None) or (body.before_id and below is None):
-        raise HTTPException(400, "Соседняя карточка не в целевой колонке")
+        raise HTTPException(400, "The neighbour card is not in the target column")
     pos: float | None
     if body.after_id is None and body.before_id is None:
         pos = await service.append_position(db, user.id, body.status)

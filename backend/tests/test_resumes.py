@@ -129,7 +129,7 @@ def test_repair_reverts_invented_numbers():
     )
     fixed, warnings = repair(t, master())
     assert fixed.experience[0].bullets[0].text == MASTER["experience"][0]["bullets"][0]["text"]
-    assert any("числа не из источника" in w for w in warnings)
+    assert any("numbers not in its source" in w for w in warnings)
 
 
 def test_repair_drops_unsourced_and_unknown():
@@ -221,7 +221,7 @@ async def test_tailor_request_shape_and_cost():
     assert _cost("claude-haiku-5-5", {"input_tokens": 1_000_000}) == 0.1
 
 
-@pytest.mark.parametrize(("stop", "msg"), [("refusal", "отказалась"), ("max_tokens", "обрезан")])
+@pytest.mark.parametrize(("stop", "msg"), [("refusal", "declined"), ("max_tokens", "cut off")])
 async def test_tailor_bad_stop_reasons(stop, msg):
     client, _ = fake_client(stop_reason=stop)
     with pytest.raises(TailorError, match=msg):
@@ -339,7 +339,7 @@ async def test_drive_failure_keeps_resume_and_retry_skips_llm(client):
         )
         async with httpx.AsyncClient(transport=revoked) as http:
             r1 = await generate(db, row.id, tailor_fn=fake_tailor, http=http)
-        assert r1.status == "done" and "переподключите" in r1.error and r1.html
+        assert r1.status == "done" and "reconnect" in r1.error and r1.html
 
         async with httpx.AsyncClient(transport=drive_transport([])) as http:
             r2 = await generate(db, row.id, tailor_fn=fake_tailor, http=http)
@@ -380,7 +380,13 @@ async def test_master_validation_and_generate_api(client):
     cfg = (await client.get("/resumes/config")).json()
     assert cfg["model"] and cfg["llm_configured"] is False
     status = (await client.get("/google/status")).json()
-    assert status == {"configured": False, "connected": False, "email": None, "folder_url": None}
+    assert status == {
+        "configured": False,
+        "connected": False,
+        "email": None,
+        "folder_url": None,
+        "calendar": False,
+    }
 
 
 def test_token_encryption_roundtrip():

@@ -26,7 +26,7 @@ function WeekTooltip({ active, payload, label }: TooltipContentProps) {
   if (!active || !payload?.length) return null;
   return (
     <div className="rounded-md border bg-popover px-3 py-2 text-xs shadow-md">
-      <div className="text-muted-foreground">неделя с {fmtDay(String(label))}</div>
+      <div className="text-muted-foreground">week of {fmtDay(String(label))}</div>
       {payload.map((p) => (
         <div
           key={String(p.dataKey)}
@@ -78,15 +78,15 @@ function RateTable({ title, rows }: { title: string; rows: AppStats["by_source"]
       </CardHeader>
       <CardContent>
         {!rows.length ? (
-          <p className="text-sm text-muted-foreground">Нет данных.</p>
+          <p className="text-sm text-muted-foreground">No data yet.</p>
         ) : (
           <table className="w-full text-sm">
             <thead className="text-xs text-muted-foreground">
               <tr>
                 <th className="pb-2 text-left font-normal" />
-                <th className="pb-2 text-right font-normal">Откликов</th>
-                <th className="pb-2 text-right font-normal">Ответили</th>
-                <th className="pb-2 text-right font-normal">Конверсия</th>
+                <th className="pb-2 text-right font-normal">Applied</th>
+                <th className="pb-2 text-right font-normal">Responded</th>
+                <th className="pb-2 text-right font-normal">Rate</th>
               </tr>
             </thead>
             <tbody>
@@ -109,35 +109,37 @@ function RateTable({ title, rows }: { title: string; rows: AppStats["by_source"]
 export function Analytics({ stats }: { stats: AppStats }) {
   if (!stats.applied)
     return (
-      <EmptyState>Аналитика появится после первых откликов (колонка «Отклик» и дальше).</EmptyState>
+      <EmptyState>
+        Analytics appear after your first applications (the “Applied” stage and beyond).
+      </EmptyState>
     );
   return (
     <div className="grid gap-4">
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <StatTile
-          label="Откликов всего"
+          label="Applications"
           value={stats.applied}
-          hint={`на этой неделе: ${stats.applied_this_week}`}
+          hint={`this week: ${stats.applied_this_week}`}
         />
         <StatTile
-          label="Ответили"
+          label="Response rate"
           value={pct(stats.response_rate)}
-          hint={`${stats.responded} из ${stats.applied}`}
+          hint={`${stats.responded} of ${stats.applied}`}
         />
-        <StatTile label="В процессе" value={stats.active} hint="отклик, скрининг, интервью" />
+        <StatTile label="In progress" value={stats.active} hint="applied, screening, interview" />
         <StatTile
-          label="Офферы"
+          label="Offers"
           value={stats.offers}
-          hint={`отказов: ${stats.rejected}, без ответа: ${stats.ghosted}`}
+          hint={`rejected: ${stats.rejected}, no response: ${stats.ghosted}`}
         />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Воронка</CardTitle>
+            <CardTitle className="text-base">Funnel</CardTitle>
             <CardDescription>
-              Сколько откликов дошло до этапа; % от предыдущего этапа
+              How many applications reached each stage; % of the previous stage
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -147,8 +149,8 @@ export function Analytics({ stats }: { stats: AppStats }) {
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Отклики по неделям</CardTitle>
-            <CardDescription>Последние 12 недель</CardDescription>
+            <CardTitle className="text-base">Applications per week</CardTitle>
+            <CardDescription>Last 12 weeks</CardDescription>
           </CardHeader>
           <CardContent className="h-56">
             <ResponsiveContainer>
@@ -183,14 +185,14 @@ export function Analytics({ stats }: { stats: AppStats }) {
                 />
                 <Bar
                   dataKey="applied"
-                  name="Откликов"
+                  name="Applied"
                   fill={APPLIED}
                   radius={[4, 4, 0, 0]}
                   isAnimationActive={false}
                 />
                 <Bar
                   dataKey="responded"
-                  name="Ответили"
+                  name="Responded"
                   fill={RESPONDED}
                   radius={[4, 4, 0, 0]}
                   isAnimationActive={false}
@@ -202,8 +204,8 @@ export function Analytics({ stats }: { stats: AppStats }) {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <RateTable title="По источнику" rows={stats.by_source} />
-        <RateTable title="По резюме" rows={stats.by_resume} />
+        <RateTable title="By source" rows={stats.by_source} />
+        <RateTable title="By resume" rows={stats.by_resume} />
       </div>
     </div>
   );

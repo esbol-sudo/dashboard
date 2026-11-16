@@ -4,14 +4,14 @@
  * Fixed order; the user picks a token per metric/habit, so colour follows the entity.
  */
 export const PALETTE = [
-  { token: "blue", label: "Синий" },
-  { token: "orange", label: "Оранжевый" },
-  { token: "aqua", label: "Бирюзовый" },
-  { token: "yellow", label: "Жёлтый" },
-  { token: "magenta", label: "Розовый" },
-  { token: "green", label: "Зелёный" },
-  { token: "violet", label: "Фиолетовый" },
-  { token: "red", label: "Красный" },
+  { token: "blue", label: "Blue" },
+  { token: "orange", label: "Orange" },
+  { token: "aqua", label: "Teal" },
+  { token: "yellow", label: "Yellow" },
+  { token: "magenta", label: "Pink" },
+  { token: "green", label: "Green" },
+  { token: "violet", label: "Violet" },
+  { token: "red", label: "Red" },
 ] as const;
 
 export type ColorToken = (typeof PALETTE)[number]["token"];

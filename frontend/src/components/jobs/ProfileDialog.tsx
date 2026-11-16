@@ -18,7 +18,7 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 
 const SOURCES = [
-  { id: "greenhouse", label: "Greenhouse (≈55 компаний)" },
+  { id: "greenhouse", label: "Greenhouse (~55 companies)" },
   { id: "lever", label: "Lever" },
   { id: "ashby", label: "Ashby" },
   { id: "remoteok", label: "RemoteOK" },
@@ -27,11 +27,15 @@ const SOURCES = [
 
 type ListKey = "titles" | "title_keywords" | "exclude_title_words" | "stop_words" | "skills";
 const LISTS: { key: ListKey; label: string; hint: string }[] = [
-  { key: "titles", label: "Целевые должности", hint: "точное совпадение даёт больше баллов" },
-  { key: "title_keywords", label: "Ключевые слова в названии", hint: "хотя бы одно обязательно" },
-  { key: "exclude_title_words", label: "Исключить, если в названии", hint: "manager, azure, …" },
-  { key: "stop_words", label: "Стоп-слова в описании", hint: "упоминание — штраф, 4+ раз — отсев" },
-  { key: "skills", label: "Навыки", hint: "каждое упоминание добавляет баллы" },
+  { key: "titles", label: "Target titles", hint: "an exact match scores higher" },
+  { key: "title_keywords", label: "Title keywords", hint: "at least one is required" },
+  { key: "exclude_title_words", label: "Exclude if the title contains", hint: "manager, azure, …" },
+  {
+    key: "stop_words",
+    label: "Description stop words",
+    hint: "a mention costs points, 4+ mentions reject",
+  },
+  { key: "skills", label: "Skills", hint: "each mention adds points" },
 ];
 
 const toList = (s: string) =>
@@ -94,9 +98,9 @@ export function ProfileDialog({ profile, onClose }: { profile: JobProfile; onClo
       <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-2xl">
         <form onSubmit={submit} className="grid gap-5">
           <DialogHeader>
-            <DialogTitle>Профиль поиска</DialogTitle>
+            <DialogTitle>Search profile</DialogTitle>
             <DialogDescription>
-              После сохранения уже собранные вакансии пересчитываются сразу. Списки через запятую.
+              Saving rescores the jobs already collected right away. Lists are comma-separated.
             </DialogDescription>
           </DialogHeader>
 
@@ -117,10 +121,10 @@ export function ProfileDialog({ profile, onClose }: { profile: JobProfile; onClo
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {(
               [
-                ["min_salary", "Минимум, $/год"],
-                ["target_salary", "Комфорт, $/год"],
-                ["max_age_days", "Не старше, дней"],
-                ["daily_limit", "Вакансий в день"],
+                ["min_salary", "Minimum, $/yr"],
+                ["target_salary", "Target, $/yr"],
+                ["max_age_days", "Max age, days"],
+                ["daily_limit", "Jobs per day"],
               ] as const
             ).map(([key, label]) => (
               <div key={key} className="grid gap-1.5">
@@ -138,7 +142,7 @@ export function ProfileDialog({ profile, onClose }: { profile: JobProfile; onClo
 
           <div className="grid grid-cols-[1fr_6rem] gap-3">
             <div className="grid gap-1.5">
-              <Label htmlFor="p-city">Город (бонус к баллам)</Label>
+              <Label htmlFor="p-city">City (bonus points)</Label>
               <Input
                 id="p-city"
                 value={home.city}
@@ -146,7 +150,7 @@ export function ProfileDialog({ profile, onClose }: { profile: JobProfile; onClo
               />
             </div>
             <div className="grid gap-1.5">
-              <Label htmlFor="p-state">Штат</Label>
+              <Label htmlFor="p-state">State</Label>
               <Input
                 id="p-state"
                 maxLength={2}
@@ -160,11 +164,11 @@ export function ProfileDialog({ profile, onClose }: { profile: JobProfile; onClo
             {(
               [
                 ["remote_ok", "Remote"],
-                ["hybrid_ok", "Гибрид"],
-                ["onsite_ok", "Офис"],
-                ["open_to_relocation", "Готов к переезду"],
-                ["us_citizen", "Гражданин США (иначе вакансии с clearance отсеиваются)"],
-                ["has_clearance", "Есть действующий security clearance"],
+                ["hybrid_ok", "Hybrid"],
+                ["onsite_ok", "On-site"],
+                ["open_to_relocation", "Open to relocation"],
+                ["us_citizen", "US citizen (otherwise clearance jobs are filtered out)"],
+                ["has_clearance", "Hold an active security clearance"],
               ] as const
             ).map(([key, label]) => (
               <label
@@ -181,7 +185,7 @@ export function ProfileDialog({ profile, onClose }: { profile: JobProfile; onClo
           </div>
 
           <fieldset className="grid gap-2">
-            <legend className="mb-1 text-sm font-medium">Источники</legend>
+            <legend className="mb-1 text-sm font-medium">Sources</legend>
             <div className="grid gap-2 sm:grid-cols-2">
               {SOURCES.map((s) => (
                 <label key={s.id} className="flex items-center gap-2 text-sm">
@@ -199,7 +203,7 @@ export function ProfileDialog({ profile, onClose }: { profile: JobProfile; onClo
 
           <DialogFooter>
             <Button type="submit" disabled={update.isPending}>
-              Сохранить и пересчитать
+              Save and rescore
             </Button>
           </DialogFooter>
         </form>

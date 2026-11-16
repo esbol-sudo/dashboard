@@ -21,9 +21,9 @@ export function JobSheet({ id, onClose }: { id: number | null; onClose: () => vo
     <Sheet open={id !== null} onOpenChange={(o) => !o && onClose()}>
       <SheetContent className="w-full gap-0 sm:max-w-xl">
         <SheetHeader className="border-b">
-          <SheetTitle className="pr-6 text-lg leading-snug">{j?.title ?? "Вакансия"}</SheetTitle>
+          <SheetTitle className="pr-6 text-lg leading-snug">{j?.title ?? "Job"}</SheetTitle>
           <SheetDescription>
-            {j ? `${j.company} · ${j.location ?? "локация не указана"}` : " "}
+            {j ? `${j.company} · ${j.location ?? "no location"}` : " "}
           </SheetDescription>
           {j && (
             <div className="flex flex-wrap items-center gap-1.5 pt-1">
@@ -32,13 +32,11 @@ export function JobSheet({ id, onClose }: { id: number | null; onClose: () => vo
                 <span className="text-xs text-muted-foreground">{j.salary_text}</span>
               )}
               {j.posted_at && (
-                <span className="text-xs text-muted-foreground">
-                  опубликована {ago(j.posted_at)}
-                </span>
+                <span className="text-xs text-muted-foreground">posted {ago(j.posted_at)}</span>
               )}
               <Button asChild size="sm" className="ml-auto">
                 <a href={j.url} target="_blank" rel="noreferrer">
-                  Открыть и откликнуться <ExternalLink />
+                  Open and apply <ExternalLink />
                 </a>
               </Button>
             </div>
@@ -53,7 +51,7 @@ export function JobSheet({ id, onClose }: { id: number | null; onClose: () => vo
             </div>
           ) : (
             <p className="text-sm leading-relaxed whitespace-pre-line">
-              {j?.description ?? "Описание недоступно, откройте вакансию на сайте."}
+              {j?.description ?? "No description available, open the posting on the site."}
             </p>
           )}
         </div>

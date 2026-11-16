@@ -96,6 +96,7 @@ class HabitOut(ORM):
     days_of_week: list[int]
     position: int
     archived: bool
+    created_at: datetime
     # computed for the requested `today` (no defaults: always present in responses)
     due_today: bool
     done_today: bool

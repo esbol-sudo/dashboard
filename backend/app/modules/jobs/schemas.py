@@ -72,6 +72,8 @@ class JobCard(BaseModel):
     flags: list[str]
     reject_reason: str | None
     status: JobStatus | None
+    # the same role (any board / city) is already in the application tracker at this stage
+    tracked_status: str | None = None
 
 
 class JobDetail(JobCard):

@@ -34,7 +34,7 @@ export function useSaveMaster() {
     mutationFn: async (body: MasterResume) => unwrap(await api.PUT("/resumes/master", { body })),
     onSuccess: (data) => {
       qc.setQueryData(rk.master, data);
-      toast.success("Мастер-резюме сохранено");
+      toast.success("Master resume saved");
     },
   });
 }
@@ -64,7 +64,7 @@ export function useGenerateResume() {
     mutationFn: async (jobId: number) =>
       unwrap(await api.POST("/resumes/generate", { body: { job_id: jobId } })),
     onSuccess: () => {
-      toast.success("Генерация резюме запущена, обычно это 30–60 секунд");
+      toast.success("Resume generation started, usually 30–60 seconds");
       return qc.invalidateQueries({ queryKey: rk.list });
     },
   });

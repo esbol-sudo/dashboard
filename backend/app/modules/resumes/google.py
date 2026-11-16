@@ -1,4 +1,7 @@
-"""Google Drive via REST (httpx). Scope: drive.file - the app sees only files it created.
+"""Google Drive and Calendar via REST (httpx).
+
+Drive scope: drive.file - the app sees only files it created. Calendar scopes are requested
+only when the user connects the calendar (incremental authorization, one refresh token).
 
 The resume HTML is uploaded with conversion to a native Google Doc; the PDF is exported
 from that Doc and stored next to it, both in a "LifeOS Resumes" folder.
@@ -10,13 +13,20 @@ import hashlib
 import json
 import time
 from dataclasses import dataclass
+from urllib.parse import quote
 
 import httpx
 from cryptography.fernet import Fernet, InvalidToken
 
 from app.config import settings
 
-SCOPES = "openid email https://www.googleapis.com/auth/drive.file"
+DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.file"
+CALENDAR_SCOPES = (
+    "https://www.googleapis.com/auth/calendar.readonly",  # calendar list
+    "https://www.googleapis.com/auth/calendar.events",  # read/create/delete events
+)
+SCOPES = f"openid email {DRIVE_SCOPE}"
+CALENDAR_API = "https://www.googleapis.com/calendar/v3"
 TOKEN_URL = "https://oauth2.googleapis.com/token"
 DRIVE = "https://www.googleapis.com/drive/v3/files"
 UPLOAD = "https://www.googleapis.com/upload/drive/v3/files"
@@ -42,7 +52,7 @@ def decrypt(blob: str) -> str:
     try:
         return _fernet().decrypt(blob.encode()).decode()
     except InvalidToken as e:
-        raise GoogleError("токен Google не расшифровывается: переподключите Google") from e
+        raise GoogleError("cannot decrypt the Google token: reconnect Google Drive") from e
 
 
 def folder_url(folder_id: str | None) -> str | None:
@@ -55,7 +65,15 @@ class DriveFile:
     url: str
 
 
-class Drive:
+def has_calendar(scopes: str | None) -> bool:
+    return all(sc in (scopes or "") for sc in CALENDAR_SCOPES)
+
+
+class GoogleApi:
+    """Shared OAuth plumbing: refreshes the access token on demand."""
+
+    service = "Google"
+
     def __init__(self, refresh_token: str, client: httpx.AsyncClient):
         self.refresh_token = refresh_token
         self.client = client
@@ -75,7 +93,7 @@ class Drive:
             },
         )
         if r.status_code == 400 and "invalid_grant" in r.text:
-            raise GoogleError("доступ к Google отозван или истёк: переподключите Google")
+            raise GoogleError("Google access was revoked or expired: reconnect Google")
         r.raise_for_status()
         data = r.json()
         self._access = data["access_token"]
@@ -86,8 +104,12 @@ class Drive:
         headers = {"Authorization": f"Bearer {await self._token()}", **kw.pop("headers", {})}
         r = await self.client.request(method, url, headers=headers, **kw)
         if r.status_code >= 400:
-            raise GoogleError(f"Google Drive {r.status_code}: {r.text[:300]}")
+            raise GoogleError(f"{self.service} {r.status_code}: {r.text[:300]}")
         return r
+
+
+class Drive(GoogleApi):
+    service = "Google Drive"
 
     async def ensure_folder(self, folder_id: str | None) -> str:
         if folder_id:
@@ -138,3 +160,42 @@ class Drive:
     async def upload_pdf(self, pdf: bytes, name: str, folder_id: str) -> DriveFile:
         meta = {"name": name, "mimeType": "application/pdf", "parents": [folder_id]}
         return await self._multipart(meta, pdf, "application/pdf")
+
+
+class Calendar(GoogleApi):
+    service = "Google Calendar"
+
+    async def calendars(self) -> list[dict]:
+        r = await self._req("GET", f"{CALENDAR_API}/users/me/calendarList")
+        return r.json().get("items", [])
+
+    async def events(self, calendar_id: str, time_min: str, time_max: str) -> list[dict]:
+        out: list[dict] = []
+        params = {
+            "timeMin": time_min,
+            "timeMax": time_max,
+            "singleEvents": "true",
+            "orderBy": "startTime",
+            "maxResults": "250",
+        }
+        while True:
+            r = await self._req(
+                "GET", f"{CALENDAR_API}/calendars/{quote(calendar_id)}/events", params=params
+            )
+            data = r.json()
+            out += data.get("items", [])
+            if not data.get("nextPageToken") or len(out) >= 1000:
+                return out
+            params["pageToken"] = data["nextPageToken"]
+
+    async def create_event(self, calendar_id: str, body: dict) -> dict:
+        r = await self._req(
+            "POST", f"{CALENDAR_API}/calendars/{quote(calendar_id)}/events", json=body
+        )
+        return r.json()
+
+    async def delete_event(self, calendar_id: str, event_id: str) -> None:
+        await self._req(
+            "DELETE",
+            f"{CALENDAR_API}/calendars/{quote(calendar_id)}/events/{quote(event_id)}",
+        )

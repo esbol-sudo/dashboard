@@ -46,7 +46,7 @@ async def export_to_drive(
     if account is None:
         return  # not connected: the resume stays viewable in the app
     if not row.html:
-        raise google.GoogleError("нет HTML для выгрузки")
+        raise google.GoogleError("no HTML to upload")
     row.status = "uploading"
     await db.commit()
 
@@ -79,10 +79,10 @@ async def generate(
     try:
         master = await load_master(db, row.user_id)
         if master is None:
-            raise TailorError("нет мастер-резюме: заполните его на странице «Резюме»")
+            raise TailorError("no master resume yet: fill it in on the Resumes page")
         job = await db.get(Job, row.job_id) if row.job_id else None
         if job is None or not job.description:
-            raise TailorError("у вакансии нет описания, сгенерировать под неё нельзя")
+            raise TailorError("the job has no description, cannot tailor a resume to it")
 
         if row.content is None:  # retries after a Drive failure skip the paid LLM call
             result = await tailor_fn(master, job.title, job.company, job.location, job.description)
@@ -96,7 +96,10 @@ async def generate(
         try:
             await export_to_drive(db, row, master, job, http)
         except (google.GoogleError, httpx.HTTPError) as e:
-            row.status, row.error = "done", f"резюме готово, но выгрузка в Google не удалась: {e}"
+            row.status, row.error = (
+                "done",
+                f"resume is ready, but the Google Drive upload failed: {e}",
+            )
         else:
             row.status = "done"
     except TailorError as e:

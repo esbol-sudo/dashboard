@@ -26,9 +26,9 @@ class J:
 def test_ideal_job_scores_high_with_reasons():
     r = score_job(J(), PROFILE, NOW)
     assert r.passed and r.score >= 85
-    assert "точное совпадение роли" in r.reasons
-    assert any("зарплата" in x for x in r.reasons)
-    assert any(x.startswith("стек: aws") for x in r.reasons)
+    assert "exact role match" in r.reasons
+    assert any("salary" in x for x in r.reasons)
+    assert any(x.startswith("stack: aws") for x in r.reasons)
 
 
 def test_austin_beats_generic_us():
@@ -43,13 +43,16 @@ def test_austin_beats_generic_us():
         (J(title="Azure DevOps Engineer"), "azure"),
         (J(title="DevOps Engineering Manager"), "manager"),
         (J(title="Junior DevOps Engineer"), "junior"),
-        (J(title="Senior Backend Engineer"), "целевых ролей"),
+        (J(title="Senior Backend Engineer"), "target role"),
         (J(title="Data Platform Engineer"), "data platform"),
-        (J(location="London, United Kingdom", workplace="hybrid"), "вне США"),
+        (J(location="London, United Kingdom", workplace="hybrid"), "outside the US"),
         (J(salary_min=90_000, salary_max=120_000), "< $130k"),
-        (J(posted_at=NOW - timedelta(days=45)), "дн. назад"),
+        (J(posted_at=NOW - timedelta(days=45)), "days ago"),
         (J(title="Endpoint Platform Engineer"), "endpoint"),
-        (J(description="Azure, Azure DevOps, Azure AKS, Azure Monitor, ARM"), "стек на azure"),
+        (
+            J(description="Azure, Azure DevOps, Azure AKS, Azure Monitor, ARM"),
+            "azure-centric stack",
+        ),
     ],
 )
 def test_rejections(job, reason):
@@ -71,12 +74,12 @@ def test_azure_mention_is_penalised_not_rejected():
         J(description="AWS primarily, some Azure. Kubernetes, Terraform."), PROFILE, NOW
     )
     assert mixed.passed and mixed.score < plain.score
-    assert "упоминается azure" in mixed.flags
+    assert "mentions azure" in mixed.flags
 
 
 def test_unknown_salary_passes_with_flag():
     r = score_job(J(salary_min=None, salary_max=None), PROFILE, NOW)
-    assert r.passed and "зарплата не указана" in r.flags
+    assert r.passed and "no salary listed" in r.flags
 
 
 def test_salary_overlapping_minimum_passes():

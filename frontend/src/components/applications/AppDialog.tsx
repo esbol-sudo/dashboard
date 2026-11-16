@@ -64,20 +64,20 @@ function Form({ app, onClose }: { app: ApplicationDetail; onClose: () => void })
         </DialogTitle>
         <DialogDescription>
           {STATUS_LABEL[app.status]}
-          {app.location ? ` · ${app.location}` : ""} · источник: {app.source}
+          {app.location ? ` · ${app.location}` : ""} · source: {app.source}
         </DialogDescription>
         <div className="flex flex-wrap gap-2 pt-1">
           {app.url && (
             <Button asChild size="sm" variant="outline">
               <a href={app.url} target="_blank" rel="noreferrer">
-                Вакансия <ExternalLink />
+                Job posting <ExternalLink />
               </a>
             </Button>
           )}
           {app.resume_doc_url && (
             <Button asChild size="sm" variant="outline">
               <a href={app.resume_doc_url} target="_blank" rel="noreferrer">
-                <FileText /> Резюме
+                <FileText /> Resume
               </a>
             </Button>
           )}
@@ -86,16 +86,16 @@ function Form({ app, onClose }: { app: ApplicationDetail; onClose: () => void })
 
       <div className="grid gap-3 sm:grid-cols-[1fr_10rem]">
         <div className="grid gap-1.5">
-          <Label htmlFor="a-next">Следующий шаг</Label>
+          <Label htmlFor="a-next">Next step</Label>
           <Input
             id="a-next"
             value={f.next_action}
-            placeholder="Написать рекрутеру"
+            placeholder="Message the recruiter"
             onChange={set("next_action")}
           />
         </div>
         <div className="grid gap-1.5">
-          <Label htmlFor="a-next-at">Когда</Label>
+          <Label htmlFor="a-next-at">When</Label>
           <Input
             id="a-next-at"
             type="date"
@@ -107,7 +107,7 @@ function Form({ app, onClose }: { app: ApplicationDetail; onClose: () => void })
 
       <div className="grid gap-3 sm:grid-cols-3">
         <div className="grid gap-1.5">
-          <Label htmlFor="a-contact">Контакт</Label>
+          <Label htmlFor="a-contact">Contact</Label>
           <Input id="a-contact" value={f.contact_name} onChange={set("contact_name")} />
         </div>
         <div className="grid gap-1.5">
@@ -127,11 +127,11 @@ function Form({ app, onClose }: { app: ApplicationDetail; onClose: () => void })
 
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="grid gap-1.5">
-          <Label htmlFor="a-applied">Дата отклика</Label>
+          <Label htmlFor="a-applied">Applied on</Label>
           <Input id="a-applied" type="date" value={f.applied_at} onChange={set("applied_at")} />
         </div>
         <div className="grid gap-1.5">
-          <Label htmlFor="a-salary">Ожидания, $/год</Label>
+          <Label htmlFor="a-salary">Salary expectation, $/yr</Label>
           <Input
             id="a-salary"
             type="number"
@@ -143,12 +143,12 @@ function Form({ app, onClose }: { app: ApplicationDetail; onClose: () => void })
       </div>
 
       <div className="grid gap-1.5">
-        <Label htmlFor="a-notes">Заметки</Label>
+        <Label htmlFor="a-notes">Notes</Label>
         <Textarea id="a-notes" rows={3} value={f.notes} onChange={set("notes")} />
       </div>
 
       <section>
-        <h3 className="mb-2 text-sm font-medium">История</h3>
+        <h3 className="mb-2 text-sm font-medium">History</h3>
         <ol className="grid gap-1 border-l pl-4 text-sm">
           {app.events.map((e, i) => (
             <li key={i} className="relative">
@@ -172,13 +172,14 @@ function Form({ app, onClose }: { app: ApplicationDetail; onClose: () => void })
           variant="ghost"
           className="text-destructive"
           onClick={() =>
-            confirm("Удалить отклик из трекера?") && del.mutate(app.id, { onSuccess: onClose })
+            confirm("Remove this application from the tracker?") &&
+            del.mutate(app.id, { onSuccess: onClose })
           }
         >
-          Удалить
+          Delete
         </Button>
         <Button type="submit" disabled={update.isPending}>
-          Сохранить
+          Save
         </Button>
       </DialogFooter>
     </form>

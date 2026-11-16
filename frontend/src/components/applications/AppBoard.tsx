@@ -58,10 +58,10 @@ export function AppCardBody({ app }: { app: Application }) {
       <div className="text-sm leading-snug font-medium">{app.company}</div>
       <div className="text-sm leading-snug text-muted-foreground">{app.title}</div>
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
-        <span title="Дней в текущей колонке">{days} дн.</span>
+        <span title="Days in this stage">{days}d</span>
         {app.resume_id && (
-          <span className="inline-flex items-center gap-0.5" title="Есть ATS-резюме">
-            <FileText className="size-3" /> резюме
+          <span className="inline-flex items-center gap-0.5" title="Has an ATS resume">
+            <FileText className="size-3" /> resume
           </span>
         )}
         {due && (
@@ -71,7 +71,7 @@ export function AppCardBody({ app }: { app: Application }) {
               overdue && "font-medium text-destructive",
               due === today && "font-medium text-foreground",
             )}
-            title={app.next_action ?? "Следующий шаг"}
+            title={app.next_action ?? "Next step"}
           >
             {overdue ? <AlertCircle className="size-3" /> : <CalendarClock className="size-3" />}
             {fmtDay(due)}
@@ -120,7 +120,7 @@ function Column({
   return (
     <section
       aria-label={status.label}
-      className="flex w-60 shrink-0 flex-col gap-2 rounded-xl bg-muted/50 p-3"
+      className="flex min-w-0 flex-col gap-2 rounded-xl bg-muted/50 p-3"
     >
       <header className="px-1">
         <div className="flex items-center justify-between">
@@ -143,7 +143,17 @@ function Column({
   );
 }
 
-export function AppBoard({ apps, onOpen }: { apps: Application[]; onOpen: (id: number) => void }) {
+export function AppBoard({
+  apps,
+  onOpen,
+  statuses = APP_STATUSES.map((s) => s.id),
+}: {
+  apps: Application[];
+  onOpen: (id: number) => void;
+  /** columns to show, in board order (e.g. hide closed stages) */
+  statuses?: AppStatus[];
+}) {
+  const columns = APP_STATUSES.filter((s) => statuses.includes(s.id));
   const move = useMoveApplication();
   const [items, setItems] = useState<Items>(() => group(apps));
   const [active, setActive] = useState<Application | null>(null);
@@ -227,8 +237,12 @@ export function AppBoard({ apps, onOpen }: { apps: Application[]; onOpen: (id: n
         setItems(group(apps));
       }}
     >
-      <div className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-2 md:mx-0 md:px-0">
-        {APP_STATUSES.map((s) => (
+      {/* columns share the full width; scroll only when they'd get narrower than 200px */}
+      <div
+        className="grid gap-3 overflow-x-auto pb-2"
+        style={{ gridTemplateColumns: `repeat(${columns.length}, minmax(200px, 1fr))` }}
+      >
+        {columns.map((s) => (
           <Column key={s.id} status={s} apps={items[s.id]} onOpen={onOpen} />
         ))}
       </div>

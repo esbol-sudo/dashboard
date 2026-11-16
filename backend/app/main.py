@@ -10,10 +10,13 @@ from app.auth.router import router as auth_router
 from app.config import settings
 from app.db import engine
 from app.modules.applications.router import router as applications_router
+from app.modules.calendar.router import router as calendar_router
 from app.modules.dashboard.router import router as dashboard_router
 from app.modules.jobs.router import router as jobs_router
+from app.modules.prep.router import router as prep_router
 from app.modules.resumes.router import google_router
 from app.modules.resumes.router import router as resumes_router
+from app.modules.scripts.router import router as scripts_router
 from app.modules.system.router import router as system_router
 from app.tasks import task_app
 
@@ -42,7 +45,15 @@ app.include_router(auth_router)
 app.include_router(system_router)
 app.include_router(google_router)
 # Every feature module requires the logged-in (allowlisted) user
-for r in (dashboard_router, jobs_router, resumes_router, applications_router):
+for r in (
+    dashboard_router,
+    jobs_router,
+    resumes_router,
+    applications_router,
+    scripts_router,
+    prep_router,
+    calendar_router,
+):
     app.include_router(r, dependencies=[Depends(current_user)])
 
 

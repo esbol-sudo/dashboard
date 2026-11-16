@@ -37,17 +37,17 @@ export function NewAppDialog({ onClose }: { onClose: () => void }) {
       <DialogContent>
         <form onSubmit={submit} className="grid gap-4">
           <DialogHeader>
-            <DialogTitle>Добавить отклик вручную</DialogTitle>
+            <DialogTitle>Add an application manually</DialogTitle>
             <DialogDescription>
-              Для вакансий не из «Вакансий дня»: LinkedIn, рефералы и т.п.
+              For jobs found outside Jobs of the day: LinkedIn, referrals, etc.
             </DialogDescription>
           </DialogHeader>
           {(
             [
-              ["company", "Компания", true],
-              ["title", "Должность", true],
-              ["url", "Ссылка на вакансию", false],
-              ["location", "Локация", false],
+              ["company", "Company", true],
+              ["title", "Role", true],
+              ["url", "Job posting URL", false],
+              ["location", "Location", false],
             ] as const
           ).map(([k, label, required]) => (
             <div key={k} className="grid gap-1.5">
@@ -62,11 +62,11 @@ export function NewAppDialog({ onClose }: { onClose: () => void }) {
           ))}
           <label className="flex items-center gap-2 text-sm">
             <Checkbox checked={applied} onCheckedChange={(c) => setApplied(c === true)} />
-            Уже откликнулся (сегодня)
+            Already applied (today)
           </label>
           <DialogFooter>
             <Button type="submit" disabled={create.isPending}>
-              Добавить
+              Add
             </Button>
           </DialogFooter>
         </form>

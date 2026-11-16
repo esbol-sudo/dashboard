@@ -19,7 +19,7 @@ async def test_dashboard_requires_auth(client, monkeypatch):
 
 async def test_metric_crud_and_entries(client):
     r = await client.post(
-        "/dashboard/metrics", json={"name": "Сон", "unit": "ч", "kind": "duration", "target": 8}
+        "/dashboard/metrics", json={"name": "Sleep", "unit": "h", "kind": "duration", "target": 8}
     )
     assert r.status_code == 201
     m = r.json()
@@ -55,7 +55,7 @@ async def test_metric_validation(client):
 
 
 async def test_habit_checks_and_streak(client):
-    h = (await client.post("/dashboard/habits", json={"name": "Зарядка"})).json()
+    h = (await client.post("/dashboard/habits", json={"name": "Workout"})).json()
     assert h["current_streak"] == 0
 
     for d in (TODAY - timedelta(days=2), TODAY - timedelta(days=1), TODAY):

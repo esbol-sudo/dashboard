@@ -1,4 +1,4 @@
-import { Link, Outlet } from "@tanstack/react-router";
+import { Link, Outlet, useRouterState } from "@tanstack/react-router";
 import { LogOut, Menu } from "lucide-react";
 import { useState } from "react";
 
@@ -16,6 +16,9 @@ import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/s
 import { Skeleton } from "@/components/ui/skeleton";
 import { UnauthorizedError } from "@/api/client";
 import { useLogout, useMe } from "@/lib/auth";
+import { cn } from "@/lib/utils";
+import { TimerPill } from "@/components/productivity/Pomodoro";
+import { TimerProvider } from "@/components/productivity/TimerProvider";
 import { LoginPage } from "@/pages/LoginPage";
 
 import { NAV_GROUPS } from "./nav";
@@ -46,6 +49,8 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
   );
 }
 
+const WIDE_PAGES = new Set(["/applications", "/tasks"]);
+
 function Brand() {
   return <div className="px-3 text-lg font-semibold tracking-tight">LifeOS</div>;
 }
@@ -54,6 +59,9 @@ export function AppLayout() {
   const me = useMe();
   const logout = useLogout();
   const [mobileOpen, setMobileOpen] = useState(false);
+  // boards use the whole screen width
+  const pathname = useRouterState({ select: (st) => st.location.pathname });
+  const wide = WIDE_PAGES.has(pathname);
 
   if (me.isPending) {
     return (
@@ -66,7 +74,7 @@ export function AppLayout() {
   if (me.isError) {
     return (
       <div className="flex min-h-svh items-center justify-center p-4 text-muted-foreground">
-        API недоступно. Проверьте, что контейнер api запущен.
+        The API is unreachable. Check that the api container is running.
       </div>
     );
   }
@@ -75,58 +83,61 @@ export function AppLayout() {
   const initials = (user.name ?? user.email).slice(0, 2).toUpperCase();
 
   return (
-    <div className="flex min-h-svh bg-background">
-      <aside className="hidden w-60 shrink-0 flex-col gap-6 border-r border-sidebar-border bg-sidebar p-4 md:flex">
-        <Brand />
-        <NavLinks />
-      </aside>
+    <TimerProvider>
+      <div className="flex min-h-svh bg-background">
+        <aside className="hidden w-60 shrink-0 flex-col gap-6 border-r border-sidebar-border bg-sidebar p-4 md:flex">
+          <Brand />
+          <NavLinks />
+        </aside>
 
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-14 items-center gap-2 border-b px-4">
-          <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
-            <SheetTrigger asChild>
-              <Button variant="ghost" size="icon" className="md:hidden" aria-label="Меню">
-                <Menu />
-              </Button>
-            </SheetTrigger>
-            <SheetContent side="left" className="w-64 gap-6 p-4">
-              <SheetTitle asChild>
-                <div>
-                  <Brand />
-                </div>
-              </SheetTitle>
-              <NavLinks onNavigate={() => setMobileOpen(false)} />
-            </SheetContent>
-          </Sheet>
-
-          <div className="ml-auto">
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" className="rounded-full" aria-label="Аккаунт">
-                  <Avatar className="size-8">
-                    {user.picture_url && <AvatarImage src={user.picture_url} alt="" />}
-                    <AvatarFallback>{initials}</AvatarFallback>
-                  </Avatar>
+        <div className="flex min-w-0 flex-1 flex-col">
+          <header className="flex h-14 items-center gap-2 border-b px-4">
+            <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+              <SheetTrigger asChild>
+                <Button variant="ghost" size="icon" className="md:hidden" aria-label="Menu">
+                  <Menu />
                 </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuLabel className="font-normal">
-                  <div className="font-medium">{user.name ?? "—"}</div>
-                  <div className="text-xs text-muted-foreground">{user.email}</div>
-                </DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onSelect={() => logout.mutate()}>
-                  <LogOut /> Выйти
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
-        </header>
+              </SheetTrigger>
+              <SheetContent side="left" className="w-64 gap-6 p-4">
+                <SheetTitle asChild>
+                  <div>
+                    <Brand />
+                  </div>
+                </SheetTitle>
+                <NavLinks onNavigate={() => setMobileOpen(false)} />
+              </SheetContent>
+            </Sheet>
 
-        <main className="mx-auto w-full max-w-6xl flex-1 p-4 md:p-8">
-          <Outlet />
-        </main>
+            <div className="ml-auto flex items-center gap-1">
+              <TimerPill />
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="icon" className="rounded-full" aria-label="Account">
+                    <Avatar className="size-8">
+                      {user.picture_url && <AvatarImage src={user.picture_url} alt="" />}
+                      <AvatarFallback>{initials}</AvatarFallback>
+                    </Avatar>
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuLabel className="font-normal">
+                    <div className="font-medium">{user.name ?? "—"}</div>
+                    <div className="text-xs text-muted-foreground">{user.email}</div>
+                  </DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onSelect={() => logout.mutate()}>
+                    <LogOut /> Sign out
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+          </header>
+
+          <main className={cn("mx-auto w-full flex-1 p-4 md:p-8", !wide && "max-w-6xl")}>
+            <Outlet />
+          </main>
+        </div>
       </div>
-    </div>
+    </TimerProvider>
   );
 }

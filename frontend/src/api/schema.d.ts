@@ -771,6 +771,166 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/scripts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Scripts */
+        get: operations["list_scripts_scripts_get"];
+        put?: never;
+        /** Create Script */
+        post: operations["create_script_scripts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/scripts/{script_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Script */
+        delete: operations["delete_script_scripts__script_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Script */
+        patch: operations["update_script_scripts__script_id__patch"];
+        trace?: never;
+    };
+    "/scripts/context": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Context
+         * @description Placeholder values known to the app. Missing keys stay as {{key}} in the UI.
+         */
+        get: operations["context_scripts_context_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/scripts/{script_id}/tailor": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Tailor Script */
+        post: operations["tailor_script_scripts__script_id__tailor_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/prep": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Bank */
+        get: operations["bank_prep_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/prep/progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Mark */
+        put: operations["mark_prep_progress_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/calendar/calendars": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Calendars */
+        get: operations["calendars_calendar_calendars_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/calendar/selection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Select Calendars */
+        put: operations["select_calendars_calendar_selection_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/calendar/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Events */
+        get: operations["events_calendar_events_get"];
+        put?: never;
+        /** Create Event */
+        post: operations["create_event_calendar_events_post"];
+        /** Delete Event */
+        delete: operations["delete_event_calendar_events_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -1011,6 +1171,80 @@ export interface components {
             /** Position */
             position: number;
         };
+        /** CalEventIn */
+        CalEventIn: {
+            /**
+             * Calendar Id
+             * @default primary
+             */
+            calendar_id?: string;
+            /** Title */
+            title: string;
+            /**
+             * All Day
+             * @default false
+             */
+            all_day?: boolean;
+            /** Start */
+            start?: string | null;
+            /** End */
+            end?: string | null;
+            /** Start Date */
+            start_date?: string | null;
+            /** End Date */
+            end_date?: string | null;
+            /** Description */
+            description?: string | null;
+            /** Location */
+            location?: string | null;
+        };
+        /** CalEventOut */
+        CalEventOut: {
+            /** Id */
+            id: string;
+            /** Calendar Id */
+            calendar_id: string;
+            /** Title */
+            title: string;
+            /** Start */
+            start: string;
+            /** End */
+            end: string;
+            /** All Day */
+            all_day: boolean;
+            /** Location */
+            location: string | null;
+            /** Url */
+            url: string | null;
+            /** Meet Url */
+            meet_url: string | null;
+            /** Color */
+            color: string;
+        };
+        /** CalendarOut */
+        CalendarOut: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Color */
+            color: string;
+            /** Primary */
+            primary: boolean;
+            /** Writable */
+            writable: boolean;
+            /** Shown */
+            shown: boolean;
+        };
+        /** CategoryOut */
+        CategoryOut: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Questions */
+            questions: components["schemas"]["QuestionOut"][];
+        };
         /** ColumnIn */
         ColumnIn: {
             /** Name */
@@ -1156,6 +1390,11 @@ export interface components {
             email: string | null;
             /** Folder Url */
             folder_url: string | null;
+            /**
+             * Calendar
+             * @default false
+             */
+            calendar?: boolean;
         };
         /** GroupRate */
         GroupRate: {
@@ -1209,6 +1448,11 @@ export interface components {
             position: number;
             /** Archived */
             archived: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
             /** Due Today */
             due_today: boolean;
             /** Done Today */
@@ -1274,6 +1518,8 @@ export interface components {
             reject_reason: string | null;
             /** Status */
             status: ("saved" | "hidden" | "applied") | null;
+            /** Tracked Status */
+            tracked_status?: string | null;
         };
         /** JobDetail */
         JobDetail: {
@@ -1316,6 +1562,8 @@ export interface components {
             reject_reason: string | null;
             /** Status */
             status: ("saved" | "hidden" | "applied") | null;
+            /** Tracked Status */
+            tracked_status?: string | null;
             /** Description */
             description: string | null;
         };
@@ -1325,6 +1573,13 @@ export interface components {
             total: number;
             /** Items */
             items: components["schemas"]["JobCard"][];
+        };
+        /** MarkIn */
+        MarkIn: {
+            /** Question Id */
+            question_id: string;
+            /** Status */
+            status: ("known" | "review") | null;
         };
         /** MasterResume */
         MasterResume: {
@@ -1494,6 +1749,17 @@ export interface components {
             /** Sources */
             sources?: ("greenhouse" | "lever" | "ashby" | "remoteok" | "remotive")[] | null;
         };
+        /** QuestionOut */
+        QuestionOut: {
+            /** Id */
+            id: string;
+            /** Question */
+            question: string;
+            /** Answer */
+            answer: string;
+            /** Status */
+            status: ("known" | "review") | null;
+        };
         /** RefreshOut */
         RefreshOut: {
             /** Queued */
@@ -1613,6 +1879,53 @@ export interface components {
             /** Error */
             error: string | null;
         };
+        /** ScriptIn */
+        ScriptIn: {
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "recruiter" | "application" | "screening";
+            /** Title */
+            title: string;
+            /** Body */
+            body: string;
+        };
+        /** ScriptOut */
+        ScriptOut: {
+            /** Id */
+            id: number;
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "recruiter" | "application" | "screening";
+            /** Title */
+            title: string;
+            /** Body */
+            body: string;
+            /** Position */
+            position: number;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** ScriptPatch */
+        ScriptPatch: {
+            /** Category */
+            category?: ("recruiter" | "application" | "screening") | null;
+            /** Title */
+            title?: string | null;
+            /** Body */
+            body?: string | null;
+        };
+        /** SelectionIn */
+        SelectionIn: {
+            /** Ids */
+            ids: string[];
+        };
         /** SkillGroup */
         SkillGroup: {
             /** Category */
@@ -1665,6 +1978,22 @@ export interface components {
             by_source: components["schemas"]["GroupRate"][];
             /** By Resume */
             by_resume: components["schemas"]["GroupRate"][];
+        };
+        /** TailorIn */
+        TailorIn: {
+            /** Application Id */
+            application_id?: number | null;
+            /** Job Id */
+            job_id?: number | null;
+            /** Note */
+            note?: string | null;
+        };
+        /** TailorOut */
+        TailorOut: {
+            /** Text */
+            text: string;
+            /** Model */
+            model: string;
         };
         /**
          * TargetDirection
@@ -1954,7 +2283,9 @@ export interface operations {
     };
     google_connect_google_connect_get: {
         parameters: {
-            query?: never;
+            query?: {
+                feature?: "drive" | "calendar";
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -1968,6 +2299,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -3584,6 +3924,389 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["AppOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_scripts_scripts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScriptOut"][];
+                };
+            };
+        };
+    };
+    create_script_scripts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScriptIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScriptOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_script_scripts__script_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                script_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_script_scripts__script_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                script_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScriptPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScriptOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    context_scripts_context_get: {
+        parameters: {
+            query?: {
+                application_id?: number | null;
+                job_id?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: string;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    tailor_script_scripts__script_id__tailor_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                script_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TailorIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TailorOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    bank_prep_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoryOut"][];
+                };
+            };
+        };
+    };
+    mark_prep_progress_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarkIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    calendars_calendar_calendars_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarOut"][];
+                };
+            };
+        };
+    };
+    select_calendars_calendar_selection_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SelectionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    events_calendar_events_get: {
+        parameters: {
+            query: {
+                start: string;
+                end: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalEventOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_event_calendar_events_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CalEventIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalEventOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_event_calendar_events_delete: {
+        parameters: {
+            query: {
+                calendar_id: string;
+                event_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

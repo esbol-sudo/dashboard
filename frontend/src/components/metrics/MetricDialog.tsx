@@ -69,44 +69,44 @@ export function MetricDialog({ open, onOpenChange, metric, defaultColor }: Props
       <DialogContent>
         <form onSubmit={submit} className="grid gap-4">
           <DialogHeader>
-            <DialogTitle>{metric ? "Изменить метрику" : "Новая метрика"}</DialogTitle>
-            <DialogDescription>Что вы хотите отслеживать каждый день.</DialogDescription>
+            <DialogTitle>{metric ? "Edit metric" : "New metric"}</DialogTitle>
+            <DialogDescription>What you want to track every day.</DialogDescription>
           </DialogHeader>
 
           <div className="grid gap-2">
-            <Label htmlFor="m-name">Название</Label>
+            <Label htmlFor="m-name">Name</Label>
             <Input
               id="m-name"
               required
               maxLength={100}
               value={form.name}
-              placeholder="Сон, вес, шаги…"
+              placeholder="Sleep, weight, steps…"
               onChange={(e) => set("name", e.target.value)}
             />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div className="grid gap-2">
-              <Label>Тип</Label>
+              <Label>Type</Label>
               <Select value={form.kind} onValueChange={(v) => set("kind", v as MetricIn["kind"])}>
                 <SelectTrigger className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="number">Число</SelectItem>
-                  <SelectItem value="duration">Длительность</SelectItem>
-                  <SelectItem value="bool">Да / нет</SelectItem>
+                  <SelectItem value="number">Number</SelectItem>
+                  <SelectItem value="duration">Duration</SelectItem>
+                  <SelectItem value="bool">Yes / no</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="m-unit">Единица</Label>
+              <Label htmlFor="m-unit">Unit</Label>
               <Input
                 id="m-unit"
                 maxLength={20}
                 disabled={isBool}
                 value={form.unit ?? ""}
-                placeholder={form.kind === "duration" ? "ч" : "кг"}
+                placeholder={form.kind === "duration" ? "h" : "kg"}
                 onChange={(e) => set("unit", e.target.value)}
               />
             </div>
@@ -115,7 +115,7 @@ export function MetricDialog({ open, onOpenChange, metric, defaultColor }: Props
           {!isBool && (
             <div className="grid grid-cols-2 gap-3">
               <div className="grid gap-2">
-                <Label htmlFor="m-target">Цель (необязательно)</Label>
+                <Label htmlFor="m-target">Target (optional)</Label>
                 <Input
                   id="m-target"
                   type="number"
@@ -127,7 +127,7 @@ export function MetricDialog({ open, onOpenChange, metric, defaultColor }: Props
                 />
               </div>
               <div className="grid gap-2">
-                <Label>Цель означает</Label>
+                <Label>Target means</Label>
                 <Select
                   value={form.target_direction}
                   onValueChange={(v) => set("target_direction", v as MetricIn["target_direction"])}
@@ -136,8 +136,8 @@ export function MetricDialog({ open, onOpenChange, metric, defaultColor }: Props
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="at_least">не меньше</SelectItem>
-                    <SelectItem value="at_most">не больше</SelectItem>
+                    <SelectItem value="at_least">at least</SelectItem>
+                    <SelectItem value="at_most">at most</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -145,7 +145,7 @@ export function MetricDialog({ open, onOpenChange, metric, defaultColor }: Props
           )}
 
           <div className="grid gap-2">
-            <Label>Цвет</Label>
+            <Label>Color</Label>
             <ColorPicker value={form.color ?? defaultColor} onChange={(c) => set("color", c)} />
           </div>
 
@@ -156,18 +156,18 @@ export function MetricDialog({ open, onOpenChange, metric, defaultColor }: Props
                 variant="ghost"
                 className="text-destructive"
                 onClick={() => {
-                  if (confirm(`Удалить «${metric.name}» вместе со всей историей?`)) {
+                  if (confirm(`Delete “${metric.name}” with its whole history?`)) {
                     del.mutate(metric.id, { onSuccess: () => onOpenChange(false) });
                   }
                 }}
               >
-                Удалить
+                Delete
               </Button>
             ) : (
               <span />
             )}
             <Button type="submit" disabled={save.isPending}>
-              Сохранить
+              Save
             </Button>
           </DialogFooter>
         </form>

@@ -150,3 +150,31 @@ async def test_refresh_queues_once(client):
     r2 = (await client.post("/jobs/refresh")).json()
     assert r1["queued"] is True
     assert r2["queued"] is False  # queueing lock: one pipeline at a time
+
+
+async def test_role_dedup_across_boards_and_tracker(client, fake_sources):
+    from app.modules.jobs.roles import role_key
+
+    await client.get("/jobs/profile")
+    await _run()
+    matched = (await client.get("/jobs", params={"view": "matched", "limit": 200})).json()["items"]
+    keys = [role_key(j["company"], j["title"]) for j in matched]
+    # CANNED has raw(1) on greenhouse and the same role on lever: listed once
+    assert len(keys) == len(set(keys))
+
+    # track one role manually -> it disappears from matched and is refused a second time
+    target = next(j for j in matched if j["company"].startswith("Co"))
+    r = await client.post(
+        "/applications",
+        json={"company": target["company"].upper(), "title": f"  {target['title']} "},
+    )
+    assert r.status_code == 201
+    again = await client.post("/applications", json={"job_id": target["id"]})
+    assert again.status_code == 409 and "Already in the tracker" in again.json()["detail"]
+
+    matched2 = (await client.get("/jobs", params={"view": "matched", "limit": 200})).json()["items"]
+    assert target["id"] not in [j["id"] for j in matched2]
+    card = (await client.get(f"/jobs/{target['id']}")).json()
+    assert card["tracked_status"] == "saved"
+
+    await client.delete(f"/applications/{r.json()['id']}")

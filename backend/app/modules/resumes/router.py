@@ -1,6 +1,7 @@
 """Resume Forge API: master resume, generation, results; Google Drive connection."""
 
 from datetime import UTC, datetime, timedelta
+from typing import Literal
 
 from authlib.integrations.starlette_client import OAuth, OAuthError
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
@@ -86,7 +87,7 @@ async def generate(
     if job is None:
         raise HTTPException(404, "Job not found")
     if await db.get(MasterResumeRow, user.id) is None:
-        raise HTTPException(409, "Сначала заполните мастер-резюме")
+        raise HTTPException(409, "Fill in the master resume first")
     row = TailoredResume(
         user_id=user.id, job_id=job.id, status="queued", model=settings.llm_model_resume
     )
@@ -140,7 +141,7 @@ async def retry(
     row = await _owned(db, resume_id, user)
     stale = row.updated_at < datetime.now(UTC) - timedelta(minutes=10)
     if row.status in ("queued", "tailoring", "uploading") and not stale:
-        raise HTTPException(409, "Генерация уже идёт")
+        raise HTTPException(409, "Generation is already running")
     row.status, row.error = "queued", None
     await db.commit()
     await db.refresh(row)  # updated_at is set by the database
@@ -172,18 +173,29 @@ async def google_status(
         connected=acc is not None,
         email=acc.email if acc else None,
         folder_url=google.folder_url(acc.folder_id) if acc else None,
+        calendar=google.has_calendar(acc.scopes) if acc else False,
     )
 
 
 @google_router.get("/connect")
-async def google_connect(request: Request, _: User = Depends(current_user)):
+async def google_connect(
+    request: Request,
+    feature: Literal["drive", "calendar"] = "drive",
+    _: User = Depends(current_user),
+):
     if not settings.google_client_id:
-        raise HTTPException(500, "GOOGLE_CLIENT_ID не задан в .env")
+        raise HTTPException(500, "GOOGLE_CLIENT_ID is not set in .env")
     redirect_uri = f"{settings.public_url.rstrip('/')}/api/google/callback"
-    # offline + consent: Google returns a refresh token every time we connect
+    request.session["google_feature"] = feature
+    scope = google.SCOPES
+    if feature == "calendar":
+        scope = " ".join([scope, *google.CALENDAR_SCOPES])
+    # offline + consent: Google returns a refresh token every time we connect;
+    # include_granted_scopes keeps Drive when Calendar is added and vice versa
     return await oauth.google_drive.authorize_redirect(
         request,
         redirect_uri,
+        scope=scope,
         access_type="offline",
         prompt="consent",
         include_granted_scopes="true",
@@ -201,22 +213,35 @@ async def google_callback(
     refresh = token.get("refresh_token")
     if not refresh:
         raise HTTPException(
-            400, "Google не вернул refresh token: отзовите доступ и подключите снова"
+            400, "Google returned no refresh token: revoke access and connect again"
         )
-    if google.SCOPES.split()[-1] not in token.get("scope", ""):
+    granted = token.get("scope", "")
+    feature = request.session.pop("google_feature", "drive")
+    if feature == "calendar" and not google.has_calendar(granted):
         raise HTTPException(
-            400, "Не выдан доступ к Google Drive: отметьте галочку на экране Google"
+            400,
+            "Calendar access was not granted: tick the Calendar checkboxes on the Google screen",
+        )
+    if feature == "drive" and google.DRIVE_SCOPE not in granted:
+        raise HTTPException(
+            400, "Google Drive access was not granted: tick the Drive checkbox on the Google screen"
         )
     email = (token.get("userinfo") or {}).get("email")
     acc = await db.get(GoogleAccount, user.id)
     if acc is None:
         db.add(
-            GoogleAccount(user_id=user.id, email=email, refresh_token_enc=google.encrypt(refresh))
+            GoogleAccount(
+                user_id=user.id,
+                email=email,
+                refresh_token_enc=google.encrypt(refresh),
+                scopes=granted,
+            )
         )
     else:
-        acc.email, acc.refresh_token_enc = email, google.encrypt(refresh)
+        acc.email, acc.refresh_token_enc, acc.scopes = email, google.encrypt(refresh), granted
     await db.commit()
-    return RedirectResponse("/resumes?google=connected")
+    page = "/calendar" if feature == "calendar" else "/resumes"
+    return RedirectResponse(f"{page}?google=connected")
 
 
 @google_router.post("/disconnect", status_code=204)

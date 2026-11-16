@@ -1,13 +1,13 @@
 import type { AppStatus } from "@/api/client";
 
 export const APP_STATUSES: { id: AppStatus; label: string; hint: string }[] = [
-  { id: "saved", label: "Сохранено", hint: "хочу откликнуться" },
-  { id: "applied", label: "Отклик", hint: "отправлено, ждём ответа" },
-  { id: "screening", label: "Скрининг", hint: "звонок с рекрутером" },
-  { id: "interview", label: "Интервью", hint: "технические / финальные" },
-  { id: "offer", label: "Оффер", hint: "" },
-  { id: "rejected", label: "Отказ", hint: "" },
-  { id: "ghosted", label: "Нет ответа", hint: "21+ день без движения" },
+  { id: "saved", label: "Saved", hint: "want to apply" },
+  { id: "applied", label: "Applied", hint: "sent, waiting to hear back" },
+  { id: "screening", label: "Screening", hint: "recruiter call" },
+  { id: "interview", label: "Interview", hint: "technical / final rounds" },
+  { id: "offer", label: "Offer", hint: "" },
+  { id: "rejected", label: "Rejected", hint: "" },
+  { id: "ghosted", label: "No response", hint: "21+ days without movement" },
 ];
 
 export const STATUS_LABEL = Object.fromEntries(APP_STATUSES.map((s) => [s.id, s.label])) as Record<
@@ -16,8 +16,8 @@ export const STATUS_LABEL = Object.fromEntries(APP_STATUSES.map((s) => [s.id, s.
 >;
 
 export const FUNNEL_LABEL: Record<string, string> = {
-  applied: "Отклик",
-  screening: "Скрининг",
-  interview: "Интервью",
-  offer: "Оффер",
+  applied: "Applied",
+  screening: "Screening",
+  interview: "Interview",
+  offer: "Offer",
 };

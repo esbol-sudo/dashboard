@@ -58,16 +58,16 @@ export function TaskDialog({ task, onClose }: { task: Task; onClose: () => void 
       <DialogContent>
         <form onSubmit={submit} className="grid gap-4">
           <DialogHeader>
-            <DialogTitle>Задача</DialogTitle>
+            <DialogTitle>Task</DialogTitle>
             <DialogDescription>
-              Создана {new Date(task.created_at).toLocaleDateString("ru-RU")}
+              Created {new Date(task.created_at).toLocaleDateString("en-US")}
               {task.completed_at &&
-                `, выполнена ${new Date(task.completed_at).toLocaleDateString("ru-RU")}`}
+                `, completed ${new Date(task.completed_at).toLocaleDateString("en-US")}`}
             </DialogDescription>
           </DialogHeader>
 
           <div className="grid gap-2">
-            <Label htmlFor="t-title">Название</Label>
+            <Label htmlFor="t-title">Name</Label>
             <Input
               id="t-title"
               required
@@ -78,7 +78,7 @@ export function TaskDialog({ task, onClose }: { task: Task; onClose: () => void 
           </div>
 
           <div className="grid gap-2">
-            <Label htmlFor="t-desc">Описание</Label>
+            <Label htmlFor="t-desc">Description</Label>
             <Textarea
               id="t-desc"
               rows={4}
@@ -89,7 +89,7 @@ export function TaskDialog({ task, onClose }: { task: Task; onClose: () => void 
 
           <div className="grid grid-cols-2 gap-3">
             <div className="grid gap-2">
-              <Label>Приоритет</Label>
+              <Label>Priority</Label>
               <Select value={String(priority)} onValueChange={(v) => setPriority(Number(v))}>
                 <SelectTrigger className="w-full">
                   <SelectValue />
@@ -104,17 +104,17 @@ export function TaskDialog({ task, onClose }: { task: Task; onClose: () => void 
               </Select>
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="t-due">Срок</Label>
+              <Label htmlFor="t-due">Due</Label>
               <Input id="t-due" type="date" value={due} onChange={(e) => setDue(e.target.value)} />
             </div>
           </div>
 
           <div className="grid gap-2">
-            <Label htmlFor="t-labels">Метки (через запятую)</Label>
+            <Label htmlFor="t-labels">Labels (comma-separated)</Label>
             <Input
               id="t-labels"
               value={labels}
-              placeholder="работа, дом"
+              placeholder="work, home"
               onChange={(e) => setLabels(e.target.value)}
             />
           </div>
@@ -125,13 +125,13 @@ export function TaskDialog({ task, onClose }: { task: Task; onClose: () => void 
               variant="ghost"
               className="text-destructive"
               onClick={() =>
-                confirm("Удалить задачу?") && del.mutate(task.id, { onSuccess: onClose })
+                confirm("Delete this task?") && del.mutate(task.id, { onSuccess: onClose })
               }
             >
-              Удалить
+              Delete
             </Button>
             <Button type="submit" disabled={update.isPending}>
-              Сохранить
+              Save
             </Button>
           </DialogFooter>
         </form>

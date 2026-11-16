@@ -162,14 +162,20 @@ async def test_auto_ghosting(client):
     assert statuses[planned["id"]] == "applied"  # has a planned follow-up
     assert statuses[fresh["id"]] == "applied"
     events = (await client.get(f"/applications/{stale['id']}")).json()["events"]
-    assert events[-1]["note"].startswith("авто")
+    assert events[-1]["note"].startswith("auto")
 
 
 async def test_funnel_stats(client):
     await _clear(client)
 
+    made = 0
+
     async def make(path: list[str], source="manual"):
-        a = (await client.post("/applications", json={"company": "Co", "title": "SRE"})).json()
+        nonlocal made
+        made += 1  # distinct roles: the tracker refuses the same role twice
+        a = (
+            await client.post("/applications", json={"company": "Co", "title": f"SRE {made}"})
+        ).json()
         for st in path:
             await client.post(f"/applications/{a['id']}/move", json={"status": st})
         return a

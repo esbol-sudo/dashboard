@@ -8,11 +8,11 @@ export function LoginPage() {
       <Card className="w-full max-w-sm">
         <CardHeader>
           <CardTitle className="text-2xl">LifeOS</CardTitle>
-          <CardDescription>Личное пространство. Вход только для владельца.</CardDescription>
+          <CardDescription>Personal workspace. Sign-in is limited to its owner.</CardDescription>
         </CardHeader>
         <CardContent>
           <Button asChild className="w-full">
-            <a href={LOGIN_URL}>Войти через Google</a>
+            <a href={LOGIN_URL}>Sign in with Google</a>
           </Button>
         </CardContent>
       </Card>

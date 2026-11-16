@@ -93,27 +93,27 @@ export function MasterEditor({ initial }: { initial: MasterResume | null }) {
     >
       <div className="sticky top-0 z-10 -mx-1 flex items-center justify-between gap-3 bg-background/90 px-1 py-2 backdrop-blur">
         <p className="text-sm text-muted-foreground">
-          Единственный источник фактов: Claude только выбирает и переформулирует то, что здесь есть.
+          The single source of facts: Claude only selects and rephrases what is here.
         </p>
         <Button type="submit" disabled={!dirty || save.isPending}>
-          {dirty ? "Сохранить" : "Сохранено"}
+          {dirty ? "Save" : "Saved"}
         </Button>
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Контакты</CardTitle>
+          <CardTitle className="text-base">Contact</CardTitle>
         </CardHeader>
         <CardContent className="grid gap-3 sm:grid-cols-2">
-          <Field label="Имя" value={m.basics.name} onChange={(v) => basics("name", v)} />
-          <Field
-            label="Должность"
-            value={m.basics.headline}
-            onChange={(v) => basics("headline", v)}
-          />
+          <Field label="Name" value={m.basics.name} onChange={(v) => basics("name", v)} />
+          <Field label="Title" value={m.basics.headline} onChange={(v) => basics("headline", v)} />
           <Field label="Email" value={m.basics.email} onChange={(v) => basics("email", v)} />
-          <Field label="Телефон" value={m.basics.phone} onChange={(v) => basics("phone", v)} />
-          <Field label="Город" value={m.basics.location} onChange={(v) => basics("location", v)} />
+          <Field label="Phone" value={m.basics.phone} onChange={(v) => basics("phone", v)} />
+          <Field
+            label="Location"
+            value={m.basics.location}
+            onChange={(v) => basics("location", v)}
+          />
           <Field
             label="LinkedIn"
             value={m.basics.linkedin}
@@ -121,7 +121,7 @@ export function MasterEditor({ initial }: { initial: MasterResume | null }) {
           />
           <Field label="GitHub" value={m.basics.github} onChange={(v) => basics("github", v)} />
           <Field
-            label="Разрешение на работу"
+            label="Work authorization"
             value={m.basics.work_authorization}
             placeholder="U.S. Permanent Resident — No Sponsorship Required"
             onChange={(v) => basics("work_authorization", v)}
@@ -142,7 +142,7 @@ export function MasterEditor({ initial }: { initial: MasterResume | null }) {
         <Card key={exp.id}>
           <CardHeader>
             <CardTitle className="text-base">
-              {exp.title || "Новая позиция"}
+              {exp.title || "New position"}
               {exp.company && (
                 <span className="font-normal text-muted-foreground">, {exp.company}</span>
               )}
@@ -152,27 +152,27 @@ export function MasterEditor({ initial }: { initial: MasterResume | null }) {
           <CardContent className="grid gap-3">
             <div className="grid gap-3 sm:grid-cols-4">
               <Field
-                label="Должность"
+                label="Title"
                 value={exp.title}
                 onChange={(v) => update((d) => void (d.experience[ei].title = v))}
               />
               <Field
-                label="Компания"
+                label="Company"
                 value={exp.company}
                 onChange={(v) => update((d) => void (d.experience[ei].company = v))}
               />
               <Field
-                label="Начало"
+                label="Start"
                 value={exp.start}
                 onChange={(v) => update((d) => void (d.experience[ei].start = v))}
               />
               <Field
-                label="Конец"
+                label="End"
                 value={exp.end}
                 onChange={(v) => update((d) => void (d.experience[ei].end = v))}
               />
             </div>
-            <Label>Достижения (каждое — отдельный факт)</Label>
+            <Label>Achievements (each one is a separate fact)</Label>
             {(exp.bullets ?? []).map((b, bi) => (
               <div key={b.id} className="flex items-start gap-2">
                 <span className="mt-2 w-16 shrink-0 font-mono text-[11px] text-muted-foreground">
@@ -180,7 +180,7 @@ export function MasterEditor({ initial }: { initial: MasterResume | null }) {
                 </span>
                 <Textarea
                   rows={2}
-                  aria-label={`Достижение ${b.id}`}
+                  aria-label={`Achievement ${b.id}`}
                   value={b.text}
                   onChange={(e) =>
                     update((d) => void (d.experience[ei].bullets![bi].text = e.target.value))
@@ -190,7 +190,7 @@ export function MasterEditor({ initial }: { initial: MasterResume | null }) {
                   type="button"
                   variant="ghost"
                   size="icon"
-                  aria-label="Удалить достижение"
+                  aria-label="Delete achievement"
                   onClick={() => update((d) => void d.experience[ei].bullets!.splice(bi, 1))}
                 >
                   <Trash2 />
@@ -209,7 +209,7 @@ export function MasterEditor({ initial }: { initial: MasterResume | null }) {
                   })
                 }
               >
-                <Plus /> Достижение
+                <Plus /> Achievement
               </Button>
               <Button
                 type="button"
@@ -217,11 +217,11 @@ export function MasterEditor({ initial }: { initial: MasterResume | null }) {
                 size="sm"
                 className="text-destructive"
                 onClick={() =>
-                  confirm("Удалить позицию целиком?") &&
+                  confirm("Delete the whole position?") &&
                   update((d) => void d.experience.splice(ei, 1))
                 }
               >
-                Удалить позицию
+                Delete position
               </Button>
             </div>
           </CardContent>
@@ -244,20 +244,20 @@ export function MasterEditor({ initial }: { initial: MasterResume | null }) {
           })
         }
       >
-        <Plus /> Добавить позицию (сверху)
+        <Plus /> Add position (on top)
       </Button>
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Навыки, сертификаты, образование</CardTitle>
+          <CardTitle className="text-base">Skills, certifications, education</CardTitle>
           <CardDescription>
-            Навыки: «Категория: навык, навык» по строке. Только эти навыки попадут в резюме.
+            Skills: one “Category: skill, skill” per line. Only these skills can appear in resumes.
           </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-3">
           <Textarea
             rows={8}
-            aria-label="Навыки"
+            aria-label="Skills"
             defaultValue={(m.skills ?? [])
               .map((g) => `${g.category}: ${g.items.join(", ")}`)
               .join("\n")}
@@ -279,7 +279,7 @@ export function MasterEditor({ initial }: { initial: MasterResume | null }) {
               )
             }
           />
-          <Label htmlFor="f-certs">Сертификаты (по одному в строке)</Label>
+          <Label htmlFor="f-certs">Certifications (one per line)</Label>
           <Textarea
             id="f-certs"
             rows={5}
@@ -294,7 +294,7 @@ export function MasterEditor({ initial }: { initial: MasterResume | null }) {
               )
             }
           />
-          <Label htmlFor="f-edu">Образование: «Степень | Учебное заведение | Начало | Конец»</Label>
+          <Label htmlFor="f-edu">Education: “Degree | School | Start | End”</Label>
           <Textarea
             id="f-edu"
             rows={2}

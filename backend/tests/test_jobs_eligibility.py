@@ -109,19 +109,19 @@ def job(desc: str, title: str = "Senior Site Reliability Engineer"):
 
 def test_permanent_resident_rejected_for_any_clearance():
     r = score_job(job("Ability to obtain a Top Secret clearance."), PR, NOW)
-    assert not r.passed and "гражданство" in r.reject_reason
+    assert not r.passed and "citizenship" in r.reject_reason
     r = score_job(job("Must be a U.S. citizen."), PR, NOW)
-    assert not r.passed and r.reject_reason == "требуется гражданство США"
+    assert not r.passed and r.reject_reason == "US citizenship required"
 
 
 def test_citizen_can_apply_where_clearance_is_obtainable_only():
     assert score_job(job("Ability to obtain a Top Secret clearance."), CITIZEN, NOW).passed
     r = score_job(job("Requires an active TS/SCI clearance."), CITIZEN, NOW)
-    assert not r.passed and "действующий" in r.reject_reason
+    assert not r.passed and "active" in r.reject_reason
 
 
 def test_soft_and_itar_only_flag():
     soft = score_job(job("Clearance eligibility may be required depending on program."), PR, NOW)
-    assert soft.passed and "может понадобиться clearance" in soft.flags
+    assert soft.passed and "clearance may be required" in soft.flags
     itar = score_job(job("This role is subject to ITAR: you must be a U.S. person."), PR, NOW)
     assert itar.passed and any("ITAR" in f for f in itar.flags)

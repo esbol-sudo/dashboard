@@ -14,7 +14,7 @@ function PriorityMark({ priority }: { priority: number }) {
   const label = PRIORITIES[priority].label;
   // bars, not colour: priority reads in any theme / for colour-blind users
   return (
-    <span className="flex items-end gap-px" title={label} aria-label={`Приоритет: ${label}`}>
+    <span className="flex items-end gap-px" title={label} aria-label={`Priority: ${label}`}>
       {[1, 2, 3].map((i) => (
         <span
           key={i}
@@ -49,7 +49,7 @@ export function TaskCardBody({ task, done }: { task: Task; done?: boolean }) {
               )}
             >
               {overdue ? <AlertCircle className="size-3" /> : <Calendar className="size-3" />}
-              {overdue ? "просрочено, " : dueToday ? "сегодня, " : ""}
+              {overdue ? "overdue, " : dueToday ? "today, " : ""}
               {fmtDay(task.due_date)}
             </span>
           )}

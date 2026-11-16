@@ -20,17 +20,17 @@ export function TasksPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title={board.data?.name ?? "Задачи"}
-        description="Перетаскивайте карточки между колонками. Enter в поле внизу колонки добавляет задачу."
+        title={board.data?.name ?? "Tasks"}
+        description="Drag cards between columns. Press Enter in the field at the bottom of a column to add a task."
       />
 
       {allLabels.length > 0 && (
         <div
           className="flex flex-wrap items-center gap-2"
           role="group"
-          aria-label="Фильтр по меткам"
+          aria-label="Filter by label"
         >
-          <span className="text-sm text-muted-foreground">Метки:</span>
+          <span className="text-sm text-muted-foreground">Labels:</span>
           {[null, ...allLabels].map((l) => (
             <button
               key={l ?? "all"}
@@ -39,7 +39,7 @@ export function TasksPage() {
               aria-pressed={label === l}
             >
               <Badge variant={label === l ? "default" : "outline"} className={cn("cursor-pointer")}>
-                {l ?? "все"}
+                {l ?? "all"}
               </Badge>
             </button>
           ))}

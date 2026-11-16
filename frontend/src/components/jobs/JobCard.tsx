@@ -14,6 +14,8 @@ import {
 
 import type { JobCard as Job } from "@/api/client";
 import { useCreateApplication } from "@/api/applications";
+import type { AppStatus } from "@/api/client";
+import { STATUS_LABEL } from "@/components/applications/status";
 import { useSetJobState } from "@/api/jobs";
 import { isBusy, useGenerateResume, useResumes } from "@/api/resumes";
 import { Badge } from "@/components/ui/badge";
@@ -25,9 +27,9 @@ import { cn } from "@/lib/utils";
 
 const WORKPLACE: Record<string, string> = {
   remote: "Remote",
-  hybrid: "Гибрид",
-  onsite: "Офис",
-  unknown: "Формат не указан",
+  hybrid: "Hybrid",
+  onsite: "On-site",
+  unknown: "Format not stated",
 };
 
 /** Generate an ATS resume for this job, or show the one already made. */
@@ -38,20 +40,20 @@ function ResumeButton({ jobId }: { jobId: number }) {
   if (latest && isBusy(latest.status))
     return (
       <Button size="sm" variant="ghost" disabled>
-        <Loader2 className="animate-spin" /> Резюме…
+        <Loader2 className="animate-spin" /> Resume…
       </Button>
     );
   if (latest?.status === "done")
     return latest.doc_url ? (
       <Button asChild size="sm" variant="ghost">
         <a href={latest.doc_url} target="_blank" rel="noreferrer">
-          <FileText /> Резюме ↗
+          <FileText /> Resume ↗
         </a>
       </Button>
     ) : (
       <Button asChild size="sm" variant="ghost">
         <Link to="/resumes">
-          <FileText /> Резюме готово
+          <FileText /> Resume ready
         </Link>
       </Button>
     );
@@ -62,7 +64,7 @@ function ResumeButton({ jobId }: { jobId: number }) {
       onClick={() => generate.mutate(jobId)}
       disabled={generate.isPending}
     >
-      <FileText /> {latest?.status === "error" ? "Резюме ещё раз" : "Резюме"}
+      <FileText /> {latest?.status === "error" ? "Retry resume" : "Resume"}
     </Button>
   );
 }
@@ -70,11 +72,25 @@ function ResumeButton({ jobId }: { jobId: number }) {
 /** Put the job on the application board (removes it from future digests). */
 function TrackButton({ job }: { job: Job }) {
   const create = useCreateApplication();
+  if (job.tracked_status)
+    return (
+      <Button
+        asChild
+        size="sm"
+        variant="ghost"
+        title="This role is already in your application tracker"
+      >
+        <Link to="/applications">
+          <KanbanSquare /> In tracker:{" "}
+          {STATUS_LABEL[job.tracked_status as AppStatus] ?? job.tracked_status}
+        </Link>
+      </Button>
+    );
   if (job.status === "applied")
     return (
       <Button asChild size="sm" variant="ghost">
         <Link to="/applications">
-          <KanbanSquare /> В трекере
+          <KanbanSquare /> Tracked
         </Link>
       </Button>
     );
@@ -85,7 +101,7 @@ function TrackButton({ job }: { job: Job }) {
       onClick={() => create.mutate({ job_id: job.id })}
       disabled={create.isPending}
     >
-      <KanbanSquare /> В трекер
+      <KanbanSquare /> Track
     </Button>
   );
 }
@@ -95,7 +111,7 @@ function ScoreBadge({ score }: { score: number | null }) {
   return (
     <span
       className="inline-flex h-7 min-w-11 items-center justify-center rounded-md border bg-muted px-2 text-sm font-semibold tabular-nums"
-      title="Оценка соответствия профилю, 0–100"
+      title="Profile match score, 0–100"
     >
       {Math.round(score)}
     </span>
@@ -146,7 +162,7 @@ export function JobCardView({ job, onOpen }: { job: Job; onOpen: (id: number) =>
           </Badge>
         )}
         {job.posted_at && (
-          <span className="text-xs text-muted-foreground">опубликована {ago(job.posted_at)}</span>
+          <span className="text-xs text-muted-foreground">posted {ago(job.posted_at)}</span>
         )}
         <span className="text-xs text-muted-foreground">· {job.source}</span>
       </div>
@@ -155,7 +171,7 @@ export function JobCardView({ job, onOpen }: { job: Job; onOpen: (id: number) =>
         <ul className="flex flex-wrap gap-1.5 text-xs">
           {job.reject_reason && (
             <li className="rounded-md bg-destructive/10 px-2 py-0.5 text-destructive">
-              отсеяна: {job.reject_reason}
+              rejected: {job.reject_reason}
             </li>
           )}
           {job.reasons.map((r) => (
@@ -177,11 +193,11 @@ export function JobCardView({ job, onOpen }: { job: Job; onOpen: (id: number) =>
       <div className="flex flex-wrap items-center gap-1 border-t pt-3">
         <Button asChild size="sm">
           <a href={job.url} target="_blank" rel="noreferrer">
-            Открыть <ExternalLink />
+            Open <ExternalLink />
           </a>
         </Button>
         <Button size="sm" variant="ghost" onClick={() => onOpen(job.id)}>
-          Описание
+          Details
         </Button>
         <ResumeButton jobId={job.id} />
         <TrackButton job={job} />
@@ -191,22 +207,22 @@ export function JobCardView({ job, onOpen }: { job: Job; onOpen: (id: number) =>
               size="sm"
               variant="ghost"
               onClick={() => set(null)}
-              aria-label="Убрать из сохранённых"
+              aria-label="Remove from saved"
             >
-              <BookmarkCheck /> Сохранено
+              <BookmarkCheck /> Saved
             </Button>
           ) : (
             <Button size="sm" variant="ghost" onClick={() => set("saved")}>
-              <Bookmark /> Сохранить
+              <Bookmark /> Save
             </Button>
           )}
           {job.status === "hidden" ? (
             <Button size="sm" variant="ghost" onClick={() => set(null)}>
-              <RotateCcw /> Вернуть
+              <RotateCcw /> Restore
             </Button>
           ) : (
-            <Button size="sm" variant="ghost" onClick={() => set("hidden")} aria-label="Скрыть">
-              <EyeOff /> Скрыть
+            <Button size="sm" variant="ghost" onClick={() => set("hidden")} aria-label="Hide">
+              <EyeOff /> Hide
             </Button>
           )}
         </div>

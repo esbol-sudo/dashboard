@@ -5,6 +5,7 @@ import { useEntries, useHabits, useMetrics, useToday, useToggleCheck } from "@/a
 import { useAppStats, useReminders } from "@/api/applications";
 import { useDigest } from "@/api/jobs";
 import { ColorDot, EmptyState, PageHeader, StatTile } from "@/components/common";
+import { TodaySchedule } from "@/components/calendar/TodaySchedule";
 import { MetricQuickInput } from "@/components/metrics/MetricQuickInput";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -42,43 +43,44 @@ export function TodayPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="Сегодня"
+        title="Today"
         description={<span className="capitalize">{fmtDayLong(today)}</span>}
       />
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <StatTile
-          label="Привычки"
+          label="Habits"
           value={s ? `${s.habits_done} / ${s.habits_due}` : "—"}
-          hint="выполнено из запланированных"
+          hint="done of scheduled"
         />
         <StatTile
-          label="Метрики"
+          label="Metrics"
           value={s ? `${s.metrics_logged} / ${s.metrics_total}` : "—"}
-          hint="заполнено сегодня"
+          hint="logged today"
         />
         <StatTile
-          label="Задачи на сегодня"
+          label="Due today"
           value={s ? s.tasks.length : "—"}
-          hint={overdue ? `из них просрочено: ${overdue}` : "срок сегодня или раньше"}
+          hint={overdue ? `${overdue} overdue` : "due today or earlier"}
         />
         <StatTile
-          label="Вакансии дня"
+          label="Jobs of the day"
           value={digest.data ? digest.data.items.length : "—"}
           hint={
             digest.data
-              ? `из них сохранено: ${digest.data.items.filter((j) => j.status === "saved").length}`
-              : "подборка ещё не собрана"
+              ? `saved: ${digest.data.items.filter((j) => j.status === "saved").length}`
+              : "not fetched yet"
           }
         />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
+        <TodaySchedule />
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Привычки</CardTitle>
+            <CardTitle className="text-base">Habits</CardTitle>
             <CardAction>
-              <MoreLink to="/habits">все привычки</MoreLink>
+              <MoreLink to="/habits">all habits</MoreLink>
             </CardAction>
           </CardHeader>
           <CardContent>
@@ -86,7 +88,7 @@ export function TodayPage() {
               <Skeleton className="h-24" />
             ) : !due.length ? (
               <EmptyState>
-                На сегодня нет привычек. <MoreLink to="/habits">Добавить</MoreLink>
+                No habits scheduled today. <MoreLink to="/habits">Add</MoreLink>
               </EmptyState>
             ) : (
               <ul className="flex flex-col gap-1">
@@ -123,9 +125,9 @@ export function TodayPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Метрики за сегодня</CardTitle>
+            <CardTitle className="text-base">Today's metrics</CardTitle>
             <CardAction>
-              <MoreLink to="/metrics">графики</MoreLink>
+              <MoreLink to="/metrics">charts</MoreLink>
             </CardAction>
           </CardHeader>
           <CardContent>
@@ -133,7 +135,7 @@ export function TodayPage() {
               <Skeleton className="h-24" />
             ) : !metrics.data?.length ? (
               <EmptyState>
-                Метрик пока нет. <MoreLink to="/metrics">Добавить</MoreLink>
+                No metrics yet. <MoreLink to="/metrics">Add</MoreLink>
               </EmptyState>
             ) : (
               <ul className="flex flex-col gap-1">
@@ -151,9 +153,9 @@ export function TodayPage() {
 
         <Card className="lg:col-span-2">
           <CardHeader>
-            <CardTitle className="text-base">Вакансии дня: лучшие</CardTitle>
+            <CardTitle className="text-base">Top jobs of the day</CardTitle>
             <CardAction>
-              <MoreLink to="/jobs">вся подборка</MoreLink>
+              <MoreLink to="/jobs">all picks</MoreLink>
             </CardAction>
           </CardHeader>
           <CardContent>
@@ -161,7 +163,7 @@ export function TodayPage() {
               <Skeleton className="h-16" />
             ) : !digest.data?.items.length ? (
               <EmptyState>
-                Подборка ещё не собрана. <MoreLink to="/jobs">Открыть вакансии</MoreLink>
+                No picks yet. <MoreLink to="/jobs">Open jobs</MoreLink>
               </EmptyState>
             ) : (
               <ul className="divide-y">
@@ -193,26 +195,26 @@ export function TodayPage() {
 
         <Card className="lg:col-span-2">
           <CardHeader>
-            <CardTitle className="text-base">Отклики</CardTitle>
+            <CardTitle className="text-base">Applications</CardTitle>
             <CardAction>
-              <MoreLink to="/applications">трекер</MoreLink>
+              <MoreLink to="/applications">tracker</MoreLink>
             </CardAction>
           </CardHeader>
           <CardContent className="grid gap-3">
             {appStats.data && appStats.data.total > 0 && (
               <div className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
                 <span>
-                  на этой неделе: <b className="tabular-nums">{appStats.data.applied_this_week}</b>
+                  this week: <b className="tabular-nums">{appStats.data.applied_this_week}</b>
                 </span>
                 <span>
-                  в процессе: <b className="tabular-nums">{appStats.data.active}</b>
+                  in progress: <b className="tabular-nums">{appStats.data.active}</b>
                 </span>
                 <span>
-                  ответили:{" "}
+                  responded:{" "}
                   <b className="tabular-nums">{Math.round(appStats.data.response_rate * 100)}%</b>
                 </span>
                 <span>
-                  воронка:{" "}
+                  funnel:{" "}
                   <span className="tabular-nums">
                     {appStats.data.funnel.map((f) => f.count).join(" → ")}
                   </span>
@@ -224,7 +226,7 @@ export function TodayPage() {
                 {reminders.data.map((a) => (
                   <li key={a.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
                     <span className="min-w-0 flex-1">
-                      <b className="font-medium">{a.company}</b>: {a.next_action ?? "следующий шаг"}
+                      <b className="font-medium">{a.company}</b>: {a.next_action ?? "next step"}
                     </span>
                     <span
                       className={cn(
@@ -235,23 +237,23 @@ export function TodayPage() {
                       )}
                     >
                       {a.next_action_at! < today
-                        ? `просрочено, ${fmtDay(a.next_action_at!)}`
-                        : "сегодня"}
+                        ? `overdue, ${fmtDay(a.next_action_at!)}`
+                        : "today"}
                     </span>
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className="text-sm text-muted-foreground">Нет запланированных шагов на сегодня.</p>
+              <p className="text-sm text-muted-foreground">No next steps due today.</p>
             )}
           </CardContent>
         </Card>
 
         <Card className="lg:col-span-2">
           <CardHeader>
-            <CardTitle className="text-base">Задачи со сроком</CardTitle>
+            <CardTitle className="text-base">Tasks with a due date</CardTitle>
             <CardAction>
-              <MoreLink to="/tasks">доска</MoreLink>
+              <MoreLink to="/tasks">board</MoreLink>
             </CardAction>
           </CardHeader>
           <CardContent>
@@ -259,7 +261,7 @@ export function TodayPage() {
               <Skeleton className="h-16" />
             ) : !s.tasks.length ? (
               <EmptyState>
-                Нет задач со сроком на сегодня. Хороший день, чтобы взять что-то из бэклога.
+                Nothing due today. A good day to pick something from the backlog.
               </EmptyState>
             ) : (
               <ul className="divide-y">
@@ -276,7 +278,7 @@ export function TodayPage() {
                       )}
                     >
                       {t.overdue && <AlertCircle className="size-3" />}
-                      {t.overdue ? `просрочено, ${fmtDay(t.due_date!)}` : "сегодня"}
+                      {t.overdue ? `overdue, ${fmtDay(t.due_date!)}` : "today"}
                     </span>
                   </li>
                 ))}

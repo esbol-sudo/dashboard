@@ -60,8 +60,8 @@ function QuickAdd({ boardId, columnId }: { boardId: number; columnId: number }) 
       <Input
         value={title}
         onChange={(e) => setTitle(e.target.value)}
-        placeholder="Добавить задачу"
-        aria-label="Новая задача"
+        placeholder="Add a task"
+        aria-label="New task"
         className="h-9 border-dashed bg-transparent pl-8 shadow-none"
       />
     </form>

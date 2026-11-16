@@ -25,7 +25,7 @@ const errors: Middleware = {
         .clone()
         .json()
         .catch(() => null);
-      const detail = typeof body?.detail === "string" ? body.detail : `Ошибка ${response.status}`;
+      const detail = typeof body?.detail === "string" ? body.detail : `Error ${response.status}`;
       toast.error(detail);
     }
   },
@@ -71,3 +71,12 @@ export type ApplicationDetail = S["AppDetail"];
 export type AppStatus = S["AppOut"]["status"];
 export type AppPatch = S["AppPatch"];
 export type AppStats = S["Stats"];
+export type Script = S["ScriptOut"];
+export type ScriptIn = S["ScriptIn"];
+export type ScriptCategory = S["ScriptIn"]["category"];
+export type PrepCategory = S["CategoryOut"];
+export type PrepQuestion = S["QuestionOut"];
+export type PrepMark = NonNullable<S["QuestionOut"]["status"]>;
+export type GCalendar = S["CalendarOut"];
+export type GEvent = S["CalEventOut"];
+export type GEventIn = S["CalEventIn"];

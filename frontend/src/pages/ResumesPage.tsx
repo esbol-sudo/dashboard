@@ -51,13 +51,13 @@ function Setup({ hasMaster }: { hasMaster: boolean }) {
   const disconnect = useDisconnectGoogle();
   return (
     <div className="grid gap-2 md:grid-cols-3">
-      <SetupItem ok={hasMaster} title="Мастер-резюме">
-        {hasMaster ? "Заполнено." : "Заполните на вкладке «Мастер-резюме»."}
+      <SetupItem ok={hasMaster} title="Master resume">
+        {hasMaster ? "Filled in." : "Fill it in on the Master resume tab."}
       </SetupItem>
       <SetupItem ok={!!cfg.data?.llm_configured} title={`Claude (${cfg.data?.model ?? "…"})`}>
         {cfg.data?.llm_configured
-          ? "Ключ API задан."
-          : "Добавьте ANTHROPIC_API_KEY в .env и перезапустите api и worker."}
+          ? "API key is set."
+          : "Add ANTHROPIC_API_KEY to .env and restart api and worker."}
       </SetupItem>
       <SetupItem ok={!!g.data?.connected} title="Google Drive">
         {!g.data ? (
@@ -72,19 +72,19 @@ function Setup({ hasMaster }: { hasMaster: boolean }) {
                 target="_blank"
                 rel="noreferrer"
               >
-                папка <ExternalLink className="size-3" />
+                folder <ExternalLink className="size-3" />
               </a>
             )}
             <button type="button" className="underline" onClick={() => disconnect.mutate()}>
-              отключить
+              disconnect
             </button>
           </span>
         ) : g.data.configured ? (
           <a className="font-medium text-foreground underline" href={GOOGLE_CONNECT_URL}>
-            Подключить Google Drive
+            Connect Google Drive
           </a>
         ) : (
-          "Нужен GOOGLE_CLIENT_ID / SECRET в .env. Без Google резюме доступны в приложении."
+          "Needs GOOGLE_CLIENT_ID / SECRET in .env. Without Google, resumes stay in the app."
         )}
       </SetupItem>
     </div>
@@ -100,11 +100,11 @@ function GeneratedList() {
   if (!list.data?.length)
     return (
       <EmptyState>
-        Пока нет резюме. Откройте{" "}
+        No resumes yet. Open{" "}
         <Link to="/jobs" className="underline">
-          Вакансии дня
+          Jobs of the day
         </Link>{" "}
-        и нажмите «Резюме» у подходящей вакансии.
+        and click Resume on a job you like.
       </EmptyState>
     );
   return (
@@ -117,7 +117,7 @@ function GeneratedList() {
               className="min-w-0 flex-1 text-left"
               onClick={() => setOpen(r.id)}
             >
-              <div className="truncate font-medium hover:underline">{r.job_title ?? "Резюме"}</div>
+              <div className="truncate font-medium hover:underline">{r.job_title ?? "Resume"}</div>
               <div className="text-sm text-muted-foreground">
                 {r.job_company} · {ago(r.created_at)}
               </div>
@@ -127,10 +127,7 @@ function GeneratedList() {
               {STATUS_LABEL[r.status] ?? r.status}
             </Badge>
             {r.report && (
-              <span
-                className="text-sm text-muted-foreground tabular-nums"
-                title="Покрытие ключевых слов"
-              >
+              <span className="text-sm text-muted-foreground tabular-nums" title="Keyword coverage">
                 {Math.round(r.report.coverage * 100)}%
               </span>
             )}
@@ -150,14 +147,14 @@ function GeneratedList() {
                 </Button>
               )}
               <Button size="sm" variant="ghost" onClick={() => setOpen(r.id)}>
-                Открыть
+                Open
               </Button>
               <Button
                 size="icon"
                 variant="ghost"
-                aria-label="Удалить запись"
+                aria-label="Delete record"
                 onClick={() =>
-                  confirm("Удалить запись? Файлы в Google Drive останутся.") && del.mutate(r.id)
+                  confirm("Delete this record? Files in Google Drive stay.") && del.mutate(r.id)
                 }
               >
                 <Trash2 />
@@ -177,14 +174,14 @@ export function ResumesPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="Резюме"
-        description="ATS-резюме под каждую вакансию из ваших фактов, в Google Docs и PDF."
+        title="Resumes"
+        description="An ATS resume for every job, built from your facts, in Google Docs and PDF."
       />
       <Setup hasMaster={!!master.data} />
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList>
-          <TabsTrigger value="generated">Сгенерированные</TabsTrigger>
-          <TabsTrigger value="master">Мастер-резюме</TabsTrigger>
+          <TabsTrigger value="generated">Generated</TabsTrigger>
+          <TabsTrigger value="master">Master resume</TabsTrigger>
         </TabsList>
         <TabsContent value="generated" className="mt-4">
           <GeneratedList />

@@ -49,24 +49,24 @@ export function HabitDialog({
       <DialogContent>
         <form onSubmit={submit} className="grid gap-4">
           <DialogHeader>
-            <DialogTitle>{habit ? "Изменить привычку" : "Новая привычка"}</DialogTitle>
-            <DialogDescription>Streak считается только по выбранным дням недели.</DialogDescription>
+            <DialogTitle>{habit ? "Edit habit" : "New habit"}</DialogTitle>
+            <DialogDescription>The streak counts only the selected weekdays.</DialogDescription>
           </DialogHeader>
 
           <div className="grid gap-2">
-            <Label htmlFor="h-name">Название</Label>
+            <Label htmlFor="h-name">Name</Label>
             <Input
               id="h-name"
               required
               maxLength={100}
               value={name}
-              placeholder="Зарядка, чтение 20 минут…"
+              placeholder="Workout, read 20 minutes…"
               onChange={(e) => setName(e.target.value)}
             />
           </div>
 
           <div className="grid gap-2">
-            <Label>Дни</Label>
+            <Label>Days</Label>
             <ToggleGroup
               type="multiple"
               variant="outline"
@@ -82,16 +82,16 @@ export function HabitDialog({
             </ToggleGroup>
             <div className="flex gap-2 text-xs">
               <button type="button" className="underline" onClick={() => setDays(ALL)}>
-                каждый день
+                every day
               </button>
               <button type="button" className="underline" onClick={() => setDays([1, 2, 3, 4, 5])}>
-                будни
+                weekdays
               </button>
             </div>
           </div>
 
           <div className="grid gap-2">
-            <Label>Цвет</Label>
+            <Label>Color</Label>
             <ColorPicker value={color} onChange={setColor} />
           </div>
 
@@ -102,18 +102,18 @@ export function HabitDialog({
                 variant="ghost"
                 className="text-destructive"
                 onClick={() => {
-                  if (confirm(`Удалить «${habit.name}» вместе с историей отметок?`)) {
+                  if (confirm(`Delete “${habit.name}” with its check history?`)) {
                     del.mutate(habit.id, { onSuccess: () => onOpenChange(false) });
                   }
                 }}
               >
-                Удалить
+                Delete
               </Button>
             ) : (
               <span />
             )}
             <Button type="submit" disabled={save.isPending}>
-              Сохранить
+              Save
             </Button>
           </DialogFooter>
         </form>

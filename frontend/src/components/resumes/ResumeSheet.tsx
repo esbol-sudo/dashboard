@@ -28,8 +28,8 @@ export function ResumeSheet({ id, onClose }: { id: number | null; onClose: () =>
         <SheetHeader className="border-b">
           <SheetTitle className="pr-6">
             {r
-              ? `${r.job_title ?? "Резюме"}${r.job_company ? `, ${r.job_company}` : ""}`
-              : "Резюме"}
+              ? `${r.job_title ?? "Resume"}${r.job_company ? `, ${r.job_company}` : ""}`
+              : "Resume"}
           </SheetTitle>
           <SheetDescription>
             {r
@@ -60,7 +60,7 @@ export function ResumeSheet({ id, onClose }: { id: number | null; onClose: () =>
                     onClick={() => retry.mutate(r.id)}
                     disabled={retry.isPending}
                   >
-                    <RotateCcw /> {r.status === "error" ? "Повторить" : "Выгрузить в Google"}
+                    <RotateCcw /> {r.status === "error" ? "Retry" : "Upload to Google"}
                   </Button>
                 )}
             </div>
@@ -85,12 +85,12 @@ export function ResumeSheet({ id, onClose }: { id: number | null; onClose: () =>
           {rep && (
             <section className="grid gap-3 rounded-lg border p-3">
               <div className="flex items-center justify-between text-sm">
-                <span className="font-medium">Покрытие ключевых слов вакансии</span>
+                <span className="font-medium">Job keyword coverage</span>
                 <span className="tabular-nums">
-                  {Math.round(rep.coverage * 100)}% · {rep.words} слов
+                  {Math.round(rep.coverage * 100)}% · {rep.words} words
                 </span>
               </div>
-              <Progress value={rep.coverage * 100} aria-label="Покрытие ключевых слов" />
+              <Progress value={rep.coverage * 100} aria-label="Keyword coverage" />
               <div className="flex flex-wrap gap-1">
                 {rep.present.map((k) => (
                   <Badge key={k} variant="secondary" className="font-normal">
@@ -105,14 +105,14 @@ export function ResumeSheet({ id, onClose }: { id: number | null; onClose: () =>
               </div>
               {rep.missing_from_experience.length > 0 && (
                 <p className="text-sm text-muted-foreground">
-                  Нет в вашем опыте (не добавлено, чтобы не выдумывать):{" "}
+                  Not in your experience (left out rather than invented):{" "}
                   {rep.missing_from_experience.join(", ")}
                 </p>
               )}
               {rep.warnings.length > 0 && (
                 <details className="text-sm">
                   <summary className="cursor-pointer text-muted-foreground">
-                    Исправления валидатора: {rep.warnings.length}
+                    Validator fixes: {rep.warnings.length}
                   </summary>
                   <ul className="mt-2 list-disc space-y-1 pl-5 text-muted-foreground">
                     {rep.warnings.map((w) => (
@@ -126,7 +126,7 @@ export function ResumeSheet({ id, onClose }: { id: number | null; onClose: () =>
 
           {r?.html && (
             <iframe
-              title="Предпросмотр резюме"
+              title="Resume preview"
               sandbox=""
               srcDoc={r.html}
               className="h-[70svh] w-full rounded-lg border bg-white"

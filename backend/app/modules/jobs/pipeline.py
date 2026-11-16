@@ -13,8 +13,9 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.models import User
-from app.modules.jobs.models import Digest, FetchRun, Job, JobScore, JobState, SearchProfile
+from app.modules.jobs.models import Digest, FetchRun, Job, JobScore, SearchProfile
 from app.modules.jobs.normalize import RawJob, dedup_key, norm
+from app.modules.jobs.roles import role_key, seen_roles
 from app.modules.jobs.scoring import score_job, title_matches
 from app.modules.jobs.sources import SourceResult, fetch_all
 
@@ -223,10 +224,8 @@ async def build_digest(db: AsyncSession, profile: SearchProfile, now: datetime) 
     digest = await db.scalar(
         select(Digest).where(Digest.user_id == profile.user_id, Digest.day == today)
     )
-    shown_before = select(func.unnest(Digest.job_ids)).where(
-        Digest.user_id == profile.user_id, Digest.day < today
-    )
-    acted = select(JobState.job_id).where(JobState.user_id == profile.user_id)
+    # roles already shown on earlier days, saved/hidden/applied, or in the tracker
+    seen = await seen_roles(db, profile.user_id, digests_before=today)
 
     keep = list(digest.job_ids) if digest else []
     if keep:  # drop picks that no longer pass (profile or rules changed since)
@@ -249,23 +248,20 @@ async def build_digest(db: AsyncSession, profile: SearchProfile, now: datetime) 
                 JobScore.profile_id == profile.id,
                 JobScore.passed.is_(True),
                 Job.last_seen_at >= now - STILL_OPEN,
-                Job.id.not_in(shown_before),
-                Job.id.not_in(acted),
                 Job.id.not_in(keep or [-1]),
             )
             .order_by(JobScore.score.desc(), Job.posted_at.desc().nulls_last())
-            .limit(room * 10)
         )
         kept = (
             await db.execute(select(Job.company, Job.title).where(Job.id.in_(keep or [-1])))
         ).all()
-        # one role per company once (same posting in several cities / boards),
-        # and at most MAX_PER_COMPANY per day so one big employer can't fill the list
-        roles = {(norm(c), norm(t)) for c, t in kept}
+        # one posting per role (same role on several boards / in several cities), never a
+        # role seen before, and at most MAX_PER_COMPANY per day per employer
+        roles = {role_key(c, t) for c, t in kept}
         per_company = Counter(norm(c) for c, _ in kept)
         for job_id, company, title in (await db.execute(q)).all():
-            role, co = (norm(company), norm(title)), norm(company)
-            if role in roles or per_company[co] >= MAX_PER_COMPANY:
+            role, co = role_key(company, title), norm(company)
+            if role in roles or seen.blocked(role) or per_company[co] >= MAX_PER_COMPANY:
                 continue
             roles.add(role)
             per_company[co] += 1
@@ -303,7 +299,7 @@ async def run_pipeline(db: AsyncSession) -> FetchRun:
     try:
         profiles = list(await db.scalars(select(SearchProfile)))
         if not profiles:
-            run.status, run.error = "ok", "нет профилей поиска: откройте «Вакансии дня» один раз"
+            run.status, run.error = "ok", "no search profiles yet: open Jobs of the day once"
             run.finished_at = datetime.now(UTC)
             await db.commit()
             return run

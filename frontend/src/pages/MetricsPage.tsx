@@ -19,10 +19,10 @@ const RANGES = [7, 30, 90] as const;
 
 function summary(m: Metric, entries: Entry[], days: number) {
   const vals = entries.map((e) => e.value);
-  if (m.kind === "bool") return `${vals.filter((v) => v > 0).length} из ${days} дн.`;
-  if (!entries.length) return "нет записей";
+  if (m.kind === "bool") return `${vals.filter((v) => v > 0).length} of ${days} days`;
+  if (!entries.length) return "no entries";
   const avg = vals.reduce((a, b) => a + b, 0) / vals.length;
-  return `среднее ${fmtValue(m, avg)}`;
+  return `average ${fmtValue(m, avg)}`;
 }
 
 export function MetricsPage() {
@@ -42,8 +42,8 @@ export function MetricsPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="Метрики"
-        description="Ежедневные показатели и их динамика."
+        title="Metrics"
+        description="Daily numbers and how they trend."
         actions={
           <>
             <ToggleGroup
@@ -54,12 +54,12 @@ export function MetricsPage() {
             >
               {RANGES.map((r) => (
                 <ToggleGroupItem key={r} value={String(r)} className="px-3">
-                  {r} дн.
+                  {r} days
                 </ToggleGroupItem>
               ))}
             </ToggleGroup>
             <Button onClick={() => setEditing("new")}>
-              <Plus /> Метрика
+              <Plus /> Metric
             </Button>
           </>
         }
@@ -69,7 +69,7 @@ export function MetricsPage() {
         <Skeleton className="h-64 w-full" />
       ) : !metrics.data?.length ? (
         <EmptyState>
-          Пока нет метрик. Добавьте первую, например «Сон, ч» с целью 8 или «Вес, кг».
+          No metrics yet. Add one, e.g. “Sleep, h” with a target of 8, or “Weight, lb”.
         </EmptyState>
       ) : (
         <div className="grid gap-4 lg:grid-cols-2">
@@ -94,7 +94,7 @@ export function MetricsPage() {
                     <Button
                       variant="ghost"
                       size="icon"
-                      aria-label={`Изменить ${m.name}`}
+                      aria-label={`Edit ${m.name}`}
                       onClick={() => setEditing(m)}
                     >
                       <Pencil />

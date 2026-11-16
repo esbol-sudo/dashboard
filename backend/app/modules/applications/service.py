@@ -82,7 +82,7 @@ async def mark_ghosted(db: AsyncSession, now: datetime | None = None) -> int:
         )
     )
     for app in stale:
-        await change_status(db, app, "ghosted", note="авто: 21 день без движения", now=now)
+        await change_status(db, app, "ghosted", note="auto: no movement for 21 days", now=now)
         app.position = await append_position(db, app.user_id, "ghosted")
     await db.commit()
     return len(stale)
@@ -164,7 +164,5 @@ async def stats(db: AsyncSession, user_id: int, today: date, weeks: int = 12) ->
         funnel=funnel,
         weekly=[WeekCount(week=k, applied=v[0], responded=v[1]) for k, v in weekly.items()],
         by_source=groups(lambda a: a.source),
-        by_resume=groups(
-            lambda a: "ATS-резюме из LifeOS" if a.resume_id else "без резюме из LifeOS"
-        ),
+        by_resume=groups(lambda a: "LifeOS ATS resume" if a.resume_id else "no LifeOS resume"),
     )

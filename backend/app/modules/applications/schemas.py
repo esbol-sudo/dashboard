@@ -19,7 +19,7 @@ class AppCreate(BaseModel):
     @model_validator(mode="after")
     def _need_job_or_fields(self) -> "AppCreate":
         if self.job_id is None and not (self.company and self.title):
-            raise ValueError("укажите job_id или company и title")
+            raise ValueError("provide job_id, or company and title")
         return self
 
 

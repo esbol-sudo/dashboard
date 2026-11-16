@@ -68,7 +68,7 @@ export function useCreateApplication() {
           },
     ) => unwrap(await api.POST("/applications", { body })),
     onSuccess: () => {
-      toast.success("Добавлено в трекер");
+      toast.success("Added to the tracker");
       return invalidateAll(qc);
     },
   });

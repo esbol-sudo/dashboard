@@ -117,7 +117,7 @@ class JobState(Base):
 
 
 class Digest(Base):
-    """The daily pick: ordered job ids shown on "Вакансии дня"."""
+    """The daily pick: ordered job ids shown on "Jobs of the day"."""
 
     __tablename__ = "job_digests"
     __table_args__ = (UniqueConstraint("user_id", "day"),)

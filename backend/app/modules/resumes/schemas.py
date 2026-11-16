@@ -212,3 +212,4 @@ class GoogleStatus(BaseModel):
     connected: bool
     email: str | None
     folder_url: str | None
+    calendar: bool = False  # calendar scopes granted

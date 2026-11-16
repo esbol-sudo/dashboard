@@ -17,7 +17,7 @@ class Settings(BaseSettings):
     # Skip Google login and act as ALLOWED_EMAIL. Only honoured when ENV=dev.
     dev_auth_bypass: bool = False
 
-    # LLM (choose models in PLAN.md "Открытые решения")
+    # LLM models (see PLAN.md, open decisions)
     anthropic_api_key: str = ""
     llm_model_scoring: str = "claude-opus-5-5"
     llm_model_resume: str = "claude-opus-5-5"

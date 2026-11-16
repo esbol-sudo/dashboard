@@ -14,6 +14,7 @@ from app.auth.models import User
 from app.db import get_session
 from app.modules.jobs import pipeline
 from app.modules.jobs.models import Digest, FetchRun, Job, JobScore, JobState, SearchProfile
+from app.modules.jobs.roles import role_key, seen_roles
 from app.modules.jobs.schemas import (
     DigestOut,
     JobCard,
@@ -37,7 +38,13 @@ def _card_query(profile: SearchProfile, user: User) -> Select:
     )
 
 
-def _card(job: Job, sc: JobScore | None, status: str | None, detail: bool = False) -> JobCard:
+def _card(
+    job: Job,
+    sc: JobScore | None,
+    status: str | None,
+    detail: bool = False,
+    tracked: dict[str, str] | None = None,
+) -> JobCard:
     data: dict[str, Any] = dict(
         id=job.id,
         source=job.source,
@@ -57,6 +64,7 @@ def _card(job: Job, sc: JobScore | None, status: str | None, detail: bool = Fals
         flags=sc.flags if sc else [],
         reject_reason=sc.reject_reason if sc else None,
         status=status,
+        tracked_status=(tracked or {}).get(role_key(job.company, job.title)),
     )
     return JobDetail(**data, description=job.description) if detail else JobCard(**data)
 
@@ -105,7 +113,8 @@ async def get_digest(
     if digest is None or not digest.job_ids:
         return DigestOut(day=day, items=[])
     rows = (await db.execute(_card_query(profile, user).where(Job.id.in_(digest.job_ids)))).all()
-    by_id = {job.id: _card(job, sc, st) for job, sc, st in rows}
+    tracked = (await seen_roles(db, user.id)).tracked
+    by_id = {job.id: _card(job, sc, st, tracked=tracked) for job, sc, st in rows}
     return DigestOut(day=day, items=[by_id[i] for i in digest.job_ids if i in by_id])
 
 
@@ -130,9 +139,28 @@ async def list_jobs(
         if view == "matched":
             q = q.where(JobState.status.is_(None))
         q = q.order_by(JobScore.score.desc(), Job.posted_at.desc().nulls_last())
-    total = await db.scalar(select(func.count()).select_from(q.subquery())) or 0
-    rows = (await db.execute(q.limit(limit).offset(offset))).all()
-    return JobList(total=total, items=[_card(j, sc, st) for j, sc, st in rows])
+    seen = await seen_roles(db, user.id)
+    if view != "matched":
+        total = await db.scalar(select(func.count()).select_from(q.subquery())) or 0
+        rows = (await db.execute(q.limit(limit).offset(offset))).all()
+        return JobList(
+            total=total, items=[_card(j, sc, st, tracked=seen.tracked) for j, sc, st in rows]
+        )
+
+    # matched: one posting per role (best score first), and skip roles already
+    # tracked, saved, hidden or applied to through another posting
+    unique = []
+    taken: set[str] = set()
+    for j, sc, st in (await db.execute(q)).all():
+        key = role_key(j.company, j.title)
+        if key in taken or key in seen.tracked or key in seen.acted:
+            continue
+        taken.add(key)
+        unique.append((j, sc, st))
+    page = unique[offset : offset + limit]
+    return JobList(
+        total=len(unique), items=[_card(j, sc, st, tracked=seen.tracked) for j, sc, st in page]
+    )
 
 
 @router.get("/runs/latest", response_model=RunOut | None)
@@ -169,7 +197,8 @@ async def get_job(
     if row is None:
         raise HTTPException(404, "Job not found")
     job, sc, st = row
-    return _card(job, sc, st, detail=True)
+    tracked = (await seen_roles(db, user.id)).tracked
+    return _card(job, sc, st, detail=True, tracked=tracked)
 
 
 @router.put("/{job_id}/state", status_code=204)

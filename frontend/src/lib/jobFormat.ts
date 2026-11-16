@@ -1,5 +1,5 @@
 import { formatDistanceToNowStrict } from "date-fns";
-import { ru } from "date-fns/locale";
+import { enUS } from "date-fns/locale";
 
 import type { JobCard } from "@/api/client";
 
@@ -13,5 +13,5 @@ export function fmtSalary(job: Pick<JobCard, "salary_min" | "salary_max" | "sala
 
 export function ago(iso: string | null | undefined) {
   if (!iso) return null;
-  return formatDistanceToNowStrict(new Date(iso), { locale: ru, addSuffix: true });
+  return formatDistanceToNowStrict(new Date(iso), { locale: enUS, addSuffix: true });
 }

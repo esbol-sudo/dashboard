@@ -110,7 +110,7 @@ async def tailor(
 ) -> TailorResult:
     if client is None:
         if not settings.anthropic_api_key:
-            raise TailorError("ANTHROPIC_API_KEY не задан в .env")
+            raise TailorError("ANTHROPIC_API_KEY is not set in .env")
         client = anthropic.AsyncAnthropic(api_key=settings.anthropic_api_key)
     model = settings.llm_model_resume
 
@@ -131,26 +131,26 @@ async def tailor(
             ],
         )
     except anthropic.AuthenticationError as e:
-        raise TailorError("неверный ANTHROPIC_API_KEY") from e
+        raise TailorError("invalid ANTHROPIC_API_KEY") from e
     except anthropic.RateLimitError as e:
-        raise TailorError("лимит запросов Anthropic, попробуйте позже") from e
+        raise TailorError("Anthropic rate limit hit, try again later") from e
     except anthropic.APIStatusError as e:
         raise TailorError(f"Anthropic API {e.status_code}: {e.message}") from e
     except anthropic.APIConnectionError as e:
-        raise TailorError("нет связи с Anthropic API") from e
+        raise TailorError("cannot reach the Anthropic API") from e
 
     if response.stop_reason == "refusal":
-        raise TailorError("модель отказалась обрабатывать эту вакансию")
+        raise TailorError("the model declined to process this job")
     if response.stop_reason == "max_tokens":
-        raise TailorError("ответ обрезан по max_tokens")
+        raise TailorError("response was cut off at max_tokens")
 
     text = next((b.text for b in response.content if b.type == "text"), None)
     if not text:
-        raise TailorError("пустой ответ модели")
+        raise TailorError("empty model response")
     try:
         tailored = Tailored.model_validate_json(text)
     except ValueError as e:
-        raise TailorError(f"ответ не по схеме: {e}") from e
+        raise TailorError(f"response does not match the schema: {e}") from e
 
     u = response.usage
     usage = {

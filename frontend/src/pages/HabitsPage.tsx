@@ -1,4 +1,4 @@
-import { Check, Flame, Pencil, Plus } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Flame, Pencil, Plus } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import type { Habit } from "@/api/client";
@@ -6,15 +6,28 @@ import { useChecks, useHabits, useToggleCheck } from "@/api/dashboard";
 import { ColorDot, EmptyState, PageHeader } from "@/components/common";
 import { HabitDialog } from "@/components/habits/HabitDialog";
 import { YearHeatmap } from "@/components/habits/YearHeatmap";
+import { habitStart } from "@/lib/habits";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { nextColor, seriesVar } from "@/lib/colors";
-import { dateRange, daysAgoISO, fmtDay, fromISO, todayISO, WEEKDAYS_SHORT } from "@/lib/dates";
+import { addDays, format, startOfISOWeek } from "date-fns";
+
+import { dateRange, daysAgoISO, fmtDay, fromISO, iso, todayISO, WEEKDAYS_SHORT } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 
-/** Last-7-days toggles: lets you fix a forgotten check on a past day. */
-function WeekCells({ habit, week, checks }: { habit: Habit; week: string[]; checks: Set<string> }) {
+/** Mon..Sun toggles for the shown week; future days are locked. */
+function WeekCells({
+  habit,
+  week,
+  checks,
+  today,
+}: {
+  habit: Habit;
+  week: string[];
+  checks: Set<string>;
+  today: string;
+}) {
   const toggle = useToggleCheck();
   return (
     <div className="flex gap-1">
@@ -22,16 +35,19 @@ function WeekCells({ habit, week, checks }: { habit: Habit; week: string[]; chec
         const done = checks.has(d);
         const dow = fromISO(d).getDay() || 7;
         const scheduled = habit.days_of_week.includes(dow);
+        const future = d > today;
         return (
           <button
             key={d}
             type="button"
+            disabled={future}
             aria-pressed={done}
             aria-label={`${habit.name}, ${fmtDay(d)}`}
             title={fmtDay(d)}
             onClick={() => toggle.mutate({ habitId: habit.id, day: d, done: !done })}
             className={cn(
-              "flex size-8 items-center justify-center rounded-md border text-white transition",
+              "flex size-8 items-center justify-center rounded-md border text-white transition disabled:opacity-30",
+              d === today && "ring-2 ring-ring/50",
               !done && (scheduled ? "bg-[var(--viz-empty)]" : "border-dashed bg-transparent"),
             )}
             style={
@@ -49,7 +65,10 @@ function WeekCells({ habit, week, checks }: { habit: Habit; week: string[]; chec
 export function HabitsPage() {
   const today = todayISO();
   const yearStart = daysAgoISO(7 * 53);
-  const week = dateRange(daysAgoISO(6), today);
+  // calendar week Mon..Sun; step back to fix a forgotten check
+  const [weekOffset, setWeekOffset] = useState(0);
+  const monday = addDays(startOfISOWeek(fromISO(today)), 7 * weekOffset);
+  const week = dateRange(iso(monday), iso(addDays(monday, 6)));
 
   const habits = useHabits(today);
   const checks = useChecks(yearStart, today);
@@ -71,11 +90,11 @@ export function HabitsPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="Привычки"
-        description="Отмечайте выполнение и держите серию."
+        title="Habits"
+        description="Check them off and keep the streak going."
         actions={
           <Button onClick={() => setEditing("new")}>
-            <Plus /> Привычка
+            <Plus /> Habit
           </Button>
         }
       />
@@ -83,7 +102,7 @@ export function HabitsPage() {
       {habits.isPending ? (
         <Skeleton className="h-48 w-full" />
       ) : !list.length ? (
-        <EmptyState>Пока нет привычек. Добавьте первую, например «Зарядка» по будням.</EmptyState>
+        <EmptyState>No habits yet. Add one, e.g. “Workout” on weekdays.</EmptyState>
       ) : (
         <>
           <Card>
@@ -91,18 +110,53 @@ export function HabitsPage() {
               <table className="w-full min-w-[560px] text-sm">
                 <thead>
                   <tr className="text-xs text-muted-foreground">
-                    <th className="pb-2 text-left font-normal">Привычка</th>
+                    <th className="pb-2 text-left font-normal">Habit</th>
                     <th className="pb-2 font-normal">
-                      <div className="flex gap-1">
-                        {week.map((d) => (
-                          <span key={d} className="w-8 text-center">
-                            {WEEKDAYS_SHORT[(fromISO(d).getDay() + 6) % 7]}
+                      <div className="flex items-center gap-1">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="size-6"
+                          aria-label="Previous week"
+                          onClick={() => setWeekOffset(weekOffset - 1)}
+                        >
+                          <ChevronLeft />
+                        </Button>
+                        {week.map((d, i) => (
+                          <span
+                            key={d}
+                            className={cn(
+                              "w-8 text-center",
+                              d === today && "font-semibold text-foreground",
+                            )}
+                            title={fmtDay(d)}
+                          >
+                            {WEEKDAYS_SHORT[i]}
                           </span>
                         ))}
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="size-6"
+                          aria-label="Next week"
+                          disabled={weekOffset >= 0}
+                          onClick={() => setWeekOffset(weekOffset + 1)}
+                        >
+                          <ChevronRight />
+                        </Button>
                       </div>
+                      {weekOffset < 0 && (
+                        <button
+                          type="button"
+                          className="mt-1 text-xs underline"
+                          onClick={() => setWeekOffset(0)}
+                        >
+                          {fmtDay(week[0])} – {fmtDay(week[6])} · back to this week
+                        </button>
+                      )}
                     </th>
-                    <th className="pb-2 text-right font-normal">Серия</th>
-                    <th className="pb-2 text-right font-normal">Рекорд</th>
+                    <th className="pb-2 text-right font-normal">Streak</th>
+                    <th className="pb-2 text-right font-normal">Best</th>
                     <th />
                   </tr>
                 </thead>
@@ -120,7 +174,14 @@ export function HabitsPage() {
                         </div>
                       </td>
                       <td className="py-2">
-                        <WeekCells habit={h} week={week} checks={byHabit.get(h.id) ?? new Set()} />
+                        <div className="pl-7">
+                          <WeekCells
+                            habit={h}
+                            week={week}
+                            today={today}
+                            checks={byHabit.get(h.id) ?? new Set()}
+                          />
+                        </div>
                       </td>
                       <td className="py-2 text-right tabular-nums">
                         <span className="inline-flex items-center gap-1">
@@ -137,7 +198,7 @@ export function HabitsPage() {
                         <Button
                           variant="ghost"
                           size="icon"
-                          aria-label={`Изменить ${h.name}`}
+                          aria-label={`Edit ${h.name}`}
                           onClick={(e) => {
                             e.stopPropagation();
                             setEditing(h);
@@ -158,16 +219,17 @@ export function HabitsPage() {
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-base">
                   <ColorDot token={focus.color} />
-                  {focus.name}: последний год
+                  {focus.name}: since{" "}
+                  {format(fromISO(habitStart(focus, byHabit.get(focus.id))), "MMMM yyyy")}
                 </CardTitle>
                 <p className="text-sm text-muted-foreground">
-                  Всего отметок: {focus.total_checks}. Нажмите на строку выше, чтобы выбрать другую
-                  привычку.
+                  Total check-ins: {focus.total_checks}. Click a row above to pick another habit.
                 </p>
               </CardHeader>
               <CardContent>
                 <YearHeatmap
                   habit={focus}
+                  start={habitStart(focus, byHabit.get(focus.id))}
                   checks={byHabit.get(focus.id) ?? new Set()}
                   today={today}
                 />

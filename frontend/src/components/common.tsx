@@ -31,7 +31,7 @@ export function ColorPicker({
   onChange: (token: string) => void;
 }) {
   return (
-    <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Цвет">
+    <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Color">
       {PALETTE.map((p) => (
         <button
           key={p.token}

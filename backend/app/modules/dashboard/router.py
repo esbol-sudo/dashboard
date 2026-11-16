@@ -218,6 +218,7 @@ def _habit_out(habit: Habit, checks: set[date], today: date) -> HabitOut:
         days_of_week=habit.days_of_week,
         position=habit.position,
         archived=habit.archived,
+        created_at=habit.created_at,
         due_today=services.is_due(today, habit.days_of_week),
         done_today=today in checks,
         current_streak=services.current_streak(checks, habit.days_of_week, today),
@@ -363,7 +364,7 @@ async def list_boards(
     q = select(Board).where(Board.user_id == user.id).order_by(Board.position, Board.id)
     boards = list(await db.scalars(q))
     if not boards:  # first visit: give the user a ready-to-use board
-        boards = [await _create_board(db, user, "Задачи")]
+        boards = [await _create_board(db, user, "Tasks")]
         await db.commit()
     return boards
 
