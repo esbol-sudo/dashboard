@@ -1,4 +1,16 @@
-import { addDays, format, isSameDay, parseISO, startOfISOWeek } from "date-fns";
+import {
+  addDays,
+  addMonths,
+  differenceInCalendarDays,
+  endOfISOWeek,
+  endOfMonth,
+  format,
+  isSameDay,
+  isSameMonth,
+  parseISO,
+  startOfISOWeek,
+  startOfMonth,
+} from "date-fns";
 import { ChevronLeft, ChevronRight, ExternalLink, MapPin, Plus, Trash2, Video } from "lucide-react";
 import { useMemo, useState } from "react";
 
@@ -36,7 +48,8 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
-import { iso, todayISO } from "@/lib/dates";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { iso, todayISO, WEEKDAYS_SHORT } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 
 const time = (s: string) => format(parseISO(s), "h:mm a");
@@ -50,16 +63,46 @@ function onDay(e: GEvent, day: Date): boolean {
   return isSameDay(s, day) || (s < day && en > day);
 }
 
-function EventChip({ e, onOpen }: { e: GEvent; onOpen: (e: GEvent) => void }) {
+function EventChip({
+  e,
+  onOpen,
+  compact = false,
+}: {
+  e: GEvent;
+  onOpen: (e: GEvent) => void;
+  compact?: boolean;
+}) {
   return (
     <button
       type="button"
       onClick={() => onOpen(e)}
-      className="w-full rounded-md border-l-4 bg-muted/50 px-2 py-1 text-left text-xs hover:bg-muted"
+      title={e.title}
+      className={cn(
+        "w-full rounded-md border-l-4 bg-muted/60 text-left hover:bg-muted",
+        compact ? "px-1.5 py-0.5 text-xs" : "px-2.5 py-2 text-sm",
+      )}
       style={{ borderLeftColor: e.color }}
     >
-      {!e.all_day && <div className="text-muted-foreground tabular-nums">{time(e.start)}</div>}
-      <div className="line-clamp-2 font-medium">{e.title}</div>
+      {compact ? (
+        <div className="truncate">
+          {!e.all_day && (
+            <span className="mr-1 text-muted-foreground tabular-nums">
+              {format(parseISO(e.start), "h:mma").toLowerCase()}
+            </span>
+          )}
+          <span className="font-medium">{e.title}</span>
+        </div>
+      ) : (
+        <>
+          <div className="text-xs text-muted-foreground tabular-nums">
+            {e.all_day ? "All day" : `${time(e.start)} – ${time(e.end)}`}
+          </div>
+          <div className="line-clamp-3 font-medium">{e.title}</div>
+          {e.location && (
+            <div className="mt-0.5 truncate text-xs text-muted-foreground">{e.location}</div>
+          )}
+        </>
+      )}
     </button>
   );
 }
@@ -289,27 +332,61 @@ function NewEventDialog({
   );
 }
 
+type View = "month" | "week";
+const VIEW_KEY = "lifeos.calendar.view";
+const MAX_IN_CELL = 4;
+
+function loadView(): View {
+  try {
+    return localStorage.getItem(VIEW_KEY) === "week" ? "week" : "month";
+  } catch {
+    return "month";
+  }
+}
+
 export function CalendarPage() {
   const status = useGoogleStatus();
   const connected = !!status.data?.calendar;
-  const [weekOffset, setWeekOffset] = useState(0);
+  const [view, setViewState] = useState<View>(loadView);
+  const [anchor, setAnchor] = useState(() => new Date());
   const [open, setOpen] = useState<GEvent | null>(null);
   const [creating, setCreating] = useState(false);
+  const today = todayISO();
 
-  const monday = useMemo(() => addDays(startOfISOWeek(new Date()), 7 * weekOffset), [weekOffset]);
-  const days = Array.from({ length: 7 }, (_, i) => addDays(monday, i));
-  const start = monday.toISOString();
-  const end = addDays(monday, 7).toISOString();
+  const setView = (v: View) => {
+    setViewState(v);
+    try {
+      localStorage.setItem(VIEW_KEY, v);
+    } catch {
+      /* storage unavailable */
+    }
+  };
+
+  const days = useMemo(() => {
+    const first = view === "month" ? startOfISOWeek(startOfMonth(anchor)) : startOfISOWeek(anchor);
+    const n =
+      view === "month" ? differenceInCalendarDays(endOfISOWeek(endOfMonth(anchor)), first) + 1 : 7;
+    return Array.from({ length: n }, (_, i) => addDays(first, i));
+  }, [view, anchor]);
+  const start = days[0].toISOString();
+  const end = addDays(days[days.length - 1], 1).toISOString();
+
+  // month filter: a year back and a year ahead
+  const months = useMemo(() => {
+    const base = startOfMonth(new Date());
+    return Array.from({ length: 25 }, (_, i) => addMonths(base, i - 12));
+  }, []);
 
   const cals = useCalendars(connected);
   const events = useEvents(start, end, connected);
   const select = useSelectCalendars();
-  const today = todayISO();
 
   const toggleCal = (id: string, on: boolean) => {
     const shown = (cals.data ?? []).filter((c) => c.shown).map((c) => c.id);
     select.mutate(on ? [...shown, id] : shown.filter((x) => x !== id));
   };
+  const step = (dir: 1 | -1) =>
+    setAnchor(view === "month" ? addMonths(anchor, dir) : addDays(anchor, 7 * dir));
 
   if (status.isPending) return <Skeleton className="h-96" />;
   const failure = cals.error ?? events.error;
@@ -322,7 +399,7 @@ export function CalendarPage() {
           {status.data?.configured ? (
             <div className="grid justify-items-center gap-3">
               <p>
-                Connect Google Calendar to see your week here and add events (interviews, focus
+                Connect Google Calendar to see your month here and add events (interviews, focus
                 blocks).
               </p>
               <Button asChild>
@@ -340,29 +417,70 @@ export function CalendarPage() {
     );
   }
 
+  const title =
+    view === "month"
+      ? format(anchor, "MMMM yyyy")
+      : `${format(days[0], "MMM d")} – ${format(days[6], "MMM d, yyyy")}`;
+  const isCurrent =
+    view === "month"
+      ? format(anchor, "yyyy-MM") === today.slice(0, 7)
+      : iso(startOfISOWeek(anchor)) === iso(startOfISOWeek(new Date()));
+  const eventsOn = (d: Date) => (events.data ?? []).filter((e) => onDay(e, d));
+
   return (
     <div className="grid gap-6">
       <PageHeader
         title="Calendar"
-        description={`${format(days[0], "MMM d")} – ${format(days[6], "MMM d, yyyy")}`}
+        description={title}
         actions={
           <div className="flex flex-wrap items-center gap-2">
+            <ToggleGroup
+              type="single"
+              variant="outline"
+              value={view}
+              onValueChange={(v) => v && setView(v as View)}
+            >
+              <ToggleGroupItem value="month" className="px-3">
+                Month
+              </ToggleGroupItem>
+              <ToggleGroupItem value="week" className="px-3">
+                Week
+              </ToggleGroupItem>
+            </ToggleGroup>
+            <Select
+              value={format(anchor, "yyyy-MM")}
+              onValueChange={(v) => {
+                setAnchor(parseISO(`${v}-01`));
+                setView("month");
+              }}
+            >
+              <SelectTrigger className="w-44" aria-label="Month">
+                <SelectValue>{format(anchor, "MMMM yyyy")}</SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                {months.map((m) => (
+                  <SelectItem key={iso(m)} value={format(m, "yyyy-MM")}>
+                    {format(m, "MMMM yyyy")}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
             <Button
               variant="outline"
               size="icon"
-              aria-label="Previous week"
-              onClick={() => setWeekOffset(weekOffset - 1)}
+              aria-label={view === "month" ? "Previous month" : "Previous week"}
+              onClick={() => step(-1)}
             >
               <ChevronLeft />
             </Button>
-            <Button variant="outline" onClick={() => setWeekOffset(0)} disabled={weekOffset === 0}>
+            <Button variant="outline" onClick={() => setAnchor(new Date())} disabled={isCurrent}>
               Today
             </Button>
             <Button
               variant="outline"
               size="icon"
-              aria-label="Next week"
-              onClick={() => setWeekOffset(weekOffset + 1)}
+              aria-label={view === "month" ? "Next month" : "Next week"}
+              onClick={() => step(1)}
             >
               <ChevronRight />
             </Button>
@@ -391,12 +509,12 @@ export function CalendarPage() {
         </div>
       )}
 
-      <div className="grid gap-4 lg:grid-cols-[220px_1fr]">
+      <div className="grid gap-4 xl:grid-cols-[240px_1fr]">
         <Card className="h-fit">
           <CardHeader>
             <CardTitle className="text-sm">Calendars</CardTitle>
           </CardHeader>
-          <CardContent className="grid gap-2">
+          <CardContent className="grid gap-2 sm:grid-cols-2 xl:grid-cols-1">
             {cals.isError ? (
               <p className="text-xs text-muted-foreground">Unavailable</p>
             ) : cals.isPending ? (
@@ -423,30 +541,86 @@ export function CalendarPage() {
         </Card>
 
         {events.isPending && !events.isError ? (
-          <Skeleton className="h-96" />
+          <Skeleton className="h-[70vh]" />
+        ) : view === "month" ? (
+          <div className="overflow-x-auto">
+            <div className="grid min-w-[720px] grid-cols-7 gap-1.5">
+              {WEEKDAYS_SHORT.map((w) => (
+                <div key={w} className="px-2 text-xs font-medium text-muted-foreground">
+                  {w}
+                </div>
+              ))}
+              {days.map((d) => {
+                const list = eventsOn(d);
+                const key = iso(d);
+                const inMonth = isSameMonth(d, anchor);
+                return (
+                  <section
+                    key={key}
+                    className={cn(
+                      "flex min-h-36 flex-col gap-1 rounded-lg border p-1.5 lg:min-h-40",
+                      !inMonth && "bg-muted/30 opacity-60",
+                      key === today && "border-primary ring-1 ring-primary",
+                    )}
+                  >
+                    <button
+                      type="button"
+                      className={cn(
+                        "flex size-7 items-center justify-center rounded-full text-sm hover:bg-muted",
+                        key === today &&
+                          "bg-primary font-semibold text-primary-foreground hover:bg-primary",
+                      )}
+                      title="Open this week"
+                      onClick={() => {
+                        setAnchor(d);
+                        setView("week");
+                      }}
+                    >
+                      {format(d, "d")}
+                    </button>
+                    {list.slice(0, MAX_IN_CELL).map((e) => (
+                      <EventChip key={`${e.calendar_id}/${e.id}`} e={e} onOpen={setOpen} compact />
+                    ))}
+                    {list.length > MAX_IN_CELL && (
+                      <button
+                        type="button"
+                        className="px-1.5 text-left text-xs text-muted-foreground hover:underline"
+                        onClick={() => {
+                          setAnchor(d);
+                          setView("week");
+                        }}
+                      >
+                        +{list.length - MAX_IN_CELL} more
+                      </button>
+                    )}
+                  </section>
+                );
+              })}
+            </div>
+          </div>
         ) : (
           <div className="grid gap-2 md:grid-cols-7">
             {days.map((d) => {
-              const list = (events.data ?? []).filter((e) => onDay(e, d));
+              const list = eventsOn(d);
               const isToday = iso(d) === today;
               return (
                 <section
                   key={iso(d)}
                   className={cn(
-                    "grid min-h-32 content-start gap-1.5 rounded-lg border p-2",
-                    isToday && "border-primary",
+                    "grid min-h-40 content-start gap-2 rounded-lg border p-2.5 md:min-h-[32rem]",
+                    isToday && "border-primary ring-1 ring-primary",
                   )}
                 >
-                  <h2
-                    className={cn(
-                      "text-xs text-muted-foreground",
-                      isToday && "font-semibold text-foreground",
-                    )}
-                  >
-                    {format(d, "EEE d")}
+                  <h2 className="flex items-baseline gap-1.5">
+                    <span className="text-xs text-muted-foreground uppercase">
+                      {format(d, "EEE")}
+                    </span>
+                    <span className={cn("text-2xl font-semibold", isToday && "text-primary")}>
+                      {format(d, "d")}
+                    </span>
                   </h2>
                   {list.length === 0 ? (
-                    <span className="text-xs text-muted-foreground/60">—</span>
+                    <span className="text-xs text-muted-foreground/60">No events</span>
                   ) : (
                     list.map((e) => (
                       <EventChip key={`${e.calendar_id}/${e.id}`} e={e} onOpen={setOpen} />
@@ -465,7 +639,7 @@ export function CalendarPage() {
           open
           onOpenChange={setCreating}
           calendars={cals.data}
-          defaultDay={weekOffset === 0 ? today : iso(monday)}
+          defaultDay={isCurrent ? today : iso(view === "month" ? startOfMonth(anchor) : days[0])}
         />
       )}
     </div>

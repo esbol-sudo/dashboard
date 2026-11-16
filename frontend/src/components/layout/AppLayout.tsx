@@ -49,7 +49,7 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
   );
 }
 
-const WIDE_PAGES = new Set(["/applications", "/tasks"]);
+const WIDE_PAGES = new Set(["/applications", "/tasks", "/calendar"]);
 
 function Brand() {
   return <div className="px-3 text-lg font-semibold tracking-tight">LifeOS</div>;
