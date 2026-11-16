@@ -12,9 +12,9 @@
 | 2 | Job Radar: сбор и фильтрация вакансий | 13 | 9 | `███████░░░` 69 % | 🟡 работает на правилах; осталось LLM, embeddings, LinkedIn/Indeed, уведомления |
 | 3 | Resume Forge: ATS-резюме и Google Docs | 10 | 8 | `████████░░` 80 % | 🟡 код готов; нужны ключ Anthropic и Google OAuth для боевого прогона |
 | 4 | Application Tracker | 7 | 7 | `██████████` 100 % | ✅ готово |
-| 5 | Деплой: homelab-ноутбук + Tailscale | 9 | 5 | `██████░░░░` 56 % | 🟡 код и CI готовы; нужна настройка ноутбука, Tailscale и секретов |
+| 5 | Деплой: homelab-ноутбук + Tailscale | 10 | 6 | `██████░░░░` 60 % | 🟡 код и CI готовы; нужна настройка ноутбука, Tailscale и секретов |
 | 6 | Полировка и улучшения | 7 | 0 | `░░░░░░░░░░` 0 % | ⚪ |
-| | **Всего** | **68** | **51** | `███████░░░` **75 %** | |
+| | **Всего** | **69** | **52** | `███████░░░` **75 %** | |
 
 **Текущий фокус:** поднять ноутбук по [deploy/README.md](deploy/README.md), затем боевой прогон резюме (ключи Anthropic и Google).
 **Последнее обновление:** 2026-11-10.
@@ -27,7 +27,7 @@
 - [ ] **Модель для скоринга вакансий:** Opus 5.5 / Sonnet 5.5 / Haiku 5.5 (от ~$0.5 до ~$21/мес).
 - [x] **Критерии поиска:** DevOps / Senior DevOps / Cloud / SRE / Platform; США, любой формат; живёт в Austin, TX, готов к переезду; минимум $130k, комфорт $160k; hh убран; стоп-слово Azure.
 - [ ] **LinkedIn / Indeed через python-jobspy:** неофициальный сбор (нарушает правила площадок, возможны блокировки). Подключать?
-- [x] **Хостинг:** homelab-ноутбук (Ubuntu), доступ только через Tailscale, деплой из GitHub Actions по Tailscale SSH. AWS не используется.
+- [x] **Хостинг:** homelab-ноутбук (Ubuntu) по адресу `app.kenessary.com`, доступ только через Tailscale, деплой из GitHub Actions по Tailscale SSH. Из AWS используются только Route53 и IAM для DNS-01.
 - [ ] **Куда слать дайджест:** только UI, Telegram или email.
 
 ---
@@ -36,7 +36,7 @@
 
 - [x] Архитектура и выбор стека ([docs/ARCHITECTURE.md](docs/ARCHITECTURE.md))
 - [x] План и трекер прогресса (этот файл)
-- [x] Каркас монорепо: `backend/`, `frontend/`, `docker-compose.yml`, `Caddyfile`, `.env.example`
+- [x] Каркас монорепо: `backend/`, `frontend/`, `docker-compose.yml`, `caddy/`, `.env.example`
 - [x] `git init`, приватный репозиторий на GitHub: [kenes0403/dashboard](https://github.com/kenes0403/dashboard)
 - [x] Backend: SQLAlchemy async, Alembic (миграции 0001 users, 0002 схема очереди), одноразовый сервис `migrate` в compose
 - [x] Backend: Procrastinate (очередь + cron) в контейнере `worker`, очереди `default/jobs/resumes`, тестовый `POST /api/system/echo`
@@ -105,13 +105,14 @@
 
 Runbook: [deploy/README.md](deploy/README.md).
 
-- [x] `docker-compose.homelab.yml`: Caddy только на `127.0.0.1:8080`, HTTPS через `tailscale serve` (проверено: из LAN порт недоступен)
+- [x] Домен `app.kenessary.com` → Tailscale-IP ноутбука; Caddy слушает только этот IP, сертификат Let's Encrypt через DNS-01 в Route53 (Caddy собран с плагином `caddy-dns/route53`)
+- [x] `infra/dns` (Terraform): A-запись и IAM-пользователь, который может менять только TXT `_acme-challenge.app.kenessary.com`; `plan` чистый (4 ресурса)
 - [x] `setup-homelab.sh`: Docker (официальный репозиторий), Tailscale, пользователь `deploy`, без сна с закрытой крышкой, ротация логов, автообновления, таймер бэкапа
 - [x] Бэкап `pg_dump` каждую ночь в `/var/backups/lifeos` (14 дней) и `restore.sh` (проверено: бэкап → изменение → восстановление)
 - [x] CI: образы `linux/amd64`, job `deploy` через `tailscale/github-action` (tag:ci) и Tailscale SSH, `deploy.sh <sha>` с health-check
 - [x] `make-env.sh`: прод-`.env` со случайными паролями
-- [ ] Политика Tailscale (tag:homelab, tag:ci), MagicDNS и HTTPS Certificates в admin console
-- [ ] Ноутбук: `setup-homelab.sh`, `tailscale up --ssh`, `tailscale serve`
+- [ ] Политика Tailscale (tag:homelab, tag:ci) в admin console
+- [ ] Ноутбук: `setup-homelab.sh`, `tailscale up --ssh`; затем `terraform apply` в `infra/dns` с его Tailscale-IP
 - [ ] Секреты: `.env` на ноутбуке (Google OAuth, Anthropic), GitHub `TS_OAUTH_CLIENT_ID/SECRET`, переменная `DEPLOY_HOST`
 - [ ] Копия бэкапов вне ноутбука и мониторинг (healthchecks.io через `HEALTHCHECK_URL`)
 
@@ -132,6 +133,7 @@ Runbook: [deploy/README.md](deploy/README.md).
 | Дата | Решение | Причина |
 |---|---|---|
 | 2026-11-10 | Модульный монолит + worker-контейнеры вместо микросервисов | 1 пользователь, меньше инфраструктуры. Границы модулей позволяют разделить позже |
+| 2026-11-11 | `app.kenessary.com` вместо `*.ts.net`: A-запись на Tailscale-IP + DNS-01 | Свой домен, обычный redirect URI для Google OAuth, сайт по-прежнему виден только в tailnet |
 | 2026-11-10 | ~~Lightsail 2 GB~~ → homelab-ноутбук + Tailscale | Решение пересмотрено: свой ноутбук бесплатен, доступ только из tailnet (без открытых портов), TLS от Tailscale |
 | 2026-11-10 | Postgres-очередь (Procrastinate) вместо Redis | На один контейнер и одну зависимость меньше |
 | 2026-11-10 | Без автоматической подачи откликов | Риск бана аккаунтов, качество важнее количества |
@@ -152,3 +154,4 @@ Runbook: [deploy/README.md](deploy/README.md).
 - **2026-11-10**: Фаза 4: трекер откликов с канбаном, историей, автоматическим «Нет ответа», напоминаниями и аналитикой воронки; кнопка «В трекер» на вакансиях; виджет на главной. 97 тестов. Найдено и исправлено: удалённый отклик навсегда прятал вакансию из подборок; светлые скроллбары и date-picker в тёмной теме.
 - **2026-11-10**: фильтр clearance и гражданства, построен на реальных формулировках из собранных вакансий. На текущих данных отсеяно 60 вакансий (Anduril, SpaceX Starshield, федеральные Okta, Databricks Public Sector, GitLab и MongoDB с требованием гражданства). Найдено и исправлено: «U.S.» ломалось при разбиении на предложения; «preferred» смягчало «non-negotiable must hold»; FedRAMP с «green card holder» считался допуском; дайджест не обновлялся при смене правил. 124 теста.
 - **2026-11-11**: смена хостинга: вместо AWS homelab-ноутбук (Ubuntu) с доступом через Tailscale. Готовы override compose, скрипт подготовки ноутбука, бэкап и восстановление, CI-деплой через Tailscale SSH. AWS Terraform удалён (ничего не создавалось, state-бакет не тронут). Проверено локально: доступ только с localhost, цикл бэкап → восстановление работает.
+- **2026-11-11**: домен `app.kenessary.com` для homelab: A-запись на Tailscale-IP, Caddy с плагином Route53 и сертификатом через DNS-01, привязка только к Tailscale-IP, Terraform `infra/dns` с минимальными правами для ACME. Проверено: модуль в образе, конфиги Caddy, рендер compose, `terraform plan`.

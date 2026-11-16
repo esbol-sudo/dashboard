@@ -1,0 +1,4 @@
+# Local development: plain HTTP on :80 (SITE_ADDRESS defaults to ":80").
+{$SITE_ADDRESS::80} {
+	import /etc/caddy/routes.caddy
+}

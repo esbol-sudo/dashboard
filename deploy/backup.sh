@@ -5,6 +5,7 @@
 set -euo pipefail
 cd /opt/lifeos
 export COMPOSE_FILE=docker-compose.yml:docker-compose.homelab.yml
+export TS_IP="${TS_IP:-$(tailscale ip -4 | head -n1)}"
 set -a
 # shellcheck disable=SC1091
 source .env

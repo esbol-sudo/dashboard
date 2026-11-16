@@ -4,6 +4,7 @@
 set -euo pipefail
 cd /opt/lifeos
 export COMPOSE_FILE=docker-compose.yml:docker-compose.homelab.yml
+export TS_IP="${TS_IP:-$(tailscale ip -4 | head -n1)}"
 dump="${1:?usage: restore.sh <file.dump>}"
 [ -f "$dump" ] || { echo "no such file: $dump" >&2; exit 1; }
 set -a

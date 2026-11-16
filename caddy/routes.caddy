@@ -1,0 +1,12 @@
+# Shared site body: imported by Caddyfile (dev) and Caddyfile.homelab (prod).
+encode zstd gzip
+
+handle_path /api/* {
+	reverse_proxy api:8000
+}
+
+handle {
+	root * /srv
+	try_files {path} /index.html
+	file_server
+}

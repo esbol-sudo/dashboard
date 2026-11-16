@@ -7,3 +7,6 @@ __pycache__/
 .DS_Store
 *.tsbuildinfo
 deploy/.env.prod
+.terraform/
+*.tfstate
+*.tfstate.*

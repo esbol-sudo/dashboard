@@ -124,7 +124,8 @@ jobs:
           ping: ${{ vars.DEPLOY_HOST }}
       - name: Copy compose files and scripts
         run: |
-          scp $SSH_OPTS docker-compose.yml docker-compose.homelab.yml Caddyfile "deploy@$HOST:/opt/lifeos/"
+          scp $SSH_OPTS docker-compose.yml docker-compose.homelab.yml "deploy@$HOST:/opt/lifeos/"
+          scp $SSH_OPTS -r caddy "deploy@$HOST:/opt/lifeos/"
           scp $SSH_OPTS deploy/deploy.sh deploy/backup.sh deploy/restore.sh "deploy@$HOST:/opt/lifeos/deploy/"
       - name: Pull images and restart
         env:

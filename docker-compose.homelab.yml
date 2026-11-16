@@ -1,9 +1,19 @@
 # Homelab override (laptop behind Tailscale). Used together with docker-compose.yml:
 #   COMPOSE_FILE=docker-compose.yml:docker-compose.homelab.yml   (set in deploy scripts)
 #
-# Nothing listens on the LAN: Caddy is bound to localhost and `tailscale serve`
-# publishes it to the tailnet over HTTPS (https://<host>.<tailnet>.ts.net).
+# https://app.kenessary.com resolves to the laptop's Tailscale IP, and Caddy binds only
+# to that IP: the site is reachable from the tailnet, never from the LAN or internet.
+# TLS: Let's Encrypt via ACME DNS-01 in Route53 (caddy/Caddyfile.homelab, infra/dns).
 services:
   web:
+    command: ["caddy", "run", "--config", "/etc/caddy/Caddyfile.homelab", "--adapter", "caddyfile"]
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?set SITE_ADDRESS in .env}
+      ROUTE53_ZONE_ID: ${ROUTE53_ZONE_ID:?set ROUTE53_ZONE_ID in .env}
+      AWS_ACCESS_KEY_ID: ${CADDY_AWS_ACCESS_KEY_ID:?set CADDY_AWS_ACCESS_KEY_ID in .env}
+      AWS_SECRET_ACCESS_KEY: ${CADDY_AWS_SECRET_ACCESS_KEY:?set CADDY_AWS_SECRET_ACCESS_KEY in .env}
     ports: !override
-      - "127.0.0.1:${WEB_PORT:-8080}:80"
+      # TS_IP = `tailscale ip -4` (deploy.sh exports it)
+      - "${TS_IP:?tailscale IP unknown}:443:443"
+      - "${TS_IP:?tailscale IP unknown}:443:443/udp"
+      - "${TS_IP:?tailscale IP unknown}:80:80"

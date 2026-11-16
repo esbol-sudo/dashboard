@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Generates deploy/.env.prod with fresh random secrets (gitignored). Run once on your Mac,
 # fill in the empty values, then copy it to the laptop as /opt/lifeos/.env.
-# Usage: deploy/make-env.sh <host>.<tailnet>.ts.net
+# Usage: deploy/make-env.sh [host]     default: app.kenessary.com
 set -euo pipefail
-host="${1:?usage: make-env.sh <host>.<tailnet>.ts.net}"
+host="${1:-app.kenessary.com}"
 out="$(dirname "$0")/.env.prod"
 [ -e "$out" ] && { echo "$out already exists, not overwriting" >&2; exit 1; }
 
@@ -13,10 +13,10 @@ pg_pass="$(rand 24)"
 umask 077
 cat > "$out" <<EOF
 ENV=prod
-# TLS is terminated by 'tailscale serve'; Caddy speaks plain HTTP on localhost
 PUBLIC_URL=https://${host}
-SITE_ADDRESS=:80
-WEB_PORT=8080
+# Caddy TLS via Route53 DNS-01: append the output of
+#   terraform -chdir=infra/dns output -raw caddy_env
+# (SITE_ADDRESS, ROUTE53_ZONE_ID, CADDY_AWS_ACCESS_KEY_ID, CADDY_AWS_SECRET_ACCESS_KEY)
 
 POSTGRES_USER=lifeos
 POSTGRES_PASSWORD=${pg_pass}
@@ -41,5 +41,7 @@ BACKUP_DIR=/var/backups/lifeos
 BACKUP_KEEP_DAYS=14
 HEALTHCHECK_URL=
 EOF
-echo "wrote $out (mode 600). Fill in the empty values, then:"
-echo "  scp $out deploy@${host%%.*}:/opt/lifeos/.env"
+echo "wrote $out (mode 600). Next:"
+echo "  terraform -chdir=infra/dns output -raw caddy_env >> $out"
+echo "  fill in ALLOWED_EMAIL, GOOGLE_*, ANTHROPIC_API_KEY"
+echo "  scp $out deploy@lifeos:/opt/lifeos/.env"

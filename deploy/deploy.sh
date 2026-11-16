@@ -4,6 +4,8 @@
 set -euo pipefail
 cd /opt/lifeos
 export COMPOSE_FILE=docker-compose.yml:docker-compose.homelab.yml
+# Caddy binds only to the laptop's Tailscale address (docker-compose.homelab.yml)
+export TS_IP="${TS_IP:-$(tailscale ip -4 | head -n1)}"
 
 TAG="${1:-latest}"
 PREFIX="${IMAGE_PREFIX:-ghcr.io/kenes0403/dashboard}"

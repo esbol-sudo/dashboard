@@ -3,6 +3,7 @@
 # Run on the laptop:  sudo bash setup-homelab.sh
 #
 # Installs Docker (official repo) + Tailscale, creates the 'deploy' user that CI uses,
+# lets Docker bind to the Tailscale IP at boot,
 # keeps the laptop awake with the lid closed, rotates Docker logs, enables security
 # updates and a nightly database backup. Re-running is safe.
 set -euo pipefail
@@ -34,6 +35,17 @@ cat > /etc/docker/daemon.json <<'JSON'
 JSON
 systemctl enable docker
 systemctl restart docker
+
+step "allow binding to the Tailscale IP before tailscaled is up (boot order)"
+echo 'net.ipv4.ip_nonlocal_bind=1' > /etc/sysctl.d/90-lifeos.conf
+sysctl --system >/dev/null
+mkdir -p /etc/systemd/system/docker.service.d
+cat > /etc/systemd/system/docker.service.d/10-after-tailscale.conf <<'CONF'
+[Unit]
+Wants=tailscaled.service
+After=tailscaled.service
+CONF
+systemctl daemon-reload
 
 step "Tailscale"
 if ! command -v tailscale >/dev/null; then
@@ -95,7 +107,7 @@ cat <<'EOF'
 
 ==> base setup done. Remaining manual steps (see deploy/README.md):
   1. sudo tailscale up --ssh --advertise-tags=tag:homelab --hostname=lifeos
-  2. sudo tailscale serve --bg --https=443 http://127.0.0.1:8080
-  3. copy .env to /opt/lifeos/.env (deploy/make-env.sh on your Mac)
+  2. on your Mac: terraform -chdir=infra/dns apply -var tailscale_ip=<tailscale ip -4 here>
+  3. copy .env to /opt/lifeos/.env (deploy/make-env.sh + terraform output caddy_env)
   4. push to main, or run the first deploy by hand
 EOF
