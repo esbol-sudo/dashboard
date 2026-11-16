@@ -4,6 +4,7 @@ Uses the same Google connection as Drive; the calendar scopes are added on deman
 (/api/google/connect?feature=calendar).
 """
 
+import asyncio
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import date, datetime
@@ -172,14 +173,17 @@ async def events(
     async with _calendar(db, user) as (cal, acc):
         items = await cal.calendars()
         shown = _shown(acc, items)
-        out: list[CalEventOut] = []
-        for c in items:
-            if c["id"] not in shown:
-                continue
-            color = c.get("backgroundColor") or "#4285f4"
-            for e in await cal.events(c["id"], start.isoformat(), end.isoformat()):
-                if e.get("status") != "cancelled":
-                    out.append(_event_out(e, c["id"], color))
+        chosen = [c for c in items if c["id"] in shown]
+        # one request per calendar, in parallel
+        results = await asyncio.gather(
+            *(cal.events(c["id"], start.isoformat(), end.isoformat()) for c in chosen)
+        )
+        out = [
+            _event_out(e, c["id"], c.get("backgroundColor") or "#4285f4")
+            for c, evs in zip(chosen, results, strict=True)
+            for e in evs
+            if e.get("status") != "cancelled"
+        ]
     return sorted(out, key=lambda e: (e.start[:10], not e.all_day, e.start))
 
 

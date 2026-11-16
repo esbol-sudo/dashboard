@@ -30,7 +30,11 @@ export function TodaySchedule() {
         </CardAction>
       </CardHeader>
       <CardContent>
-        {events.isPending ? (
+        {events.isError ? (
+          <p className="text-sm text-muted-foreground">
+            Couldn't load the calendar: {events.error.message}
+          </p>
+        ) : events.isPending ? (
           <Skeleton className="h-16" />
         ) : !events.data?.length ? (
           <p className="text-sm text-muted-foreground">Nothing on the calendar today.</p>

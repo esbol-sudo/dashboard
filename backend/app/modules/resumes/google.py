@@ -69,18 +69,45 @@ def has_calendar(scopes: str | None) -> bool:
     return all(sc in (scopes or "") for sc in CALENDAR_SCOPES)
 
 
+# access tokens live ~1h; share them between requests (key: hash of the refresh token)
+_TOKENS: dict[str, tuple[str, float]] = {}
+
+
 class GoogleApi:
     """Shared OAuth plumbing: refreshes the access token on demand."""
 
     service = "Google"
+
+    def _explain(self, r: httpx.Response) -> str:
+        try:
+            body = r.json()
+        except ValueError:
+            body = None
+        err = body.get("error") if isinstance(body, dict) else None
+        if isinstance(err, dict):
+            msg, reasons = str(err.get("message", "")), json.dumps(err.get("details", []))
+        else:
+            msg, reasons = r.text[:300], ""
+        if "SERVICE_DISABLED" in reasons or "has not been used in project" in msg:
+            return (
+                f"{self.service} API is not enabled in the Google Cloud project. "
+                "Enable it in Google Cloud Console → APIs & Services → Library, "
+                "wait a minute and retry."
+            )
+        if r.status_code in (401, 403) and "insufficient" in msg.lower():
+            return f"{self.service}: permission not granted, reconnect and tick all checkboxes"
+        return f"{self.service} {r.status_code}: {msg[:300]}"
 
     def __init__(self, refresh_token: str, client: httpx.AsyncClient):
         self.refresh_token = refresh_token
         self.client = client
         self._access: str | None = None
         self._expires = 0.0
+        self._cache_key = hashlib.sha256(refresh_token.encode()).hexdigest()
 
     async def _token(self) -> str:
+        if not self._access:  # reuse a token another request already refreshed
+            self._access, self._expires = _TOKENS.get(self._cache_key, (None, 0.0))
         if self._access and time.time() < self._expires - 60:
             return self._access
         r = await self.client.post(
@@ -98,13 +125,25 @@ class GoogleApi:
         data = r.json()
         self._access = data["access_token"]
         self._expires = time.time() + data.get("expires_in", 3600)
+        _TOKENS[self._cache_key] = (self._access, self._expires)
         return self._access
 
     async def _req(self, method: str, url: str, **kw) -> httpx.Response:
-        headers = {"Authorization": f"Bearer {await self._token()}", **kw.pop("headers", {})}
-        r = await self.client.request(method, url, headers=headers, **kw)
+        extra = kw.pop("headers", {})
+        r = await self.client.request(
+            method, url, headers={"Authorization": f"Bearer {await self._token()}", **extra}, **kw
+        )
+        if r.status_code == 401:  # cached token revoked or expired early: refresh once
+            _TOKENS.pop(self._cache_key, None)
+            self._access = None
+            r = await self.client.request(
+                method,
+                url,
+                headers={"Authorization": f"Bearer {await self._token()}", **extra},
+                **kw,
+            )
         if r.status_code >= 400:
-            raise GoogleError(f"{self.service} {r.status_code}: {r.text[:300]}")
+            raise GoogleError(self._explain(r))
         return r
 
 

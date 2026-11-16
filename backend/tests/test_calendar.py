@@ -140,3 +140,18 @@ async def test_create_and_delete(client, connected):
 
     r = await client.delete("/calendar/events", params={"calendar_id": "work", "event_id": "new1"})
     assert r.status_code == 204
+
+
+def test_disabled_api_message():
+    r = httpx.Response(
+        403,
+        json={
+            "error": {
+                "code": 403,
+                "message": "Google Calendar API has not been used in project 1 before.",
+                "details": [{"reason": "SERVICE_DISABLED"}],
+            }
+        },
+    )
+    msg = google.Calendar("rt", httpx.AsyncClient())._explain(r)
+    assert "not enabled" in msg and "Console" in msg

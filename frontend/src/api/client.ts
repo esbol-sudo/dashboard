@@ -36,7 +36,11 @@ api.use(errors);
 export function unwrap<T>(res: { data?: T; error?: unknown; response: Response }): T {
   if (res.response.status === 401) throw new UnauthorizedError();
   if (res.error !== undefined || !res.response.ok) {
-    throw new ApiError(res.response.status, `API ${res.response.status}`);
+    const detail = (res.error as { detail?: unknown } | undefined)?.detail;
+    throw new ApiError(
+      res.response.status,
+      typeof detail === "string" ? detail : `API ${res.response.status}`,
+    );
   }
   return res.data as T;
 }

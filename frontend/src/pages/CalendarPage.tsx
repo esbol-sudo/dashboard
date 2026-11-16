@@ -312,6 +312,7 @@ export function CalendarPage() {
   };
 
   if (status.isPending) return <Skeleton className="h-96" />;
+  const failure = cals.error ?? events.error;
 
   if (!connected) {
     return (
@@ -372,13 +373,33 @@ export function CalendarPage() {
         }
       />
 
+      {failure && (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm"
+        >
+          <span className="min-w-0 break-words">
+            Couldn't load Google Calendar: {failure.message}
+          </span>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => void Promise.all([cals.refetch(), events.refetch()])}
+          >
+            Retry
+          </Button>
+        </div>
+      )}
+
       <div className="grid gap-4 lg:grid-cols-[220px_1fr]">
         <Card className="h-fit">
           <CardHeader>
             <CardTitle className="text-sm">Calendars</CardTitle>
           </CardHeader>
           <CardContent className="grid gap-2">
-            {cals.isPending ? (
+            {cals.isError ? (
+              <p className="text-xs text-muted-foreground">Unavailable</p>
+            ) : cals.isPending ? (
               <Skeleton className="h-24" />
             ) : (
               cals.data?.map((c) => (
@@ -401,7 +422,7 @@ export function CalendarPage() {
           </CardContent>
         </Card>
 
-        {events.isPending ? (
+        {events.isPending && !events.isError ? (
           <Skeleton className="h-96" />
         ) : (
           <div className="grid gap-2 md:grid-cols-7">

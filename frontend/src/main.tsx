@@ -8,6 +8,7 @@ import { Toaster } from "sonner";
 
 import { TooltipProvider } from "@/components/ui/tooltip";
 
+import { ApiError } from "./api/client";
 import { router } from "./router";
 
 // Follow the OS light/dark preference (manual toggle comes in Phase 6)
@@ -16,7 +17,16 @@ const applyTheme = () => document.documentElement.classList.toggle("dark", media
 applyTheme();
 media.addEventListener("change", applyTheme);
 
-const queryClient = new QueryClient();
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      // retrying won't fix a 4xx or an upstream error the API already reported (502)
+      retry: (failures, error) =>
+        !(error instanceof ApiError && (error.status < 500 || error.status === 502)) &&
+        failures < 2,
+    },
+  },
+});
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

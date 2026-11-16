@@ -53,3 +53,10 @@ def bypass_auth(monkeypatch):
     from app.config import settings
 
     monkeypatch.setattr(settings, "dev_auth_bypass", True)
+
+
+@pytest.fixture(autouse=True)
+def _fresh_google_tokens():
+    from app.modules.resumes import google
+
+    google._TOKENS.clear()
