@@ -257,7 +257,14 @@ def drive_transport(calls: list[str]) -> httpx.MockTransport:
         calls.append(f"{req.method} {req.url.path}")
         if req.url.host == "oauth2.googleapis.com":
             return httpx.Response(200, json={"access_token": "at", "expires_in": 3600})
+        if req.url.host == "docs.googleapis.com" and req.method == "GET":
+            col = {"widthType": "FIXED_WIDTH", "width": {"magnitude": 234, "unit": "PT"}}
+            table = {"columns": 2, "tableStyle": {"tableColumnProperties": [col, col]}}
+            return httpx.Response(
+                200, json={"body": {"content": [{"startIndex": 5, "table": table}]}}
+            )
         if req.url.host == "docs.googleapis.com":
+            calls.append(req.content.decode())
             return httpx.Response(200, json={"replies": [{}]})
         if req.url.path == "/drive/v3/files" and req.method == "POST":
             return httpx.Response(200, json={"id": "folder1"})
@@ -308,6 +315,13 @@ async def test_generate_pipeline_with_drive(client):
         # page margins are set through the Docs API before the PDF export
         margins = calls.index("POST /v1/documents/doc1:batchUpdate")
         assert margins < next(i for i, c in enumerate(calls) if "/export" in c)
+        body = json.loads(calls[margins + 1])
+        widths = [
+            r["updateTableColumnProperties"]["tableColumnProperties"]["width"]["magnitude"]
+            for r in body["requests"]
+            if "updateTableColumnProperties" in r
+        ]
+        assert widths == [262.8, 262.8]  # (612 - 2 * 0.6in) split like the original
         await db.delete(await db.get(GoogleAccount, me["id"]))
         await db.commit()
 

@@ -63,7 +63,7 @@ async def export_to_drive(
     doc = await drive.upload_html_as_doc(row.html, name, folder)
     row.doc_id, row.doc_url = doc.id, doc.url
     try:
-        await drive.set_margins(doc.id, *page_margins_pt(row.html))
+        await drive.fit_page(doc.id, *page_margins_pt(row.html))
     except google.GoogleError as e:  # e.g. Docs API not enabled: keep Docs' 1-inch default
         log.warning("resume %s: page margins not set: %s", row.id, e)
     pdf = await drive.upload_pdf(await drive.export_pdf(doc.id), f"{name}.pdf", folder)

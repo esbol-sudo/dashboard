@@ -190,29 +190,59 @@ class Drive(GoogleApi):
         meta = {"name": name, "mimeType": GDOC, "parents": [folder_id]}
         return await self._multipart(meta, html.encode(), "text/html")
 
-    async def set_margins(self, doc_id: str, top: float, right: float, bottom: float, left: float):
-        """Page margins in pt. Drive's HTML import ignores @page, so the Docs API sets them
-        (works with drive.file on files this app created; needs the Docs API enabled)."""
-        pt = lambda v: {"magnitude": round(v, 1), "unit": "PT"}  # noqa: E731
-        await self._req(
-            "POST",
-            f"https://docs.googleapis.com/v1/documents/{doc_id}:batchUpdate",
-            json={
-                "requests": [
+    async def fit_page(self, doc_id: str, top: float, right: float, bottom: float, left: float):
+        """Apply page margins (pt) and stretch every table to the new text width.
+
+        Drive's HTML import ignores @page and sizes tables for its default 1-inch margins,
+        so after narrowing the margins the layout tables (header, heading rules, date rows)
+        would stop short of the text. Works with drive.file on files this app created;
+        needs the Google Docs API enabled in the Cloud project.
+        """
+        docs = f"https://docs.googleapis.com/v1/documents/{doc_id}"
+        doc = (await self._req("GET", docs)).json()
+        page_w = doc.get("documentStyle", {}).get("pageSize", {}).get("width", {})
+        text_w = page_w.get("magnitude", 612) - left - right
+
+        def pt(v: float) -> dict:
+            return {"magnitude": round(v, 2), "unit": "PT"}
+
+        requests: list[dict] = [
+            {
+                "updateDocumentStyle": {
+                    "documentStyle": {
+                        "marginTop": pt(top),
+                        "marginRight": pt(right),
+                        "marginBottom": pt(bottom),
+                        "marginLeft": pt(left),
+                    },
+                    "fields": "marginTop,marginRight,marginBottom,marginLeft",
+                }
+            }
+        ]
+        for el in doc.get("body", {}).get("content", []):
+            table = el.get("table")
+            if not table:
+                continue
+            cols = table.get("tableStyle", {}).get("tableColumnProperties", [])
+            widths = [c.get("width", {}).get("magnitude", 0) for c in cols]
+            total = sum(widths) or 1
+            n = table.get("columns", len(widths)) or 1
+            for i in range(n):
+                share = widths[i] / total if i < len(widths) and sum(widths) else 1 / n
+                requests.append(
                     {
-                        "updateDocumentStyle": {
-                            "documentStyle": {
-                                "marginTop": pt(top),
-                                "marginRight": pt(right),
-                                "marginBottom": pt(bottom),
-                                "marginLeft": pt(left),
+                        "updateTableColumnProperties": {
+                            "tableStartLocation": {"index": el["startIndex"]},
+                            "columnIndices": [i],
+                            "tableColumnProperties": {
+                                "widthType": "FIXED_WIDTH",
+                                "width": pt(text_w * share),
                             },
-                            "fields": "marginTop,marginRight,marginBottom,marginLeft",
+                            "fields": "widthType,width",
                         }
                     }
-                ]
-            },
-        )
+                )
+        await self._req("POST", f"{docs}:batchUpdate", json={"requests": requests})
 
     async def export_pdf(self, doc_id: str) -> bytes:
         r = await self._req(
