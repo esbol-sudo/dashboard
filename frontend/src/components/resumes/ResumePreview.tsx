@@ -17,6 +17,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Switch } from "@/components/ui/switch";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { cn } from "@/lib/utils";
 
@@ -41,6 +42,19 @@ const TEMPLATES: { id: Template; label: string; hint: string; preset: Partial<Re
     label: "Compact",
     hint: "tight, fits one page",
     preset: { font: "Helvetica", font_size: 9.5, header_align: "left", accent: "#000000" },
+  },
+  {
+    id: "professional",
+    label: "Professional",
+    hint: "two-column header, icons",
+    preset: {
+      font: "Arial",
+      font_size: 10.5,
+      header_align: "left",
+      text_align: "justify",
+      accent: "#000000",
+      icons: true,
+    },
   },
   {
     id: "executive",
@@ -108,7 +122,7 @@ export function ResumePreview({ master }: { master: MasterResume }) {
       <div className="grid gap-4 rounded-lg border p-4">
         <div className="grid gap-2">
           <Label>Style</Label>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 2xl:grid-cols-5">
             {TEMPLATES.map((t) => (
               <button
                 key={t.id}
@@ -202,6 +216,12 @@ export function ResumePreview({ master }: { master: MasterResume }) {
                 </ToggleGroupItem>
               </ToggleGroup>
             </div>
+            {style.template === "professional" && (
+              <label className="flex h-9 items-center gap-2 self-end text-sm">
+                <Switch checked={style.icons} onCheckedChange={(v) => set({ icons: v })} />
+                Icons
+              </label>
+            )}
             <div className="grid gap-1.5">
               <Label className="text-xs">Accent</Label>
               <div className="flex h-9 items-center gap-1.5" role="radiogroup" aria-label="Accent">
@@ -227,8 +247,9 @@ export function ResumePreview({ master }: { master: MasterResume }) {
           </div>
         )}
         <p className="text-xs text-muted-foreground">
-          The style is used for every new tailored resume. All styles are single-column and
-          ATS-safe.
+          The style is used for every new tailored resume. All styles keep every fact as real text
+          in reading order, so ATS parsers read them; Professional adds a two-column header and
+          icons.
         </p>
       </div>
 

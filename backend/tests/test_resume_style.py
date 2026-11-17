@@ -81,3 +81,24 @@ async def test_restyle_needs_content(client):
     assert "#123456" in detail["html"]
     await client.delete(f"/resumes/{rid}")
     await client.put("/resumes/style", json={})
+
+
+def test_professional_template_layout_and_ats_text():
+    import re
+
+    m = MasterResume.model_validate(MASTER)
+    style = ResumeStyle(template="professional", text_align="justify")
+    html = render_html(m, master_as_tailored(m), style)
+    # two-column header: identity left, contacts right with icons
+    assert html.count("<table") >= 2 and "border-left:1.5px solid" in html
+    assert "data:image/png;base64," in html and 'alt=""' in html
+    # reading order stays natural once tags are stripped (what an ATS sees)
+    text = re.sub(r"<[^>]+>", " ", html)
+    order = [m.basics.name, m.basics.headline, m.basics.email, "Summary", "Work Experience"]
+    pos = [text.find(x) for x in order]
+    assert all(p >= 0 for p in pos) and pos == sorted(pos)
+    e = m.experience[0]
+    assert text.find(e.title) < text.find(e.company) < text.find(e.start)
+    # icons can be turned off
+    plain = render_html(m, master_as_tailored(m), ResumeStyle(template="professional", icons=False))
+    assert "<img" not in plain

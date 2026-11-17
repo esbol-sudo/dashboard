@@ -223,12 +223,13 @@ ResumeFont = Literal["Arial", "Calibri", "Helvetica", "Georgia", "Garamond", "Ti
 class ResumeStyle(BaseModel):
     """Visual style for rendered resumes. All variants stay single-column and ATS-safe."""
 
-    template: Literal["classic", "modern", "compact", "executive"] = "classic"
+    template: Literal["classic", "modern", "compact", "executive", "professional"] = "classic"
     font: ResumeFont = "Arial"
     font_size: float = Field(default=10.5, ge=9, le=12)
     header_align: Literal["left", "center", "right"] = "left"
     text_align: Literal["left", "justify"] = "left"
     accent: str = Field(default="#000000", pattern=r"^#[0-9a-fA-F]{6}$")
+    icons: bool = True  # contact / date icons in the Professional template
 
 
 class PreviewIn(BaseModel):

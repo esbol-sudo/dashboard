@@ -1,13 +1,18 @@
 """Render a resume as ATS-friendly HTML (and plain text for keyword checks).
 
-ATS rules applied in every style: one column, no tables/images/icons, standard section
-headings, contact info in the body (not a header/footer), real bullet lists, common fonts.
+ATS rules applied in every style: standard section headings, contact info in the body (not
+a header/footer), real bullet lists, common fonts, text in natural reading order. Classic,
+Modern, Compact and Executive are strictly one column with no tables or images;
+Professional uses borderless layout tables and decorative icons (see its docstring).
 Google Drive converts this HTML into a native Google Doc, so styling is inline CSS that
 Docs understands: font, size, colour, alignment, paragraph borders and spacing.
 """
 
+import base64
 from dataclasses import dataclass
+from functools import cache
 from html import escape
+from pathlib import Path
 
 from app.modules.resumes.schemas import (
     MasterResume,
@@ -65,6 +70,16 @@ LOOKS = {
 }
 
 
+ICONS = Path(__file__).parent / "icons"
+
+
+@cache
+def _icon_uri(name: str) -> str:
+    return (
+        "data:image/png;base64," + base64.b64encode((ICONS / f"{name}.png").read_bytes()).decode()
+    )
+
+
 def _contact(master: MasterResume) -> list[str]:
     b = master.basics
     return [x for x in (b.location, b.phone, b.email, b.linkedin, b.github) if x]
@@ -90,6 +105,8 @@ def master_as_tailored(master: MasterResume) -> Tailored:
 
 def render_html(master: MasterResume, t: Tailored, style: ResumeStyle | None = None) -> str:
     st = style or ResumeStyle()
+    if st.template == "professional":
+        return _render_professional(master, t, st)
     look = LOOKS[st.template]
     b = master.basics
     exp = {e.id: e for e in master.experience}
@@ -184,6 +201,140 @@ def render_html(master: MasterResume, t: Tailored, style: ResumeStyle | None = N
                 + "</p>"
             )
 
+    parts.append("</body></html>")
+    return "\n".join(parts)
+
+
+def _render_professional(master: MasterResume, t: Tailored, st: ResumeStyle) -> str:
+    """Two-column header (identity | contacts with icons), dates right-aligned.
+
+    ATS notes: the only tables are borderless layout rows whose cells read in natural
+    order (name, headline, contacts; company, dates). Every fact is real text; the icons
+    are decorative images that parsers skip. Nothing lives in a page header/footer.
+    """
+    b = master.basics
+    exp = {e.id: e for e in master.experience}
+    font = FALLBACK[st.font]
+    base = st.font_size
+    acc = st.accent
+
+    def css(*rules: str) -> str:
+        return 'style="' + ";".join(r for r in (f"font-family:{font}", *rules) if r) + '"'
+
+    def icon(name: str) -> str:
+        if not st.icons:
+            return ""
+        return (
+            f'<img src="{_icon_uri(name)}" width="11" height="11" alt="" '
+            'style="width:11pt;height:11pt;vertical-align:-1pt;margin-right:6pt">'
+        )
+
+    table = 'style="width:100%;border-collapse:collapse;border:none"'
+    cell = "border:none;padding:0;vertical-align:top"
+    p = css(
+        f"font-size:{base:g}pt",
+        "line-height:1.45",
+        "margin:0 0 4pt 0",
+        f"text-align:{st.text_align}",
+    )
+    li = css(
+        f"font-size:{base:g}pt",
+        "line-height:1.45",
+        "margin:0 0 2pt 0",
+        f"text-align:{st.text_align}",
+    )
+    h2 = css(
+        f"font-size:{base + 3:g}pt",
+        "font-weight:bold",
+        "text-transform:uppercase",
+        "margin:14pt 0 6pt 0",
+        "padding:0 0 3pt 0",
+        f"border-bottom:1px solid {acc}",
+        f"color:{acc}" if acc != "#000000" else "",
+    )
+    line = css(f"font-size:{base:g}pt", "margin:0 0 3pt 0")
+
+    contacts = [
+        ("email", b.email),
+        ("phone", b.phone),
+        ("location", b.location),
+        ("linkedin", b.linkedin),
+        ("github", b.github),
+    ]
+    cline = css(f"font-size:{base + 1:g}pt", "margin:0 0 5pt 0")
+    contact_html = "".join(f"<p {cline}>{icon(n)}{escape(v)}</p>" for n, v in contacts if v)
+    left = [
+        f"<p {css(f'font-size:{base + 15:g}pt', 'margin:0 0 6pt 0', 'line-height:1.1')}>"
+        f"{escape(b.name)}</p>",
+        f"<p {css(f'font-size:{base + 3.5:g}pt', 'margin:0 0 6pt 0')}>{escape(t.headline)}</p>",
+    ]
+    if b.work_authorization:
+        left.append(f"<p {line}>{escape(b.work_authorization)}</p>")
+
+    parts = [
+        "<!doctype html><html><head><meta charset='utf-8'>",
+        f"<title>{escape(b.name)} - Resume</title>",
+        "<style>@page{margin:0.5in 0.6in}</style></head><body>",
+        f"<table {table}><tr>",
+        f'<td style="{cell};width:60%;padding-right:14pt">{"".join(left)}</td>',
+        f'<td style="{cell};width:40%;padding-left:14pt;border-left:1.5px solid {acc}">'
+        f"{contact_html}</td>",
+        "</tr></table>",
+        f"<h2 {h2}>Summary</h2>",
+        f"<p {p}>{escape(t.summary)}</p>",
+        f"<h2 {h2}>Work Experience</h2>",
+    ]
+    for i, te in enumerate(t.experience):
+        e = exp[te.experience_id]
+        where = e.company + (f", {e.location}" if e.location else "")
+        dates = f"{e.start} - {e.end}"
+        parts += [
+            f"<p {
+                css(
+                    f'font-size:{base + 0.5:g}pt',
+                    'font-weight:bold',
+                    'margin:' + ('0' if i == 0 else '10pt') + ' 0 2pt 0',
+                )
+            }>"
+            f"{escape(e.title)}</p>",
+            f"<table {table}><tr>",
+            f'<td style="{cell}"><p {line}>{escape(where)}</p></td>',
+            f'<td style="{cell};text-align:right;white-space:nowrap">'
+            f"<p {css(f'font-size:{base:g}pt', 'margin:0 0 3pt 0', 'text-align:right')}>"
+            f"{icon('calendar')}{escape(dates)}</p></td>",
+            "</tr></table>",
+        ]
+        if te.bullets:
+            parts.append('<ul style="margin:2pt 0 0 0;padding-left:18pt">')
+            parts += [f"<li {li}>{escape(x.text)}</li>" for x in te.bullets]
+            parts.append("</ul>")
+
+    if t.skills:
+        parts.append(f"<h2 {h2}>Skills</h2>")
+        parts += [
+            f"<p {p}><b>{escape(sg.category)}:</b> {escape(', '.join(sg.items))}</p>"
+            for sg in t.skills
+        ]
+    if master.certifications:
+        parts.append(f"<h2 {h2}>Certifications</h2>")
+        parts.append('<ul style="margin:2pt 0 0 0;padding-left:18pt">')
+        parts += [f"<li {li}>{escape(c)}</li>" for c in master.certifications]
+        parts.append("</ul>")
+    if master.education:
+        parts.append(f"<h2 {h2}>Education</h2>")
+        for ed in master.education:
+            years = " - ".join(x for x in (ed.start, ed.end) if x)
+            parts += [
+                f"<table {table}><tr>",
+                f'<td style="{cell}"><p {line}><b>{escape(ed.degree)}</b>, '
+                f"{escape(ed.school)}</p></td>",
+                f'<td style="{cell};text-align:right;white-space:nowrap">'
+                f"<p {css(f'font-size:{base:g}pt', 'margin:0 0 3pt 0', 'text-align:right')}>"
+                f"{escape(years)}</p></td>"
+                if years
+                else "",
+                "</tr></table>",
+            ]
     parts.append("</body></html>")
     return "\n".join(parts)
 

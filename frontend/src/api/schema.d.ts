@@ -2093,7 +2093,7 @@ export interface components {
              * @default classic
              * @enum {string}
              */
-            template?: "classic" | "modern" | "compact" | "executive";
+            template?: "classic" | "modern" | "compact" | "executive" | "professional";
             /**
              * Font
              * @default Arial
@@ -2122,6 +2122,11 @@ export interface components {
              * @default #000000
              */
             accent?: string;
+            /**
+             * Icons
+             * @default true
+             */
+            icons?: boolean;
         };
         /** RunOut */
         RunOut: {
