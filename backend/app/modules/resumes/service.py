@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.modules.jobs.models import Job
 from app.modules.resumes import google
 from app.modules.resumes.models import GoogleAccount, MasterResumeRow, TailoredResume
-from app.modules.resumes.render import render_html, render_text
+from app.modules.resumes.render import page_margins_pt, render_html, render_text
 from app.modules.resumes.schemas import MasterResume, ResumeStyle, Tailored
 from app.modules.resumes.tailor import TailorError, TailorResult, tailor
 from app.modules.resumes.validate import repair, report
@@ -62,6 +62,10 @@ async def export_to_drive(
     name = doc_name(master, job, row.created_at.date())
     doc = await drive.upload_html_as_doc(row.html, name, folder)
     row.doc_id, row.doc_url = doc.id, doc.url
+    try:
+        await drive.set_margins(doc.id, *page_margins_pt(row.html))
+    except google.GoogleError as e:  # e.g. Docs API not enabled: keep Docs' 1-inch default
+        log.warning("resume %s: page margins not set: %s", row.id, e)
     pdf = await drive.upload_pdf(await drive.export_pdf(doc.id), f"{name}.pdf", folder)
     row.pdf_id, row.pdf_url = pdf.id, pdf.url
 

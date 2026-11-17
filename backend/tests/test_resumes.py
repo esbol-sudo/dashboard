@@ -168,9 +168,9 @@ def test_report_coverage():
 
 def test_render_html_is_ats_friendly():
     html = render_html(master(), repair(tailored(), master())[0])
-    for section in ("Summary", "Experience", "Skills", "Certifications", "Education"):
-        assert f">{section}</h2>" in html
-    assert "<table" not in html and "<img" not in html
+    for section in ("SUMMARY", "EXPERIENCE", "SKILLS", "CERTIFICATIONS", "EDUCATION"):
+        assert f">{section}</p>" in html
+    assert "<img" not in html
     assert "Senior Site Reliability Engineer" in html and "U.S. Permanent Resident" in html
     m = master()
     m.experience[0].company = "A&B <Corp>"
@@ -257,6 +257,8 @@ def drive_transport(calls: list[str]) -> httpx.MockTransport:
         calls.append(f"{req.method} {req.url.path}")
         if req.url.host == "oauth2.googleapis.com":
             return httpx.Response(200, json={"access_token": "at", "expires_in": 3600})
+        if req.url.host == "docs.googleapis.com":
+            return httpx.Response(200, json={"replies": [{}]})
         if req.url.path == "/drive/v3/files" and req.method == "POST":
             return httpx.Response(200, json={"id": "folder1"})
         if req.url.path.endswith("/export"):
@@ -303,11 +305,14 @@ async def test_generate_pipeline_with_drive(client):
         assert done.doc_url == "https://docs/doc1" and done.pdf_url == "https://docs/pdf1"
         assert done.report["coverage"] == 0.75 and done.cost_usd == 0.05
         assert "POST /upload/drive/v3/files" in calls and any("/export" in c for c in calls)
+        # page margins are set through the Docs API before the PDF export
+        margins = calls.index("POST /v1/documents/doc1:batchUpdate")
+        assert margins < next(i for i, c in enumerate(calls) if "/export" in c)
         await db.delete(await db.get(GoogleAccount, me["id"]))
         await db.commit()
 
     detail = (await client.get(f"/resumes/{done.id}")).json()
-    assert detail["job_company"] == "Reddit" and "<h2" in detail["html"]
+    assert detail["job_company"] == "Reddit" and "SUMMARY" in detail["html"]
 
 
 @pytest.mark.usefixtures("bypass_auth")

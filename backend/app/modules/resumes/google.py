@@ -190,6 +190,30 @@ class Drive(GoogleApi):
         meta = {"name": name, "mimeType": GDOC, "parents": [folder_id]}
         return await self._multipart(meta, html.encode(), "text/html")
 
+    async def set_margins(self, doc_id: str, top: float, right: float, bottom: float, left: float):
+        """Page margins in pt. Drive's HTML import ignores @page, so the Docs API sets them
+        (works with drive.file on files this app created; needs the Docs API enabled)."""
+        pt = lambda v: {"magnitude": round(v, 1), "unit": "PT"}  # noqa: E731
+        await self._req(
+            "POST",
+            f"https://docs.googleapis.com/v1/documents/{doc_id}:batchUpdate",
+            json={
+                "requests": [
+                    {
+                        "updateDocumentStyle": {
+                            "documentStyle": {
+                                "marginTop": pt(top),
+                                "marginRight": pt(right),
+                                "marginBottom": pt(bottom),
+                                "marginLeft": pt(left),
+                            },
+                            "fields": "marginTop,marginRight,marginBottom,marginLeft",
+                        }
+                    }
+                ]
+            },
+        )
+
     async def export_pdf(self, doc_id: str) -> bytes:
         r = await self._req(
             "GET", f"{DRIVE}/{doc_id}/export", params={"mimeType": "application/pdf"}

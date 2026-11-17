@@ -24,13 +24,16 @@ from app.modules.resumes.schemas import (
     TailoredSkills,
 )
 
+# Exactly one family per font: Google Docs resolves a fallback list unpredictably (it
+# picked Arial for "Calibri, Carlito, Arial"). The in-app preview adds metric-compatible
+# web fonts (Carlito for Calibri) on its own side.
 FALLBACK = {
-    "Arial": "Arial, Helvetica, sans-serif",
-    "Calibri": "Calibri, Carlito, Arial, sans-serif",
-    "Helvetica": "Helvetica, Arial, sans-serif",
-    "Georgia": "Georgia, 'Times New Roman', serif",
-    "Garamond": "Garamond, 'EB Garamond', Georgia, serif",
-    "Times New Roman": "'Times New Roman', Times, serif",
+    "Arial": "Arial",
+    "Calibri": "Calibri",
+    "Helvetica": "Arial",  # Docs has no Helvetica
+    "Georgia": "Georgia",
+    "Garamond": "'EB Garamond'",
+    "Times New Roman": "'Times New Roman'",
 }
 
 
@@ -97,6 +100,21 @@ def display_phone(phone: str) -> str:
     return phone.strip()
 
 
+def page_margins_pt(html: str) -> tuple[float, float, float, float]:
+    """(top, right, bottom, left) in pt from the resume's own @page rule."""
+    m = re.search(r"@page\s*\{\s*margin:\s*([^;}]+)", html)
+    vals = [
+        round(float(v[:-2]) * 72, 2)
+        for v in (m.group(1).split() if m else ["0.6in"])
+        if v.endswith("in")
+    ]
+    t = vals[0] if vals else 43.2
+    r = vals[1] if len(vals) > 1 else t
+    b = vals[2] if len(vals) > 2 else t
+    lf = vals[3] if len(vals) > 3 else r
+    return t, r, b, lf
+
+
 def _contact(master: MasterResume) -> list[str]:
     b = master.basics
     return [
@@ -110,6 +128,29 @@ def _contact(master: MasterResume) -> list[str]:
         )
         if x
     ]
+
+
+def _heading(title: str, text_css: str, rule: str, top: float, bottom: float) -> str:
+    """Section heading with a rule under it.
+
+    Google Docs turns a CSS border on a heading paragraph into a separate horizontal line,
+    and if a list follows, that line lands inside the first bullet. A one-cell table with
+    a bottom border survives the conversion intact, so the rule is drawn by the cell.
+    Docs also ignores text-transform, so the caller passes the final casing.
+    """
+    # Docs ignores margins on tables, so the space above is an empty spacer line
+    # (its height is the font size x 1.15 line height); same result in the browser.
+    spacer = (
+        f'<p style="margin:0;font-size:{top / 1.15:.1f}pt;line-height:1.15">&nbsp;</p>'
+        if top
+        else ""
+    )
+    return (
+        f"{spacer}"
+        f'<table style="width:100%;border-collapse:collapse;margin:0 0 {bottom:g}pt 0">'
+        f'<tr><td style="border:none;{rule};padding:0 0 2pt 0">'
+        f"<p {text_css}>{escape(title)}</p></td></tr></table>"
+    )
 
 
 def _years(start: str | None, end: str | None) -> str:
@@ -147,7 +188,8 @@ def render_html(master: MasterResume, t: Tailored, style: ResumeStyle | None = N
     g = look.gap
 
     def css(*rules: str) -> str:
-        return 'style="' + ";".join(r for r in (f"font-family:{font}", *rules) if r) + '"'
+        base_rules = (f"font-family:{font}", "line-height:1.15")
+        return 'style="' + ";".join(r for r in (*base_rules, *rules) if r) + '"'
 
     head = css(
         f"text-align:{st.header_align}",
@@ -160,7 +202,7 @@ def render_html(master: MasterResume, t: Tailored, style: ResumeStyle | None = N
         "font-weight:bold",
         "margin:0",
         f"color:{accent}" if look.name_accent else "",
-        "text-transform:uppercase;letter-spacing:2pt" if look.name_upper else "",
+        "letter-spacing:2pt" if look.name_upper else "",
     )
     headline = css(
         f"text-align:{st.header_align}",
@@ -168,17 +210,24 @@ def render_html(master: MasterResume, t: Tailored, style: ResumeStyle | None = N
         f"margin:0 0 {2 * g:g}pt 0",
         f"color:{accent}" if look.name_accent else "",
     )
-    h2 = css(
+    h2_text = css(
         f"font-size:{base + look.head_pt:g}pt",
         "font-weight:bold",
-        f"margin:{12 * g:g}pt 0 {4 * g:g}pt 0",
-        "padding:1pt 0",
-        look.head_rule.format(a=accent),
+        "margin:0",
         f"color:{accent}" if st.template == "modern" else "",
-        "text-transform:uppercase" if look.head_upper else "",
         f"letter-spacing:{look.head_spacing}" if look.head_spacing != "0" else "",
         "text-align:center" if st.template == "executive" else "",
     )
+
+    def h2(title: str) -> str:
+        return _heading(
+            title.upper() if look.head_upper else title,
+            h2_text,
+            look.head_rule.format(a=accent),
+            12 * g,
+            4 * g,
+        )
+
     p = css(f"font-size:{base:g}pt", f"margin:0 0 {4 * g:g}pt 0", f"text-align:{st.text_align}")
     li = css(f"font-size:{base:g}pt", f"margin:0 0 {2 * g:g}pt 0", f"text-align:{st.text_align}")
     role = css(f"font-size:{base + 0.5:g}pt", f"margin:{8 * g:g}pt 0 0 0")
@@ -188,16 +237,16 @@ def render_html(master: MasterResume, t: Tailored, style: ResumeStyle | None = N
         "<!doctype html><html><head><meta charset='utf-8'>",
         f"<title>{escape(b.name)} - Resume</title>",
         f"<style>@page{{margin:{look.page_margin}}}</style></head><body>",
-        f"<p {name}>{escape(b.name)}</p>",
+        f"<p {name}>{escape(b.name.upper() if look.name_upper else b.name)}</p>",
         f"<p {headline}>{escape(t.headline)}</p>",
         f"<p {head}>{escape(' | '.join(_contact(master)))}</p>",
     ]
     if b.work_authorization:
         parts.append(f"<p {head}>{escape(b.work_authorization)}</p>")
 
-    parts += [f"<h2 {h2}>Summary</h2>", f"<p {p}>{escape(t.summary)}</p>"]
+    parts += [h2("Summary"), f"<p {p}>{escape(t.summary)}</p>"]
 
-    parts.append(f"<h2 {h2}>Experience</h2>")
+    parts.append(h2("Experience"))
     for te in t.experience:
         e = exp[te.experience_id]
         where = f"{e.company}" + (f", {e.location}" if e.location else "")
@@ -211,7 +260,7 @@ def render_html(master: MasterResume, t: Tailored, style: ResumeStyle | None = N
             parts.append("</ul>")
 
     if t.skills:
-        parts.append(f"<h2 {h2}>Skills</h2>")
+        parts.append(h2("Skills"))
         parts += [
             f"<p {p}><b>{escape(sg.category)}:</b> {escape(', '.join(sg.items))}</p>"
             for sg in t.skills
@@ -219,12 +268,12 @@ def render_html(master: MasterResume, t: Tailored, style: ResumeStyle | None = N
         ]
 
     if master.certifications:
-        parts.append(f"<h2 {h2}>Certifications</h2>{ul}")
+        parts.append(h2("Certifications") + ul)
         parts += [f"<li {li}>{escape(c)}</li>" for c in master.certifications]
         parts.append("</ul>")
 
     if master.education:
-        parts.append(f"<h2 {h2}>Education</h2>")
+        parts.append(h2("Education"))
         for ed in master.education:
             where = ed.school + (f", {ed.location}" if ed.location else "")
             years = _years(ed.start, ed.end)
@@ -251,39 +300,37 @@ def _render_professional(master: MasterResume, t: Tailored, st: ResumeStyle) -> 
     acc = st.accent
 
     def css(*rules: str) -> str:
-        return 'style="' + ";".join(r for r in (f"font-family:{font}", *rules) if r) + '"'
+        base_rules = (f"font-family:{font}", "line-height:1.15")  # Docs' default spacing
+        return 'style="' + ";".join(r for r in (*base_rules, *rules) if r) + '"'
 
     def icon(name: str) -> str:
         if not st.icons:
             return ""
-        return (
-            f'<img src="{_icon_uri(name)}" width="11" height="11" alt="" '
-            'style="width:11pt;height:11pt;vertical-align:-1pt;margin-right:6pt">'
-        )
+        # no CSS: Docs keeps a plain inline image on the text baseline
+        return f'<img src="{_icon_uri(name)}" width="10" height="10" alt="">&nbsp;'
 
     table = 'style="width:100%;border-collapse:collapse;border:none"'
     cell = "border:none;padding:0;vertical-align:top"
     p = css(
         f"font-size:{base:g}pt",
-        "line-height:1.45",
         "margin:0 0 4pt 0",
         f"text-align:{st.text_align}",
     )
     li = css(
         f"font-size:{base:g}pt",
-        "line-height:1.45",
         "margin:0 0 2pt 0",
         f"text-align:{st.text_align}",
     )
-    h2 = css(
+    h2_text = css(
         f"font-size:{base + 3:g}pt",
         "font-weight:bold",
-        "text-transform:uppercase",
-        "margin:14pt 0 6pt 0",
-        "padding:0 0 3pt 0",
-        f"border-bottom:1px solid {acc}",
+        "margin:0",
         f"color:{acc}" if acc != "#000000" else "",
     )
+
+    def h2(title: str) -> str:
+        return _heading(title.upper(), h2_text, f"border-bottom:1px solid {acc}", 14, 6)
+
     line = css(f"font-size:{base:g}pt", "margin:0 0 3pt 0")
 
     def _split_row(left_text: str, right_text: str) -> list[str]:
@@ -328,9 +375,9 @@ def _render_professional(master: MasterResume, t: Tailored, st: ResumeStyle) -> 
         f'<td style="{cell};width:43%;padding-left:14pt;border-left:1.5px solid {acc}">'
         f"{contact_html}</td>",
         "</tr></table>",
-        f"<h2 {h2}>Summary</h2>",
+        h2("Summary"),
         f"<p {p}>{escape(t.summary)}</p>",
-        f"<h2 {h2}>Work Experience</h2>",
+        h2("Work Experience"),
     ]
     for i, te in enumerate(t.experience):
         e = exp[te.experience_id]
@@ -353,19 +400,19 @@ def _render_professional(master: MasterResume, t: Tailored, st: ResumeStyle) -> 
             parts.append("</ul>")
 
     if t.skills:
-        parts.append(f"<h2 {h2}>Skills</h2>")
+        parts.append(h2("Skills"))
         parts += [
             f"<p {p}><b>{escape(sg.category)}:</b> {escape(', '.join(sg.items))}</p>"
             for sg in t.skills
             if sg.items
         ]
     if master.certifications:
-        parts.append(f"<h2 {h2}>Certifications</h2>")
+        parts.append(h2("Certifications"))
         parts.append('<ul style="margin:2pt 0 0 0;padding-left:18pt">')
         parts += [f"<li {li}>{escape(c)}</li>" for c in master.certifications]
         parts.append("</ul>")
     if master.education:
-        parts.append(f"<h2 {h2}>Education</h2>")
+        parts.append(h2("Education"))
         for i, ed in enumerate(master.education):
             where = ed.school + (f", {ed.location}" if ed.location else "")
             parts += [

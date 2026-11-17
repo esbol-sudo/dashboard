@@ -41,7 +41,7 @@ const TEMPLATES: { id: Template; label: string; hint: string; preset: Partial<Re
     id: "compact",
     label: "Compact",
     hint: "tight, fits one page",
-    preset: { font: "Helvetica", font_size: 9.5, header_align: "left", accent: "#000000" },
+    preset: { font: "Arial", font_size: 9.5, header_align: "left", accent: "#000000" },
   },
   {
     id: "professional",
@@ -64,14 +64,8 @@ const TEMPLATES: { id: Template; label: string; hint: string; preset: Partial<Re
   },
 ];
 
-const FONTS: ResumeStyle["font"][] = [
-  "Arial",
-  "Calibri",
-  "Helvetica",
-  "Georgia",
-  "Garamond",
-  "Times New Roman",
-];
+// fonts Google Docs has, so the Doc/PDF looks like the preview
+const FONTS: ResumeStyle["font"][] = ["Arial", "Calibri", "Georgia", "Garamond", "Times New Roman"];
 const SIZES = [9.5, 10, 10.5, 11, 11.5, 12];
 const ACCENTS = [
   { c: "#000000", n: "Black" },
@@ -126,7 +120,28 @@ function Page({
     return () => ro.disconnect();
   }, []);
 
+  // Calibri isn't on most Macs/phones: Carlito has identical metrics, so lines break and
+  // pages split the way they will in Google Docs. Same for EB Garamond.
+  const fonts =
+    '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Carlito:ital,wght@0,400;0,700;1,400&family=EB+Garamond:wght@400;700&display=block">';
+  const measure = (doc: Document) => {
+    doc.querySelectorAll(".lifeos-break").forEach((el) => el.remove());
+    const usable = PAGE_H - top - bottom;
+    const content = doc.body.scrollHeight - top - bottom;
+    const pages = Math.max(1, Math.ceil(content / usable));
+    for (let k = 1; k < pages; k++) {
+      const line = doc.createElement("div");
+      line.className = "lifeos-break";
+      line.style.top = `${top + k * usable}px`;
+      line.innerHTML = `<span>Page ${k + 1}</span>`;
+      doc.body.appendChild(line);
+    }
+    setHeight(Math.max(PAGE_H, doc.body.scrollHeight));
+    onPages?.(pages);
+  };
+
   const css =
+    fonts +
     `<style>html{background:#fff}body{background:#fff;color:#000;margin:0;width:${PAGE_W}px;` +
     `box-sizing:border-box;padding:${top}px ${right}px ${bottom}px ${left}px;position:relative}` +
     ".lifeos-break{position:absolute;left:0;right:0;border-top:1.5px dashed #ef4444}" +
@@ -143,22 +158,15 @@ function Page({
         ref={frame}
         title="Resume preview"
         sandbox="allow-same-origin"
-        srcDoc={html.replace("</head>", `${css}</head>`)}
+        srcDoc={html
+          .replace(/font-family:Calibri/g, "font-family:Calibri, Carlito, sans-serif")
+          .replace("</head>", `${css}</head>`)}
         onLoad={() => {
           const doc = frame.current?.contentDocument;
           if (!doc) return;
-          const usable = PAGE_H - top - bottom;
-          const content = doc.body.scrollHeight - top - bottom;
-          const pages = Math.max(1, Math.ceil(content / usable));
-          for (let k = 1; k < pages; k++) {
-            const line = doc.createElement("div");
-            line.className = "lifeos-break";
-            line.style.top = `${top + k * usable}px`;
-            line.innerHTML = `<span>Page ${k + 1}</span>`;
-            doc.body.appendChild(line);
-          }
-          setHeight(Math.max(PAGE_H, doc.body.scrollHeight));
-          onPages?.(pages);
+          measure(doc);
+          // web fonts can arrive after load and change line breaks: measure again
+          void doc.fonts?.ready.then(() => measure(doc));
         }}
         style={{
           width: PAGE_W,

@@ -12,8 +12,12 @@ def test_every_template_renders_ats_safe():
     t = master_as_tailored(m)
     for template in ("classic", "modern", "compact", "executive"):
         html = render_html(m, t, ResumeStyle(template=template, accent="#1f4e79"))
-        assert "<table" not in html and "<img" not in html
-        assert m.basics.name in html and "Experience</h2>" in html
+        assert "<img" not in html and "<h2" not in html
+        # only one-cell tables (the heading rules): still a single column for ATS
+        rows = html.split("<tr>")[1:]
+        assert rows and all(r.split("</tr>")[0].count("<td") == 1 for r in rows)
+        assert "SUMMARY" in html or "Summary" in html
+        assert m.basics.name.upper() in html.upper() and "EXPERIENCE" in html.upper()
     # all master bullets and skills appear in the master preview
     text = render_text(m, t)
     for e in m.experience:
@@ -42,7 +46,9 @@ async def test_style_endpoints_and_preview(client):
     r = await client.post(
         "/resumes/master/preview", json={"master": MASTER, "style": {"template": "executive"}}
     )
-    assert r.status_code == 200 and "letter-spacing:2pt" in r.json()["html"]
+    html = r.json()["html"]
+    assert r.status_code == 200 and "letter-spacing:2pt" in html
+    assert MASTER["basics"]["name"].upper() in html  # Docs ignores text-transform
 
     assert (await client.put("/resumes/master", json=MASTER)).status_code == 200
     assert (await client.get("/resumes/style")).json()["template"] == "classic"
@@ -94,7 +100,7 @@ def test_professional_template_layout_and_ats_text():
     assert "data:image/png;base64," in html and 'alt=""' in html
     # reading order stays natural once tags are stripped (what an ATS sees)
     text = re.sub(r"<[^>]+>", " ", html)
-    order = [m.basics.name, m.basics.headline, m.basics.email, "Summary", "Work Experience"]
+    order = [m.basics.name, m.basics.headline, m.basics.email, "SUMMARY", "WORK EXPERIENCE"]
     pos = [text.find(x) for x in order]
     assert all(p >= 0 for p in pos) and pos == sorted(pos)
     e = m.experience[0]
@@ -132,3 +138,14 @@ def test_contact_display_and_education():
         assert "linkedin.com/in/x" in html and "https://www.linkedin" not in html
         assert "Uni, Astana" in html and "2014 - 2018" in html
         assert "Empty:" not in html
+
+
+def test_page_margins_from_html():
+    from app.modules.resumes.render import page_margins_pt
+
+    assert page_margins_pt("<style>@page{margin:0.5in 0.6in}</style>") == (36, 43.2, 36, 43.2)
+    assert page_margins_pt("<style>@page{margin:0.6in}</style>") == (43.2,) * 4
+    m = MasterResume.model_validate(MASTER)
+    for template in ("classic", "compact", "professional"):
+        html = render_html(m, master_as_tailored(m), ResumeStyle(template=template))
+        assert all(25 <= v <= 60 for v in page_margins_pt(html))
