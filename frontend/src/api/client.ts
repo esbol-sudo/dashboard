@@ -84,3 +84,5 @@ export type PrepMark = NonNullable<S["QuestionOut"]["status"]>;
 export type GCalendar = S["CalendarOut"];
 export type GEvent = S["CalEventOut"];
 export type GEventIn = S["CalEventIn"];
+export type PushConfig = S["PushConfig"];
+export type PushPrefs = S["Prefs"];

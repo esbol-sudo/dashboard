@@ -14,10 +14,12 @@ from app.modules.dashboard.models import (
 )
 from app.modules.jobs.models import Digest, FetchRun, Job, JobScore, JobState, SearchProfile
 from app.modules.prep.models import PrepProgress
+from app.modules.push.models import AppSecret, PushPrefs, PushSent, PushSubscription
 from app.modules.resumes.models import GoogleAccount, MasterResumeRow, TailoredResume
 from app.modules.scripts.models import Script
 
 __all__ = [
+    "AppSecret",
     "Application",
     "ApplicationEvent",
     "Base",
@@ -26,6 +28,9 @@ __all__ = [
     "GoogleAccount",
     "MasterResumeRow",
     "PrepProgress",
+    "PushPrefs",
+    "PushSent",
+    "PushSubscription",
     "Script",
     "TailoredResume",
     "Job",

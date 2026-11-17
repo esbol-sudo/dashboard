@@ -65,5 +65,42 @@ async def mark_ghosted(timestamp: int | None = None) -> int:
         return await run(db)
 
 
+# ------------------------------------------------------------------ push notifications
+
+
+@task_app.task(name="push.timer", queue="default", retry=1)
+async def push_timer(user_id: int, token: str, title: str, body: str) -> int:
+    """Focus-timer alarm, scheduled for the moment a block ends."""
+    from app.db import SessionLocal
+    from app.modules.push.service import fire_timer
+
+    async with SessionLocal() as db:
+        return await fire_timer(db, user_id, token, title, body)
+
+
+@task_app.periodic(cron="*/5 * * * *", periodic_id="push_calendar")
+@task_app.task(name="push.calendar", queue="default", queueing_lock="push_calendar")
+async def push_calendar(timestamp: int | None = None) -> int:
+    """Push before Google Calendar events start."""
+    from app.db import SessionLocal
+    from app.modules.push.service import calendar_reminders
+
+    async with SessionLocal() as db:
+        return await calendar_reminders(db)
+
+
+@task_app.periodic(cron="0 * * * *", periodic_id="push_daily")
+@task_app.task(name="push.daily", queue="default", queueing_lock="push_daily")
+async def push_daily(timestamp: int | None = None) -> int:
+    """Hourly: 8:00 local morning summary, 20:00 local habits reminder."""
+    from app.db import SessionLocal
+    from app.modules.push.service import daily_reminders, forget_old_sent
+
+    async with SessionLocal() as db:
+        n = await daily_reminders(db)
+        await forget_old_sent(db)
+        return n
+
+
 # Planned (Phase 5), UTC:
 #   system.backup_db    0 8 * * *   - pg_dump -> S3

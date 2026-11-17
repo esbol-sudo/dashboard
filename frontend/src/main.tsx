@@ -10,6 +10,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 
 import { ApiError } from "./api/client";
 import { router } from "./router";
+import { registerServiceWorker } from "@/lib/push";
 
 // Follow the OS light/dark preference (manual toggle comes in Phase 6)
 const media = window.matchMedia("(prefers-color-scheme: dark)");
@@ -38,3 +39,5 @@ createRoot(document.getElementById("root")!).render(
     </QueryClientProvider>
   </StrictMode>,
 );
+
+registerServiceWorker();

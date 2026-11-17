@@ -14,6 +14,7 @@ from app.modules.calendar.router import router as calendar_router
 from app.modules.dashboard.router import router as dashboard_router
 from app.modules.jobs.router import router as jobs_router
 from app.modules.prep.router import router as prep_router
+from app.modules.push.router import router as push_router
 from app.modules.resumes.router import google_router
 from app.modules.resumes.router import router as resumes_router
 from app.modules.scripts.router import router as scripts_router
@@ -53,6 +54,7 @@ for r in (
     scripts_router,
     prep_router,
     calendar_router,
+    push_router,
 ):
     app.include_router(r, dependencies=[Depends(current_user)])
 

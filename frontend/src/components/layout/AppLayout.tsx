@@ -1,5 +1,5 @@
 import { Link, Outlet, useRouterState } from "@tanstack/react-router";
-import { LogOut, Menu } from "lucide-react";
+import { Bell, LogOut, Menu } from "lucide-react";
 import { useState } from "react";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -19,6 +19,7 @@ import { useLogout, useMe } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 import { TimerPill } from "@/components/productivity/Pomodoro";
 import { TimerProvider } from "@/components/productivity/TimerProvider";
+import { NotificationsDialog } from "@/components/layout/NotificationsDialog";
 import { LoginPage } from "@/pages/LoginPage";
 
 import { NAV_GROUPS } from "./nav";
@@ -59,6 +60,7 @@ export function AppLayout() {
   const me = useMe();
   const logout = useLogout();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
   // boards use the whole screen width
   const pathname = useRouterState({ select: (st) => st.location.pathname });
   const wide = WIDE_PAGES.has(pathname);
@@ -91,14 +93,17 @@ export function AppLayout() {
         </aside>
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="flex h-14 items-center gap-2 border-b px-4">
+          <header className="flex h-[calc(3.5rem+env(safe-area-inset-top))] items-center gap-2 border-b px-4 pt-[env(safe-area-inset-top)]">
             <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
               <SheetTrigger asChild>
                 <Button variant="ghost" size="icon" className="md:hidden" aria-label="Menu">
                   <Menu />
                 </Button>
               </SheetTrigger>
-              <SheetContent side="left" className="w-64 gap-6 p-4">
+              <SheetContent
+                side="left"
+                className="w-64 gap-6 p-4 pt-[calc(1rem+env(safe-area-inset-top))]"
+              >
                 <SheetTitle asChild>
                   <div>
                     <Brand />
@@ -125,6 +130,9 @@ export function AppLayout() {
                     <div className="text-xs text-muted-foreground">{user.email}</div>
                   </DropdownMenuLabel>
                   <DropdownMenuSeparator />
+                  <DropdownMenuItem onSelect={() => setNotifOpen(true)}>
+                    <Bell /> Notifications
+                  </DropdownMenuItem>
                   <DropdownMenuItem onSelect={() => logout.mutate()}>
                     <LogOut /> Sign out
                   </DropdownMenuItem>
@@ -133,11 +141,17 @@ export function AppLayout() {
             </div>
           </header>
 
-          <main className={cn("mx-auto w-full flex-1 p-4 md:p-8", !wide && "max-w-6xl")}>
+          <main
+            className={cn(
+              "mx-auto w-full flex-1 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] md:p-8",
+              !wide && "max-w-6xl",
+            )}
+          >
             <Outlet />
           </main>
         </div>
       </div>
+      <NotificationsDialog open={notifOpen} onOpenChange={setNotifOpen} />
     </TimerProvider>
   );
 }
