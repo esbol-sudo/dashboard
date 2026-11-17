@@ -85,3 +85,16 @@ def test_unknown_salary_passes_with_flag():
 def test_salary_overlapping_minimum_passes():
     # range tops out above the minimum -> negotiable, keep it
     assert score_job(J(salary_min=110_000, salary_max=140_000), PROFILE, NOW).passed
+
+
+def test_staff_passes_but_ranks_below_senior():
+    staff = score_job(J(title="Staff Site Reliability Engineer"), PROFILE, NOW)
+    senior = score_job(J(title="Senior Site Reliability Engineer"), PROFILE, NOW)
+    assert staff.passed and "Staff level (stretch)" in staff.reasons
+    assert staff.score < senior.score
+
+
+def test_av_production_engineer_is_not_infra():
+    r = score_job(J(title="Global AV Events and Production Engineer"), PROFILE, NOW)
+    assert not r.passed
+    assert score_job(J(title="Production Engineer"), PROFILE, NOW).passed

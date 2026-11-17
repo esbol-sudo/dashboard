@@ -12,7 +12,9 @@ from typing import Protocol
 from app.modules.jobs import eligibility
 from app.modules.jobs.normalize import classify_geo, contains_phrase, count_phrase
 
-SENIOR = re.compile(r"\b(senior|sr\.?|staff|lead|principal|iii|iv)\b", re.I)
+SENIOR = re.compile(r"\b(senior|sr\.?|lead|iii|iv)\b", re.I)
+# Staff/Principal: a stretch above Senior, shown but ranked below Senior roles
+STAFF = re.compile(r"\b(staff|principal)\b", re.I)
 JUNIOR = re.compile(r"\b(junior|jr\.?|intern|internship|entry[- ]level|associate|new grad)\b", re.I)
 STOP_WORD_DOMINANT = 4  # mentions in the description that make a stop-word "the stack"
 
@@ -91,7 +93,10 @@ def score_job(job: JobLike, p: ProfileLike, now: datetime) -> ScoreResult:
     else:
         score += 25
         reasons.append("target role family")
-    if SENIOR.search(title):
+    if STAFF.search(title):
+        score += 2
+        reasons.append("Staff level (stretch)")
+    elif SENIOR.search(title):
         score += 10
         reasons.append("Senior+ level")
     else:

@@ -60,6 +60,11 @@ DEFAULT_PROFILE = dict(
         "corporate",
         "windows",
         "documentation",
+        # AV / media "production engineer" roles, not infrastructure
+        "av",
+        "audio",
+        "broadcast",
+        "events",
     ],
     stop_words=["azure"],
     skills=[
