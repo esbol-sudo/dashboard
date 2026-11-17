@@ -67,6 +67,85 @@ function Field({
   );
 }
 
+type SkillRow = { uid: number; category: string; text: string };
+type Skill = MasterResume["skills"] extends (infer T)[] | undefined ? T : never;
+
+const toSkills = (rows: SkillRow[]): Skill[] =>
+  rows
+    .filter((r) => r.category.trim() || r.text.trim())
+    .map((r) => ({
+      category: r.category.trim() || "Skills",
+      items: r.text
+        .split(",")
+        .map((x) => x.trim())
+        .filter(Boolean),
+    }));
+
+/** Rows keep the raw text so typing commas and spaces isn't eaten by re-formatting. */
+function SkillsEditor({
+  initial,
+  onChange,
+}: {
+  initial: Skill[];
+  onChange: (skills: Skill[]) => void;
+}) {
+  const [rows, setRows] = useState<SkillRow[]>(() =>
+    (initial.length ? initial : [{ category: "", items: [] }]).map((g, i) => ({
+      uid: i,
+      category: g.category,
+      text: g.items.join(", "),
+    })),
+  );
+  const [nextUid, setNextUid] = useState(initial.length + 1);
+  const commit = (next: SkillRow[]) => {
+    setRows(next);
+    onChange(toSkills(next));
+  };
+  const edit = (uid: number, patch: Partial<SkillRow>) =>
+    commit(rows.map((r) => (r.uid === uid ? { ...r, ...patch } : r)));
+
+  return (
+    <div className="grid gap-2">
+      {rows.map((r, i) => (
+        <div key={r.uid} className="grid gap-2 sm:grid-cols-[200px_1fr_auto]">
+          <Input
+            aria-label={`Skill group ${i + 1}`}
+            placeholder="Cloud"
+            value={r.category}
+            onChange={(e) => edit(r.uid, { category: e.target.value })}
+          />
+          <Input
+            aria-label={`Skills in group ${i + 1}`}
+            placeholder="AWS, EKS, Terraform"
+            value={r.text}
+            onChange={(e) => edit(r.uid, { text: e.target.value })}
+          />
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            aria-label={`Remove group ${i + 1}`}
+            onClick={() => commit(rows.filter((x) => x.uid !== r.uid))}
+          >
+            <Trash2 />
+          </Button>
+        </div>
+      ))}
+      <Button
+        type="button"
+        variant="outline"
+        className="justify-self-start"
+        onClick={() => {
+          setNextUid(nextUid + 1);
+          commit([...rows, { uid: nextUid, category: "", text: "" }]);
+        }}
+      >
+        <Plus /> Add group
+      </Button>
+    </div>
+  );
+}
+
 export function MasterEditor({ initial }: { initial: MasterResume | null }) {
   const save = useSaveMaster();
   const [m, setM] = useState<MasterResume>(initial ?? EMPTY);
@@ -256,72 +335,104 @@ export function MasterEditor({ initial }: { initial: MasterResume | null }) {
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Skills, certifications, education</CardTitle>
+            <CardTitle className="text-base">Skills</CardTitle>
             <CardDescription>
-              Skills: one “Category: skill, skill” per line. Only these skills can appear in
+              One group per row; skills separated by commas. Only these skills can appear in
               resumes.
             </CardDescription>
           </CardHeader>
-          <CardContent className="grid gap-3">
-            <Textarea
-              rows={8}
-              aria-label="Skills"
-              defaultValue={(m.skills ?? [])
-                .map((g) => `${g.category}: ${g.items.join(", ")}`)
-                .join("\n")}
-              onChange={(e) =>
-                update(
-                  (d) =>
-                    void (d.skills = e.target.value
-                      .split("\n")
-                      .map((line) => line.split(":"))
-                      .filter(([c, items]) => c?.trim() && items?.trim())
-                      .map(([c, ...rest]) => ({
-                        category: c.trim(),
-                        items: rest
-                          .join(":")
-                          .split(",")
-                          .map((s) => s.trim())
-                          .filter(Boolean),
-                      }))),
-                )
-              }
+          <CardContent>
+            <SkillsEditor
+              initial={m.skills ?? []}
+              onChange={(skills) => update((d) => void (d.skills = skills))}
             />
-            <Label htmlFor="f-certs">Certifications (one per line)</Label>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Education</CardTitle>
+          </CardHeader>
+          <CardContent className="grid gap-4">
+            {(m.education ?? []).map((ed, i) => (
+              <div key={i} className="grid gap-3 rounded-lg border p-3">
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <Field
+                    label={`Degree ${i + 1}`}
+                    value={ed.degree}
+                    placeholder="B.S. in Computer Science"
+                    onChange={(v) => update((d) => void (d.education![i].degree = v))}
+                  />
+                  <Field
+                    label={`School ${i + 1}`}
+                    value={ed.school}
+                    placeholder="University name"
+                    onChange={(v) => update((d) => void (d.education![i].school = v))}
+                  />
+                </div>
+                <div className="grid gap-3 sm:grid-cols-[1fr_120px_120px]">
+                  <Field
+                    label={`Location ${i + 1}`}
+                    value={ed.location}
+                    placeholder="City, Country (optional)"
+                    onChange={(v) => update((d) => void (d.education![i].location = v || null))}
+                  />
+                  <Field
+                    label={`Start ${i + 1}`}
+                    value={ed.start}
+                    placeholder="2014"
+                    onChange={(v) => update((d) => void (d.education![i].start = v || null))}
+                  />
+                  <Field
+                    label={`End ${i + 1}`}
+                    value={ed.end}
+                    placeholder="2018"
+                    onChange={(v) => update((d) => void (d.education![i].end = v || null))}
+                  />
+                </div>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="justify-self-start text-destructive"
+                  onClick={() => update((d) => void d.education!.splice(i, 1))}
+                >
+                  <Trash2 /> Remove
+                </Button>
+              </div>
+            ))}
+            <Button
+              type="button"
+              variant="outline"
+              className="justify-self-start"
+              onClick={() =>
+                update((d) => {
+                  d.education = [...(d.education ?? []), { degree: "", school: "" }];
+                })
+              }
+            >
+              <Plus /> Add education
+            </Button>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Certifications</CardTitle>
+            <CardDescription>One per line.</CardDescription>
+          </CardHeader>
+          <CardContent>
             <Textarea
-              id="f-certs"
-              rows={5}
+              aria-label="Certifications"
+              rows={6}
               defaultValue={(m.certifications ?? []).join("\n")}
               onChange={(e) =>
                 update(
                   (d) =>
                     void (d.certifications = e.target.value
                       .split("\n")
-                      .map((s) => s.trim())
+                      .map((x) => x.trim())
                       .filter(Boolean)),
-                )
-              }
-            />
-            <Label htmlFor="f-edu">Education: “Degree | School | Start | End”</Label>
-            <Textarea
-              id="f-edu"
-              rows={2}
-              defaultValue={(m.education ?? [])
-                .map((e) => [e.degree, e.school, e.start, e.end].filter(Boolean).join(" | "))
-                .join("\n")}
-              onChange={(e) =>
-                update(
-                  (d) =>
-                    void (d.education = e.target.value
-                      .split("\n")
-                      .map((l) => l.split("|").map((s) => s.trim()))
-                      .filter(([deg, school]) => deg && school)
-                      .map(([degree, school, start, end]) => ({
-                        degree,
-                        school,
-                        start: start || null,
-                        end: end || null,
-                      }))),
                 )
               }
             />

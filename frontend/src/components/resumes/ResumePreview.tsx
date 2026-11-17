@@ -1,5 +1,5 @@
 import { AlignCenter, AlignJustify, AlignLeft, AlignRight, Check, Maximize2 } from "lucide-react";
-import { useDeferredValue, useRef, useState } from "react";
+import { useDeferredValue, useEffect, useRef, useState } from "react";
 
 import type { MasterResume, ResumeStyle as StyleIn } from "@/api/client";
 
@@ -82,27 +82,93 @@ const ACCENTS = [
   { c: "#7f1d1d", n: "Burgundy" },
 ];
 
-// the preview is a white "paper" page whatever the app theme is
-const PAGE_CSS =
-  "<style>html{background:#fff}body{background:#fff;color:#000;margin:0;padding:0.6in;" +
-  "box-sizing:border-box}</style>";
+// US Letter at 96 px/in: 8.5 x 11 in
+const PAGE_W = 816;
+const PAGE_H = 1056;
+const PX_PER_IN = 96;
 
-function Page({ html, className }: { html: string; className?: string }) {
+/** Margins from the resume's own `@page{margin:...}` rule, in px (top, right, bottom, left). */
+function pageMargins(html: string): [number, number, number, number] {
+  const m = /@page\s*\{\s*margin:\s*([^;}]+)/.exec(html);
+  const px = (m?.[1] ?? "0.6in")
+    .trim()
+    .split(/\s+/)
+    .map((v) => (v.endsWith("in") ? parseFloat(v) * PX_PER_IN : parseFloat(v) || 0));
+  const [t, r = t, b = t, l = r] = px;
+  return [t, r, b, l];
+}
+
+/**
+ * Letter-size page preview. The content is laid out at real page width; dashed lines show
+ * where each new page starts, and the page count is reported up. Google Docs paginates
+ * slightly differently (it never splits a line), so the count is an estimate.
+ */
+function Page({
+  html,
+  onPages,
+  className,
+}: {
+  html: string;
+  onPages?: (n: number) => void;
+  className?: string;
+}) {
   const frame = useRef<HTMLIFrameElement>(null);
-  const [height, setHeight] = useState(1100);
+  const box = useRef<HTMLDivElement>(null);
+  const [height, setHeight] = useState(PAGE_H);
+  const [scale, setScale] = useState(1);
+  const [top, right, bottom, left] = pageMargins(html);
+
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setScale(Math.min(1, el.clientWidth / PAGE_W)));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  const css =
+    `<style>html{background:#fff}body{background:#fff;color:#000;margin:0;width:${PAGE_W}px;` +
+    `box-sizing:border-box;padding:${top}px ${right}px ${bottom}px ${left}px;position:relative}` +
+    ".lifeos-break{position:absolute;left:0;right:0;border-top:1.5px dashed #ef4444}" +
+    ".lifeos-break span{position:absolute;right:6px;top:-9px;background:#fff;color:#ef4444;" +
+    "font:600 10px/1 system-ui,sans-serif;padding:2px 4px}</style>";
+
   return (
-    <iframe
-      ref={frame}
-      title="Resume preview"
-      sandbox="allow-same-origin"
-      srcDoc={html.replace("</head>", `${PAGE_CSS}</head>`)}
-      onLoad={() => {
-        const doc = frame.current?.contentDocument;
-        if (doc) setHeight(Math.max(1100, doc.documentElement.scrollHeight));
-      }}
-      style={{ height }}
-      className={cn("w-full rounded-md border bg-white shadow-sm", className)}
-    />
+    <div
+      ref={box}
+      className={cn("w-full overflow-hidden", className)}
+      style={{ height: height * scale }}
+    >
+      <iframe
+        ref={frame}
+        title="Resume preview"
+        sandbox="allow-same-origin"
+        srcDoc={html.replace("</head>", `${css}</head>`)}
+        onLoad={() => {
+          const doc = frame.current?.contentDocument;
+          if (!doc) return;
+          const usable = PAGE_H - top - bottom;
+          const content = doc.body.scrollHeight - top - bottom;
+          const pages = Math.max(1, Math.ceil(content / usable));
+          for (let k = 1; k < pages; k++) {
+            const line = doc.createElement("div");
+            line.className = "lifeos-break";
+            line.style.top = `${top + k * usable}px`;
+            line.innerHTML = `<span>Page ${k + 1}</span>`;
+            doc.body.appendChild(line);
+          }
+          setHeight(Math.max(PAGE_H, doc.body.scrollHeight));
+          onPages?.(pages);
+        }}
+        style={{
+          width: PAGE_W,
+          height,
+          transform: `scale(${scale})`,
+          transformOrigin: "top left",
+        }}
+        className="rounded-md border bg-white shadow-sm"
+      />
+    </div>
   );
 }
 
@@ -110,6 +176,7 @@ export function ResumePreview({ master }: { master: MasterResume }) {
   const saved = useResumeStyle();
   const save = useSaveResumeStyle();
   const [full, setFull] = useState(false);
+  const [pages, setPages] = useState<number | null>(null);
   // typing in the editor shouldn't re-render the page on every keystroke
   const draft = useDeferredValue(master);
   const style = saved.data as ResumeStyle | undefined;
@@ -260,16 +327,35 @@ export function ResumePreview({ master }: { master: MasterResume }) {
           </p>
         ) : preview.data ? (
           <>
-            <Button
-              size="icon"
-              variant="secondary"
-              className="absolute top-2 right-2 z-10"
-              aria-label="Open full size"
-              onClick={() => setFull(true)}
-            >
-              <Maximize2 />
-            </Button>
-            <Page html={preview.data} className={cn(preview.isFetching && "opacity-70")} />
+            <div className="mb-2 flex items-center gap-2 text-sm">
+              <span
+                className={cn(
+                  "rounded-full px-2 py-0.5 font-medium",
+                  pages !== null && pages > 2
+                    ? "bg-amber-500/15 text-amber-700 dark:text-amber-400"
+                    : "bg-muted",
+                )}
+              >
+                {pages === null ? "…" : `≈ ${pages} page${pages > 1 ? "s" : ""}`}
+              </span>
+              <span className="text-xs text-muted-foreground">
+                US Letter · red lines show where new pages start
+              </span>
+              <Button
+                size="icon"
+                variant="ghost"
+                className="ml-auto size-8"
+                aria-label="Open full size"
+                onClick={() => setFull(true)}
+              >
+                <Maximize2 />
+              </Button>
+            </div>
+            <Page
+              html={preview.data}
+              onPages={setPages}
+              className={cn(preview.isFetching && "opacity-70")}
+            />
           </>
         ) : (
           <Skeleton className="h-[70vh]" />

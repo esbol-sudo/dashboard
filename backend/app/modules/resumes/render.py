@@ -9,6 +9,7 @@ Docs understands: font, size, colour, alignment, paragraph borders and spacing.
 """
 
 import base64
+import re
 from dataclasses import dataclass
 from functools import cache
 from html import escape
@@ -80,9 +81,39 @@ def _icon_uri(name: str) -> str:
     )
 
 
+def display_url(url: str) -> str:
+    """https://www.linkedin.com/in/x/ -> linkedin.com/in/x (shorter, still a valid link)."""
+    u = re.sub(r"^https?://", "", url.strip(), flags=re.I)
+    return re.sub(r"^www\.", "", u, flags=re.I).rstrip("/")
+
+
+def display_phone(phone: str) -> str:
+    """US numbers in the usual format; anything else is left as typed."""
+    digits = re.sub(r"\D", "", phone)
+    if len(digits) == 11 and digits.startswith("1"):
+        digits = digits[1:]
+    if len(digits) == 10 and not phone.strip().startswith(("+7", "+44", "+49")):
+        return f"+1 ({digits[:3]}) {digits[3:6]}-{digits[6:]}"
+    return phone.strip()
+
+
 def _contact(master: MasterResume) -> list[str]:
     b = master.basics
-    return [x for x in (b.location, b.phone, b.email, b.linkedin, b.github) if x]
+    return [
+        x
+        for x in (
+            b.location,
+            display_phone(b.phone) if b.phone else None,
+            b.email,
+            display_url(b.linkedin) if b.linkedin else None,
+            display_url(b.github) if b.github else None,
+        )
+        if x
+    ]
+
+
+def _years(start: str | None, end: str | None) -> str:
+    return " - ".join(x for x in (start, end) if x)
 
 
 def master_as_tailored(master: MasterResume) -> Tailored:
@@ -184,6 +215,7 @@ def render_html(master: MasterResume, t: Tailored, style: ResumeStyle | None = N
         parts += [
             f"<p {p}><b>{escape(sg.category)}:</b> {escape(', '.join(sg.items))}</p>"
             for sg in t.skills
+            if sg.items
         ]
 
     if master.certifications:
@@ -194,11 +226,11 @@ def render_html(master: MasterResume, t: Tailored, style: ResumeStyle | None = N
     if master.education:
         parts.append(f"<h2 {h2}>Education</h2>")
         for ed in master.education:
-            years = " – ".join(x for x in (ed.start, ed.end) if x)
+            where = ed.school + (f", {ed.location}" if ed.location else "")
+            years = _years(ed.start, ed.end)
             parts.append(
-                f"<p {p}><b>{escape(ed.degree)}</b> | {escape(ed.school)}"
-                + (f" | {escape(years)}" if years else "")
-                + "</p>"
+                f"<p {role}><b>{escape(ed.degree)}</b></p>"
+                f"<p {p}>{escape(where)}" + (f" | {escape(years)}" if years else "") + "</p>"
             )
 
     parts.append("</body></html>")
@@ -254,14 +286,30 @@ def _render_professional(master: MasterResume, t: Tailored, st: ResumeStyle) -> 
     )
     line = css(f"font-size:{base:g}pt", "margin:0 0 3pt 0")
 
+    def _split_row(left_text: str, right_text: str) -> list[str]:
+        """Text left, dates right on one line (a borderless one-row table)."""
+        right = (
+            f'<td style="{cell};text-align:right;white-space:nowrap">'
+            f"<p {css(f'font-size:{base:g}pt', 'margin:0 0 3pt 0', 'text-align:right')}>"
+            f"{icon('calendar')}{escape(right_text)}</p></td>"
+            if right_text
+            else ""
+        )
+        return [
+            f"<table {table}><tr>",
+            f'<td style="{cell}"><p {line}>{escape(left_text)}</p></td>',
+            right,
+            "</tr></table>",
+        ]
+
     contacts = [
         ("email", b.email),
-        ("phone", b.phone),
+        ("phone", display_phone(b.phone) if b.phone else None),
         ("location", b.location),
-        ("linkedin", b.linkedin),
-        ("github", b.github),
+        ("linkedin", display_url(b.linkedin) if b.linkedin else None),
+        ("github", display_url(b.github) if b.github else None),
     ]
-    cline = css(f"font-size:{base + 1:g}pt", "margin:0 0 5pt 0")
+    cline = css(f"font-size:{base + 1:g}pt", "margin:0 0 5pt 0", "white-space:nowrap")
     contact_html = "".join(f"<p {cline}>{icon(n)}{escape(v)}</p>" for n, v in contacts if v)
     left = [
         f"<p {css(f'font-size:{base + 15:g}pt', 'margin:0 0 6pt 0', 'line-height:1.1')}>"
@@ -276,8 +324,8 @@ def _render_professional(master: MasterResume, t: Tailored, st: ResumeStyle) -> 
         f"<title>{escape(b.name)} - Resume</title>",
         "<style>@page{margin:0.5in 0.6in}</style></head><body>",
         f"<table {table}><tr>",
-        f'<td style="{cell};width:60%;padding-right:14pt">{"".join(left)}</td>',
-        f'<td style="{cell};width:40%;padding-left:14pt;border-left:1.5px solid {acc}">'
+        f'<td style="{cell};width:57%;padding-right:14pt">{"".join(left)}</td>',
+        f'<td style="{cell};width:43%;padding-left:14pt;border-left:1.5px solid {acc}">'
         f"{contact_html}</td>",
         "</tr></table>",
         f"<h2 {h2}>Summary</h2>",
@@ -287,7 +335,7 @@ def _render_professional(master: MasterResume, t: Tailored, st: ResumeStyle) -> 
     for i, te in enumerate(t.experience):
         e = exp[te.experience_id]
         where = e.company + (f", {e.location}" if e.location else "")
-        dates = f"{e.start} - {e.end}"
+        dates = _years(e.start, e.end)
         parts += [
             f"<p {
                 css(
@@ -297,12 +345,7 @@ def _render_professional(master: MasterResume, t: Tailored, st: ResumeStyle) -> 
                 )
             }>"
             f"{escape(e.title)}</p>",
-            f"<table {table}><tr>",
-            f'<td style="{cell}"><p {line}>{escape(where)}</p></td>',
-            f'<td style="{cell};text-align:right;white-space:nowrap">'
-            f"<p {css(f'font-size:{base:g}pt', 'margin:0 0 3pt 0', 'text-align:right')}>"
-            f"{icon('calendar')}{escape(dates)}</p></td>",
-            "</tr></table>",
+            *_split_row(where, dates),
         ]
         if te.bullets:
             parts.append('<ul style="margin:2pt 0 0 0;padding-left:18pt">')
@@ -314,6 +357,7 @@ def _render_professional(master: MasterResume, t: Tailored, st: ResumeStyle) -> 
         parts += [
             f"<p {p}><b>{escape(sg.category)}:</b> {escape(', '.join(sg.items))}</p>"
             for sg in t.skills
+            if sg.items
         ]
     if master.certifications:
         parts.append(f"<h2 {h2}>Certifications</h2>")
@@ -322,18 +366,18 @@ def _render_professional(master: MasterResume, t: Tailored, st: ResumeStyle) -> 
         parts.append("</ul>")
     if master.education:
         parts.append(f"<h2 {h2}>Education</h2>")
-        for ed in master.education:
-            years = " - ".join(x for x in (ed.start, ed.end) if x)
+        for i, ed in enumerate(master.education):
+            where = ed.school + (f", {ed.location}" if ed.location else "")
             parts += [
-                f"<table {table}><tr>",
-                f'<td style="{cell}"><p {line}><b>{escape(ed.degree)}</b>, '
-                f"{escape(ed.school)}</p></td>",
-                f'<td style="{cell};text-align:right;white-space:nowrap">'
-                f"<p {css(f'font-size:{base:g}pt', 'margin:0 0 3pt 0', 'text-align:right')}>"
-                f"{escape(years)}</p></td>"
-                if years
-                else "",
-                "</tr></table>",
+                f"<p {
+                    css(
+                        f'font-size:{base + 0.5:g}pt',
+                        'font-weight:bold',
+                        'margin:' + ('0' if i == 0 else '8pt') + ' 0 2pt 0',
+                    )
+                }>"
+                f"{escape(ed.degree)}</p>",
+                *_split_row(where, _years(ed.start, ed.end)),
             ]
     parts.append("</body></html>")
     return "\n".join(parts)

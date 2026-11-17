@@ -28,6 +28,7 @@ class Experience(BaseModel):
 class Education(BaseModel):
     degree: str
     school: str
+    location: str | None = None
     start: str | None = None
     end: str | None = None
 

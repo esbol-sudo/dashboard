@@ -1477,6 +1477,8 @@ export interface components {
             degree: string;
             /** School */
             school: string;
+            /** Location */
+            location?: string | null;
             /** Start */
             start?: string | null;
             /** End */

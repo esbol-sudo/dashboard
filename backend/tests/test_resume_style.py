@@ -102,3 +102,33 @@ def test_professional_template_layout_and_ats_text():
     # icons can be turned off
     plain = render_html(m, master_as_tailored(m), ResumeStyle(template="professional", icons=False))
     assert "<img" not in plain
+
+
+def test_contact_display_and_education():
+    from app.modules.resumes.render import display_phone, display_url
+
+    assert display_url("https://www.linkedin.com/in/kmakhayev/") == "linkedin.com/in/kmakhayev"
+    assert display_phone("3314448451") == "+1 (331) 444-8451"
+    assert display_phone("+1 331-444-8451") == "+1 (331) 444-8451"
+    assert display_phone("+7 701 123 4567") == "+7 701 123 4567"
+
+    data = {
+        **MASTER,
+        "basics": {**MASTER["basics"], "linkedin": "https://www.linkedin.com/in/x/"},
+        "education": [
+            {
+                "degree": "B.S. Telecom",
+                "school": "Uni",
+                "location": "Astana",
+                "start": "2014",
+                "end": "2018",
+            }
+        ],
+        "skills": [{"category": "Empty", "items": []}, *MASTER["skills"]],
+    }
+    m = MasterResume.model_validate(data)
+    for template in ("classic", "professional"):
+        html = render_html(m, master_as_tailored(m), ResumeStyle(template=template))
+        assert "linkedin.com/in/x" in html and "https://www.linkedin" not in html
+        assert "Uni, Astana" in html and "2014 - 2018" in html
+        assert "Empty:" not in html
