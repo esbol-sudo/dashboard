@@ -1,0 +1,83 @@
+import pytest
+
+from app.modules.resumes.render import master_as_tailored, render_html, render_text
+from app.modules.resumes.schemas import MasterResume, ResumeStyle
+from tests.test_resumes import MASTER
+
+pytestmark = pytest.mark.usefixtures("bypass_auth")
+
+
+def test_every_template_renders_ats_safe():
+    m = MasterResume.model_validate(MASTER)
+    t = master_as_tailored(m)
+    for template in ("classic", "modern", "compact", "executive"):
+        html = render_html(m, t, ResumeStyle(template=template, accent="#1f4e79"))
+        assert "<table" not in html and "<img" not in html
+        assert m.basics.name in html and "Experience</h2>" in html
+    # all master bullets and skills appear in the master preview
+    text = render_text(m, t)
+    for e in m.experience:
+        for b in e.bullets:
+            assert b.text in text
+
+
+def test_alignment_font_and_accent_applied():
+    m = MasterResume.model_validate(MASTER)
+    style = ResumeStyle(
+        template="modern",
+        font="Georgia",
+        header_align="center",
+        text_align="justify",
+        accent="#0f766e",
+        font_size=11,
+    )
+    html = render_html(m, master_as_tailored(m), style)
+    assert "text-align:center" in html and "text-align:justify" in html
+    assert "Georgia" in html and "#0f766e" in html and "font-size:11pt" in html
+    with pytest.raises(ValueError):
+        ResumeStyle(accent="red")
+
+
+async def test_style_endpoints_and_preview(client):
+    r = await client.post(
+        "/resumes/master/preview", json={"master": MASTER, "style": {"template": "executive"}}
+    )
+    assert r.status_code == 200 and "letter-spacing:2pt" in r.json()["html"]
+
+    assert (await client.put("/resumes/master", json=MASTER)).status_code == 200
+    assert (await client.get("/resumes/style")).json()["template"] == "classic"
+    style = {"template": "compact", "font": "Calibri", "header_align": "center"}
+    r = await client.put("/resumes/style", json=style)
+    assert r.status_code == 200
+    got = (await client.get("/resumes/style")).json()
+    assert got["template"] == "compact" and got["font"] == "Calibri" and got["text_align"] == "left"
+    assert (await client.put("/resumes/style", json={"font": "Comic Sans"})).status_code == 422
+    await client.put("/resumes/style", json={})
+
+
+async def test_restyle_needs_content(client):
+    from app.db import SessionLocal
+    from app.modules.resumes.models import TailoredResume
+
+    assert (await client.put("/resumes/master", json=MASTER)).status_code == 200
+    me = (await client.get("/auth/me")).json()
+    async with SessionLocal() as db:
+        row = TailoredResume(user_id=me["id"], status="error")
+        db.add(row)
+        await db.commit()
+        rid = row.id
+    assert (await client.post(f"/resumes/{rid}/restyle")).status_code == 409
+
+    m = MasterResume.model_validate(MASTER)
+    async with SessionLocal() as db:
+        row = await db.get(TailoredResume, rid)
+        row.content = master_as_tailored(m).model_dump()
+        row.status = "done"
+        await db.commit()
+    await client.put("/resumes/style", json={"template": "modern", "accent": "#123456"})
+    r = await client.post(f"/resumes/{rid}/restyle")
+    assert r.status_code == 202 and r.json()["status"] == "queued"
+    detail = (await client.get(f"/resumes/{rid}")).json()
+    assert "#123456" in detail["html"]
+    await client.delete(f"/resumes/{rid}")
+    await client.put("/resumes/style", json={})

@@ -13,7 +13,7 @@ from app.modules.jobs.models import Job
 from app.modules.resumes import google
 from app.modules.resumes.models import GoogleAccount, MasterResumeRow, TailoredResume
 from app.modules.resumes.render import render_html, render_text
-from app.modules.resumes.schemas import MasterResume, Tailored
+from app.modules.resumes.schemas import MasterResume, ResumeStyle, Tailored
 from app.modules.resumes.tailor import TailorError, TailorResult, tailor
 from app.modules.resumes.validate import repair, report
 
@@ -33,6 +33,11 @@ def doc_name(master: MasterResume, job: Job | None, when: date) -> str:
 async def load_master(db: AsyncSession, user_id: int) -> MasterResume | None:
     row = await db.get(MasterResumeRow, user_id)
     return MasterResume.model_validate(row.data) if row else None
+
+
+async def load_style(db: AsyncSession, user_id: int) -> ResumeStyle:
+    row = await db.get(MasterResumeRow, user_id)
+    return ResumeStyle.model_validate(row.style) if row and row.style else ResumeStyle()
 
 
 async def export_to_drive(
@@ -89,7 +94,7 @@ async def generate(
             fixed, warnings = repair(result.tailored, master)
             row.content = fixed.model_dump()
             row.model, row.usage, row.cost_usd = result.model, result.usage, result.cost_usd
-            row.html = render_html(master, fixed)
+            row.html = render_html(master, fixed, await load_style(db, row.user_id))
             row.report = report(fixed, render_text(master, fixed), warnings).model_dump()
             await db.commit()
 

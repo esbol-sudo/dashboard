@@ -17,14 +17,20 @@ from app.db import get_session
 from app.modules.jobs.models import Job
 from app.modules.resumes import google
 from app.modules.resumes.models import GoogleAccount, MasterResumeRow, TailoredResume
+from app.modules.resumes.render import master_as_tailored, render_html
 from app.modules.resumes.schemas import (
     GenerateIn,
     GoogleStatus,
     MasterResume,
+    PreviewIn,
+    PreviewOut,
     ResumeConfig,
     ResumeDetail,
     ResumeOut,
+    ResumeStyle,
+    Tailored,
 )
+from app.modules.resumes.service import load_master, load_style
 
 router = APIRouter(prefix="/resumes", tags=["resumes"])
 google_router = APIRouter(prefix="/google", tags=["google"])
@@ -70,6 +76,31 @@ async def put_master(
     data = body.model_dump()
     stmt = insert(MasterResumeRow).values(user_id=user.id, data=data)
     await db.execute(stmt.on_conflict_do_update(index_elements=["user_id"], set_={"data": data}))
+    await db.commit()
+    return body
+
+
+@router.post("/master/preview", response_model=PreviewOut)
+async def preview_master(body: PreviewIn) -> PreviewOut:
+    """Render an (unsaved) master resume with a style: the full resume, every bullet."""
+    return PreviewOut(html=render_html(body.master, master_as_tailored(body.master), body.style))
+
+
+@router.get("/style", response_model=ResumeStyle)
+async def get_style(
+    user: User = Depends(current_user), db: AsyncSession = Depends(get_session)
+) -> ResumeStyle:
+    return await load_style(db, user.id)
+
+
+@router.put("/style", response_model=ResumeStyle)
+async def put_style(
+    body: ResumeStyle, user: User = Depends(current_user), db: AsyncSession = Depends(get_session)
+) -> ResumeStyle:
+    row = await db.get(MasterResumeRow, user.id)
+    if row is None:
+        raise HTTPException(409, "Save the master resume first")
+    row.style = body.model_dump()
     await db.commit()
     return body
 
@@ -145,6 +176,34 @@ async def retry(
     row.status, row.error = "queued", None
     await db.commit()
     await db.refresh(row)  # updated_at is set by the database
+    await generate_resume.defer_async(resume_id=row.id)
+    job = await db.get(Job, row.job_id) if row.job_id else None
+    return _out(row, job)
+
+
+@router.post("/{resume_id}/restyle", response_model=ResumeOut, status_code=202)
+async def restyle(
+    resume_id: int, user: User = Depends(current_user), db: AsyncSession = Depends(get_session)
+) -> ResumeOut:
+    """Re-render a generated resume with the current style and upload a fresh Doc + PDF.
+
+    No LLM call: the tailored content is reused as is.
+    """
+    from app.tasks import generate_resume
+
+    row = await _owned(db, resume_id, user)
+    master = await load_master(db, user.id)
+    if row.content is None or master is None:
+        raise HTTPException(409, "This resume has no content to restyle yet")
+    if row.status in ("queued", "tailoring", "uploading"):
+        raise HTTPException(409, "Generation is already running")
+    row.html = render_html(
+        master, Tailored.model_validate(row.content), await load_style(db, user.id)
+    )
+    row.status, row.error = "queued", None
+    row.doc_id = row.doc_url = row.pdf_id = row.pdf_url = None
+    await db.commit()
+    await db.refresh(row)
     await generate_resume.defer_async(resume_id=row.id)
     job = await db.get(Job, row.job_id) if row.job_id else None
     return _out(row, job)

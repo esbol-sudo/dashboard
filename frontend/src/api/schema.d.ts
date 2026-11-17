@@ -605,6 +605,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/resumes/master/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview Master
+         * @description Render an (unsaved) master resume with a style: the full resume, every bullet.
+         */
+        post: operations["preview_master_resumes_master_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/resumes/style": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Style */
+        get: operations["get_style_resumes_style_get"];
+        /** Put Style */
+        put: operations["put_style_resumes_style_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/resumes/generate": {
         parameters: {
             query?: never;
@@ -674,6 +712,28 @@ export interface paths {
          * @description Re-run a failed generation or a failed Drive upload (LLM is not re-billed if done).
          */
         post: operations["retry_resumes__resume_id__retry_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/resumes/{resume_id}/restyle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restyle
+         * @description Re-render a generated resume with the current style and upload a fresh Doc + PDF.
+         *
+         *     No LLM call: the tailored content is reused as is.
+         */
+        post: operations["restyle_resumes__resume_id__restyle_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1813,6 +1873,16 @@ export interface components {
              */
             habits?: boolean;
         };
+        /** PreviewIn */
+        PreviewIn: {
+            master: components["schemas"]["MasterResume"];
+            style?: components["schemas"]["ResumeStyle"];
+        };
+        /** PreviewOut */
+        PreviewOut: {
+            /** Html */
+            html: string;
+        };
         /** ProfileOut */
         ProfileOut: {
             /** Id */
@@ -2012,6 +2082,46 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+        };
+        /**
+         * ResumeStyle
+         * @description Visual style for rendered resumes. All variants stay single-column and ATS-safe.
+         */
+        ResumeStyle: {
+            /**
+             * Template
+             * @default classic
+             * @enum {string}
+             */
+            template?: "classic" | "modern" | "compact" | "executive";
+            /**
+             * Font
+             * @default Arial
+             * @enum {string}
+             */
+            font?: "Arial" | "Calibri" | "Helvetica" | "Georgia" | "Garamond" | "Times New Roman";
+            /**
+             * Font Size
+             * @default 10.5
+             */
+            font_size?: number;
+            /**
+             * Header Align
+             * @default left
+             * @enum {string}
+             */
+            header_align?: "left" | "center" | "right";
+            /**
+             * Text Align
+             * @default left
+             * @enum {string}
+             */
+            text_align?: "left" | "justify";
+            /**
+             * Accent
+             * @default #000000
+             */
+            accent?: string;
         };
         /** RunOut */
         RunOut: {
@@ -3714,6 +3824,92 @@ export interface operations {
             };
         };
     };
+    preview_master_resumes_master_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreviewIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_style_resumes_style_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResumeStyle"];
+                };
+            };
+        };
+    };
+    put_style_resumes_style_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResumeStyle"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResumeStyle"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     generate_resumes_generate_post: {
         parameters: {
             query?: never;
@@ -3839,6 +4035,37 @@ export interface operations {
         };
     };
     retry_resumes__resume_id__retry_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                resume_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResumeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    restyle_resumes__resume_id__restyle_post: {
         parameters: {
             query?: never;
             header?: never;

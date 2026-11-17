@@ -15,6 +15,7 @@ class MasterResumeRow(Base):
         ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
     )
     data: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    style: Mapped[dict[str, Any] | None] = mapped_column(JSONB)  # ResumeStyle; None = default
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )

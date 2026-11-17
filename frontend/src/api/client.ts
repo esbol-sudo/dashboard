@@ -86,3 +86,4 @@ export type GEvent = S["CalEventOut"];
 export type GEventIn = S["CalEventIn"];
 export type PushConfig = S["PushConfig"];
 export type PushPrefs = S["Prefs"];
+export type ResumeStyle = S["ResumeStyle"];

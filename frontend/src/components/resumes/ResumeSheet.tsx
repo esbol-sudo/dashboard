@@ -1,6 +1,12 @@
-import { ExternalLink, FileDown, Loader2, RotateCcw } from "lucide-react";
+import { ExternalLink, FileDown, Loader2, Paintbrush, RotateCcw } from "lucide-react";
 
-import { isBusy, useGoogleStatus, useResume, useRetryResume } from "@/api/resumes";
+import {
+  isBusy,
+  useGoogleStatus,
+  useRestyleResume,
+  useResume,
+  useRetryResume,
+} from "@/api/resumes";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -18,6 +24,7 @@ import { STATUS_LABEL } from "./status";
 export function ResumeSheet({ id, onClose }: { id: number | null; onClose: () => void }) {
   const q = useResume(id);
   const retry = useRetryResume();
+  const restyle = useRestyleResume();
   const google = useGoogleStatus();
   const r = q.data;
   const rep = r?.report;
@@ -63,6 +70,17 @@ export function ResumeSheet({ id, onClose }: { id: number | null; onClose: () =>
                     <RotateCcw /> {r.status === "error" ? "Retry" : "Upload to Google"}
                   </Button>
                 )}
+              {r.status === "done" && r.html && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  title="Re-render with the style from the Master resume tab (no new Claude call)"
+                  onClick={() => restyle.mutate(r.id)}
+                  disabled={restyle.isPending}
+                >
+                  <Paintbrush /> Apply current style
+                </Button>
+              )}
             </div>
           )}
         </SheetHeader>

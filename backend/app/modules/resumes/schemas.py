@@ -5,7 +5,7 @@ ids it was written from; the validator uses them to catch invented facts.
 """
 
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -213,3 +213,28 @@ class GoogleStatus(BaseModel):
     email: str | None
     folder_url: str | None
     calendar: bool = False  # calendar scopes granted
+
+
+# ---------------------------------------------------------------- look & feel
+
+ResumeFont = Literal["Arial", "Calibri", "Helvetica", "Georgia", "Garamond", "Times New Roman"]
+
+
+class ResumeStyle(BaseModel):
+    """Visual style for rendered resumes. All variants stay single-column and ATS-safe."""
+
+    template: Literal["classic", "modern", "compact", "executive"] = "classic"
+    font: ResumeFont = "Arial"
+    font_size: float = Field(default=10.5, ge=9, le=12)
+    header_align: Literal["left", "center", "right"] = "left"
+    text_align: Literal["left", "justify"] = "left"
+    accent: str = Field(default="#000000", pattern=r"^#[0-9a-fA-F]{6}$")
+
+
+class PreviewIn(BaseModel):
+    master: MasterResume
+    style: ResumeStyle = Field(default_factory=ResumeStyle)
+
+
+class PreviewOut(BaseModel):
+    html: str

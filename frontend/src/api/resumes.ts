@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
-import { api, unwrap, type MasterResume } from "./client";
+import { api, unwrap, type MasterResume, type ResumeStyle } from "./client";
 
 const IN_PROGRESS = new Set(["queued", "tailoring", "uploading"]);
 export const isBusy = (status: string | undefined) => !!status && IN_PROGRESS.has(status);
@@ -105,3 +105,45 @@ export function useDisconnectGoogle() {
 
 /** Full-page redirect: Google consent must run in the top-level window. */
 export const GOOGLE_CONNECT_URL = "/api/google/connect";
+
+// ------------------------------------------------------------------ style & preview
+
+export function useResumeStyle() {
+  return useQuery({
+    queryKey: ["resumes", "style"],
+    queryFn: async () => unwrap(await api.GET("/resumes/style")),
+  });
+}
+
+export function useSaveResumeStyle() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: ResumeStyle) => unwrap(await api.PUT("/resumes/style", { body })),
+    onSuccess: (data) => qc.setQueryData(["resumes", "style"], data),
+  });
+}
+
+/** Rendered HTML of a (possibly unsaved) master resume in a style. */
+export function useMasterPreview(master: MasterResume, style: ResumeStyle | undefined) {
+  return useQuery({
+    queryKey: ["resumes", "preview", master, style],
+    enabled: !!style && !!master.basics.name,
+    placeholderData: (prev) => prev, // keep the old page while the next one renders
+    queryFn: async () =>
+      unwrap(await api.POST("/resumes/master/preview", { body: { master, style: style! } })).html,
+  });
+}
+
+export function useRestyleResume() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: number) =>
+      unwrap(
+        await api.POST("/resumes/{resume_id}/restyle", { params: { path: { resume_id: id } } }),
+      ),
+    onSuccess: () => {
+      toast.success("Re-rendering with the current style");
+      return qc.invalidateQueries({ queryKey: ["resumes"] });
+    },
+  });
+}
