@@ -106,7 +106,7 @@ DEFAULT_PROFILE = dict(
 )
 
 STILL_OPEN = timedelta(days=3)  # job seen within this window counts as still listed
-MAX_PER_COMPANY = 3
+MAX_PER_COMPANY = 2
 
 
 async def get_or_create_profile(db: AsyncSession, user: User) -> SearchProfile:
@@ -244,6 +244,18 @@ async def build_digest(db: AsyncSession, profile: SearchProfile, now: datetime) 
             )
         )
         keep = [i for i in keep if i in still]
+        # enforce the per-company cap on earlier picks too (it may have been lowered)
+        employer = {
+            i: c for i, c in await db.execute(select(Job.id, Job.company).where(Job.id.in_(keep)))
+        }
+        capped: Counter[str] = Counter()
+        trimmed = []
+        for i in keep:
+            co = norm(employer.get(i, ""))
+            if capped[co] < MAX_PER_COMPANY:
+                capped[co] += 1
+                trimmed.append(i)
+        keep = trimmed
     room = profile.daily_limit - len(keep)
     if room > 0:
         q = (

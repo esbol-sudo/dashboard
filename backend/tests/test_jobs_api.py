@@ -82,12 +82,12 @@ async def test_pipeline_builds_digest(client, fake_sources):
     # Austin job ranks first: home-city bonus
     assert items[0]["location"] == "Austin, TX"
     assert all(i["passed"] and i["reasons"] for i in items)
-    # no duplicate role across boards, at most 3 per company
+    # no duplicate role across boards, at most 2 per company
     assert len({(i["company"], i["title"]) for i in items}) == len(items)
     per_company = {}
     for i in items:
         per_company[i["company"]] = per_company.get(i["company"], 0) + 1
-    assert max(per_company.values()) <= 3
+    assert max(per_company.values()) <= 2
 
     latest = (await client.get("/jobs/runs/latest")).json()
     assert latest["status"] == "ok"
