@@ -2,6 +2,7 @@ import {
   Activity,
   CalendarCheck,
   CalendarDays,
+  FolderKanban,
   GraduationCap,
   ListTodo,
   MessageSquareText,
@@ -19,6 +20,7 @@ export const NAV_GROUPS = [
       { to: "/habits", label: "Habits", icon: CalendarCheck },
       { to: "/tasks", label: "Tasks", icon: ListTodo },
       { to: "/productivity", label: "Productivity", icon: Timer },
+      { to: "/projects", label: "Projects", icon: FolderKanban },
     ],
   },
   {

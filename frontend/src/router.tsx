@@ -6,6 +6,7 @@ import { HabitsPage } from "@/pages/HabitsPage";
 import { MetricsPage } from "@/pages/MetricsPage";
 import { PrepPage } from "@/pages/PrepPage";
 import { ProductivityPage } from "@/pages/ProductivityPage";
+import { ProjectsPage } from "@/pages/ProjectsPage";
 import { ScriptsPage } from "@/pages/ScriptsPage";
 import { TasksPage } from "@/pages/TasksPage";
 import { TodayPage } from "@/pages/TodayPage";
@@ -25,6 +26,7 @@ const routeTree = rootRoute.addChildren([
   page("/habits", HabitsPage),
   page("/tasks", TasksPage),
   page("/productivity", ProductivityPage),
+  page("/projects", ProjectsPage),
   page("/scripts", ScriptsPage),
   page("/prep", PrepPage),
 ]);
