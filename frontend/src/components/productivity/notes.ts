@@ -83,10 +83,10 @@ Most valuable work (learning, networking, health, portfolio projects) sits in *i
     tag: "Career",
     body: `A sustainable rhythm beats bursts:
 
-- **Morning (60 min):** review Jobs of the day, apply to 3–5 strong matches with a tailored resume.
+- **Morning (60 min):** find and apply to 3–5 strong matches with a tailored resume.
 - **Outreach (30 min):** 2–3 messages to recruiters or hiring managers (see Scripts).
-- **Prep (60–90 min):** one Interview prep category or a hands-on lab.
-- **Tracker (10 min):** update statuses, set next steps and follow-up dates.
+- **Prep (60–90 min):** one Interview prep category, a stage in Scripts, or a hands-on lab.
+- **Follow-ups (10 min):** put next steps and follow-up dates in the calendar.
 
 Quality over volume: 5 targeted applications beat 30 generic ones.`,
   },

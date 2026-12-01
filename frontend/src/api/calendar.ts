@@ -8,7 +8,15 @@ const ck = {
   events: (start: string, end: string) => ["calendar", "events", start, end] as const,
 };
 
-export const CALENDAR_CONNECT_URL = "/api/google/connect?feature=calendar";
+/** Full-page redirect: Google consent must run in the top-level window. */
+export const CALENDAR_CONNECT_URL = "/api/google/connect";
+
+export function useGoogleStatus() {
+  return useQuery({
+    queryKey: ["google", "status"],
+    queryFn: async () => unwrap(await api.GET("/google/status")),
+  });
+}
 
 export function useCalendars(enabled: boolean) {
   return useQuery({

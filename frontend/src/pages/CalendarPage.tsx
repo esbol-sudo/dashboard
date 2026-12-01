@@ -29,10 +29,10 @@ import {
   useCreateEvent,
   useDeleteEvent,
   useEvents,
+  useGoogleStatus,
   useSelectCalendars,
 } from "@/api/calendar";
 import type { GCalendar, GEvent } from "@/api/client";
-import { useGoogleStatus } from "@/api/resumes";
 import { EmptyState, PageHeader } from "@/components/common";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";

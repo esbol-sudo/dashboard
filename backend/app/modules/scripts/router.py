@@ -1,14 +1,11 @@
-"""Scripts: recruiter messages, application-form answers and screening-call notes.
+"""Scripts: recruiter messages, application answers and talk tracks for every interview stage.
 
-Templates use {{placeholders}}; /scripts/context returns the values for a chosen job
-or application (from the master resume and search profile), and the UI fills them in.
-/scripts/{id}/tailor asks Claude to rewrite one script for a specific job.
+Templates use {{placeholders}}; the UI asks for their values and remembers them.
 """
 
 from datetime import datetime
 from typing import Literal
 
-import anthropic
 from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import func, select
@@ -16,17 +13,22 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.deps import current_user
 from app.auth.models import User
-from app.config import settings
 from app.db import get_session
-from app.modules.applications.models import Application
-from app.modules.jobs.models import Job, SearchProfile
-from app.modules.resumes.service import load_master
 from app.modules.scripts.defaults import DEFAULT_SCRIPTS
 from app.modules.scripts.models import Script
 
 router = APIRouter(prefix="/scripts", tags=["scripts"])
 
-Category = Literal["recruiter", "application", "screening"]
+Category = Literal[
+    "recruiter",  # written messages
+    "application",  # application-form answers
+    "screening",  # recruiter screen call
+    "hiring_manager",
+    "technical",  # technical deep dive / system design / live troubleshooting
+    "behavioral",
+    "final",  # final round: leadership, skip-level, bar raiser, team fit
+    "offer",  # offer call and negotiation
+]
 
 
 class ScriptIn(BaseModel):
@@ -50,22 +52,6 @@ class ScriptOut(BaseModel):
     body: str
     position: int
     updated_at: datetime
-
-
-class TailorIn(BaseModel):
-    application_id: int | None = None
-    job_id: int | None = None
-    # extra instructions, e.g. "keep it under 120 words"
-    note: str | None = Field(default=None, max_length=500)
-
-
-class TailorOut(BaseModel):
-    text: str
-    model: str
-
-
-def _money(v: int | None) -> str | None:
-    return f"${v:,}" if v else None
 
 
 async def _seed(db: AsyncSession, user: User) -> None:
@@ -135,115 +121,3 @@ async def delete_script(
     await db.delete(await _owned(db, script_id, user))
     await db.commit()
     return Response(status_code=204)
-
-
-async def _target(
-    db: AsyncSession, user: User, application_id: int | None, job_id: int | None
-) -> tuple[str | None, str | None, str | None]:
-    """(company, role, job description) of the chosen application or job."""
-    if application_id is not None:
-        app = await db.get(Application, application_id)
-        if app is None or app.user_id != user.id:
-            raise HTTPException(404, "Application not found")
-        job = await db.get(Job, app.job_id) if app.job_id else None
-        return app.company, app.title, job.description if job else None
-    if job_id is not None:
-        job = await db.get(Job, job_id)
-        if job is None:
-            raise HTTPException(404, "Job not found")
-        return job.company, job.title, job.description
-    return None, None, None
-
-
-@router.get("/context", response_model=dict[str, str])
-async def context(
-    application_id: int | None = None,
-    job_id: int | None = None,
-    user: User = Depends(current_user),
-    db: AsyncSession = Depends(get_session),
-) -> dict[str, str]:
-    """Placeholder values known to the app. Missing keys stay as {{key}} in the UI."""
-    values: dict[str, str | None] = {}
-    master = await load_master(db, user.id)
-    if master:
-        b = master.basics
-        values.update(
-            full_name=b.name,
-            first_name=b.name.split()[0] if b.name else None,
-            headline=b.headline,
-            email=b.email,
-            phone=b.phone,
-            linkedin=b.linkedin,
-            location=b.location,
-            work_authorization=b.work_authorization,
-            summary=master.summary,
-        )
-    profile = await db.scalar(select(SearchProfile).where(SearchProfile.user_id == user.id))
-    if profile:
-        values.update(
-            target_salary=_money(profile.target_salary), min_salary=_money(profile.min_salary)
-        )
-    company, role, _ = await _target(db, user, application_id, job_id)
-    values.update(company=company, role=role)
-    return {k: v for k, v in values.items() if v}
-
-
-TAILOR_RULES = """\
-You adapt a job-search message or answer for one specific job. Rules:
-- Use only facts from the CANDIDATE section. Never invent employers, numbers, tools or
-  experience. If the template asks for a fact the candidate doesn't have, leave a short
-  [bracketed note] instead.
-- Replace [bracketed notes] and {{placeholders}} with real content where the facts allow.
-- Mirror the job's terminology where it is truthful. Keep the template's purpose, tone and
-  rough length. Plain text only, ready to paste. US English.
-- Output only the final text, no preamble."""
-
-
-@router.post("/{script_id}/tailor", response_model=TailorOut)
-async def tailor_script(
-    script_id: int,
-    body: TailorIn,
-    user: User = Depends(current_user),
-    db: AsyncSession = Depends(get_session),
-) -> TailorOut:
-    s = await _owned(db, script_id, user)
-    if not settings.anthropic_api_key:
-        raise HTTPException(409, "ANTHROPIC_API_KEY is not set in .env")
-    master = await load_master(db, user.id)
-    if master is None:
-        raise HTTPException(409, "Fill in the master resume first")
-    company, role, description = await _target(db, user, body.application_id, body.job_id)
-    if company is None:
-        raise HTTPException(400, "Pick a job or an application to tailor for")
-    ctx = await context(body.application_id, body.job_id, user, db)
-
-    user_msg = (
-        f"TEMPLATE ({s.title}):\n{s.body}\n\n"
-        f"KNOWN VALUES: {ctx}\n\n"
-        f"JOB: {role} at {company}\n{(description or 'No description available.')[:12000]}"
-        + (f"\n\nEXTRA INSTRUCTIONS: {body.note}" if body.note else "")
-    )
-    client = anthropic.AsyncAnthropic(api_key=settings.anthropic_api_key)
-    try:
-        response = await client.beta.messages.create(
-            model=settings.llm_model_resume,
-            max_tokens=4000,
-            betas=["server-side-fallback-2026-07-01"],
-            fallbacks="default",
-            cache_control={"type": "ephemeral"},
-            output_config={"effort": "low"},
-            system=TAILOR_RULES
-            + "\n\nCANDIDATE (master resume):\n"
-            + master.model_dump_json(indent=1),
-            messages=[{"role": "user", "content": user_msg}],
-        )
-    except anthropic.APIStatusError as e:
-        raise HTTPException(502, f"Anthropic API {e.status_code}: {e.message}") from e
-    except anthropic.APIConnectionError as e:
-        raise HTTPException(502, "Cannot reach the Anthropic API") from e
-    if response.stop_reason == "refusal":
-        raise HTTPException(502, "The model declined this request")
-    text = "".join(b.text for b in response.content if b.type == "text").strip()
-    if not text:
-        raise HTTPException(502, "Empty model response")
-    return TailorOut(text=text, model=response.model or settings.llm_model_resume)

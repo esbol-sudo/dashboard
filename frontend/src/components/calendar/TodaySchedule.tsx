@@ -2,8 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { addDays, format, parseISO, startOfDay } from "date-fns";
 import { Video } from "lucide-react";
 
-import { useEvents } from "@/api/calendar";
-import { useGoogleStatus } from "@/api/resumes";
+import { useEvents, useGoogleStatus } from "@/api/calendar";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 

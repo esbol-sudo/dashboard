@@ -3,7 +3,7 @@ import json
 import httpx
 import pytest
 
-from app.modules.resumes import google
+from app.modules.google import client as google
 
 pytestmark = pytest.mark.usefixtures("bypass_auth")
 
@@ -62,7 +62,7 @@ def transport(calls: list[tuple[str, str, dict | None]]) -> httpx.MockTransport:
 async def connected(client, monkeypatch):
     from app.db import SessionLocal
     from app.modules.calendar import router as cal_router
-    from app.modules.resumes.models import GoogleAccount
+    from app.modules.google.models import GoogleAccount
 
     calls: list = []
     monkeypatch.setattr(cal_router, "_http", lambda: httpx.AsyncClient(transport=transport(calls)))
@@ -73,7 +73,7 @@ async def connected(client, monkeypatch):
                 user_id=me["id"],
                 email="a@b.c",
                 refresh_token_enc=google.encrypt("rt"),
-                scopes=" ".join(["openid", google.DRIVE_SCOPE, *google.CALENDAR_SCOPES]),
+                scopes=" ".join(["openid", *google.CALENDAR_SCOPES]),
                 calendar_ids=None,
             )
         )

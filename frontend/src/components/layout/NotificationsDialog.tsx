@@ -31,7 +31,7 @@ import { isIOS, isStandalone, pushSupported } from "@/lib/push";
 const TOGGLES: { key: keyof PushPrefs; label: string; hint: string }[] = [
   { key: "timer", label: "Focus timer", hint: "when a focus block or break ends" },
   { key: "calendar", label: "Calendar", hint: "before events start" },
-  { key: "morning", label: "Morning summary", hint: "8:00: new jobs, follow-ups, tasks due" },
+  { key: "morning", label: "Morning summary", hint: "8:00: tasks due today" },
   { key: "habits", label: "Habits", hint: "20:00 if some habits are still open" },
 ];
 

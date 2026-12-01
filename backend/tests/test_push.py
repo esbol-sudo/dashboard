@@ -3,8 +3,8 @@ from datetime import UTC, datetime, timedelta
 import httpx
 import pytest
 
+from app.modules.google import client as google
 from app.modules.push import service
-from app.modules.resumes import google
 
 pytestmark = pytest.mark.usefixtures("bypass_auth")
 
@@ -118,7 +118,7 @@ async def test_evening_habits_reminder_once(client, pushes):
 async def test_calendar_reminder(client, pushes, monkeypatch):
     from app.db import SessionLocal
     from app.modules.calendar import router as cal_router
-    from app.modules.resumes.models import GoogleAccount
+    from app.modules.google.models import GoogleAccount
 
     sent, _ = pushes
     await _reset(client)

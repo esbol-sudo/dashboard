@@ -2,13 +2,10 @@ import { createRootRoute, createRoute, createRouter } from "@tanstack/react-rout
 
 import { AppLayout } from "@/components/layout/AppLayout";
 import { CalendarPage } from "@/pages/CalendarPage";
-import { ApplicationsPage } from "@/pages/ApplicationsPage";
 import { HabitsPage } from "@/pages/HabitsPage";
-import { JobsPage } from "@/pages/JobsPage";
 import { MetricsPage } from "@/pages/MetricsPage";
 import { PrepPage } from "@/pages/PrepPage";
 import { ProductivityPage } from "@/pages/ProductivityPage";
-import { ResumesPage } from "@/pages/ResumesPage";
 import { ScriptsPage } from "@/pages/ScriptsPage";
 import { TasksPage } from "@/pages/TasksPage";
 import { TodayPage } from "@/pages/TodayPage";
@@ -28,9 +25,6 @@ const routeTree = rootRoute.addChildren([
   page("/habits", HabitsPage),
   page("/tasks", TasksPage),
   page("/productivity", ProductivityPage),
-  page("/jobs", JobsPage),
-  page("/resumes", ResumesPage),
-  page("/applications", ApplicationsPage),
   page("/scripts", ScriptsPage),
   page("/prep", PrepPage),
 ]);

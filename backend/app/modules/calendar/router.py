@@ -1,7 +1,6 @@
 """Google Calendar in LifeOS: pick calendars to show, list events, add and delete events.
 
-Uses the same Google connection as Drive; the calendar scopes are added on demand
-(/api/google/connect?feature=calendar).
+Uses the Google connection from /api/google (calendar scopes).
 """
 
 import asyncio
@@ -17,8 +16,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.auth.deps import current_user
 from app.auth.models import User
 from app.db import get_session
-from app.modules.resumes import google
-from app.modules.resumes.models import GoogleAccount
+from app.modules.google import client as google
+from app.modules.google.models import GoogleAccount
 
 router = APIRouter(prefix="/calendar", tags=["calendar"])
 

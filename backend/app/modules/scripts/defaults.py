@@ -1,10 +1,11 @@
 # ruff: noqa: E501  (template prose; line breaks are part of the text)
 """Starter scripts, seeded once per user. Users edit them freely afterwards.
 
-Placeholders ({{name}}) are filled in the UI from the selected job / application,
-the master resume and the search profile. [Brackets] are notes for you to replace.
-No personal data lives here: it all comes from the master resume at runtime.
+Placeholders ({{name}}) are filled in the UI; it asks for each value once and remembers
+it. [Brackets] are notes for you to replace. No personal data lives here.
 """
+
+from app.modules.scripts.stages import HIRING_MANAGER, STAGE_SCRIPTS
 
 RECRUITER = "recruiter"
 APPLICATION = "application"
@@ -129,7 +130,7 @@ Best regards,
     (
         APPLICATION,
         "Why are you a good fit for this role?",
-        """[Pick 2–3 points from the job's must-haves and back each with a fact from your master resume.]
+        """[Pick 2–3 points from the job's must-haves and back each with a fact from your resume.]
 
 - Platform at scale: [fact, e.g. multi-region EKS supporting N services with 99.9% uptime].
 - Automation and delivery: [fact, e.g. self-service CI/CD cut deploys from hours to minutes].
@@ -178,7 +179,7 @@ Thank you for your consideration,
         """Situation: [context, e.g. deployments took two hours and needed manual steps].
 Task: [your goal, e.g. make releases self-service and safe].
 Action: [what you built, e.g. GitLab CI/CD + Terraform + Helm + Argo CD pipeline with automated checks].
-Result: [measurable outcome from your master resume, e.g. deploys down to 15 minutes, 70% less manual release work].
+Result: [measurable outcome from your resume, e.g. deploys down to 15 minutes, 70% less manual release work].
 
 Keep it to 4–6 sentences and use one concrete number.""",
     ),
@@ -240,7 +241,7 @@ Say it early and plainly: it removes a common screening blocker.""",
 - Who would I be reporting to?""",
     ),
     (
-        SCREENING,
+        HIRING_MANAGER,
         "Questions to ask the hiring manager",
         """- What are the biggest reliability or platform challenges the team is facing right now?
 - How is on-call organized, and what does a typical week of pages look like?
@@ -254,6 +255,7 @@ Say it early and plainly: it removes a common screening blocker.""",
         "Closing the call",
         """"Thanks for walking me through the role. Based on what we discussed, I'm very interested and I think my experience with [their key need] fits well. What are the next steps, and is there anything else you need from me?"
 
-After the call: send a short thank-you within 24 hours (see Recruiter messages) and set a next step in the tracker.""",
+After the call: send a short thank-you within 24 hours (see Recruiter messages) and put the next step in your calendar.""",
     ),
+    *STAGE_SCRIPTS,
 ]

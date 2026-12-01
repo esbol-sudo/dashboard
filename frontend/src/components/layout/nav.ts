@@ -1,11 +1,8 @@
 import {
   Activity,
-  Briefcase,
   CalendarCheck,
   CalendarDays,
-  FileText,
   GraduationCap,
-  KanbanSquare,
   ListTodo,
   MessageSquareText,
   Sun,
@@ -27,9 +24,6 @@ export const NAV_GROUPS = [
   {
     label: "Career",
     items: [
-      { to: "/jobs", label: "Jobs of the day", icon: Briefcase },
-      { to: "/resumes", label: "Resumes", icon: FileText },
-      { to: "/applications", label: "Applications", icon: KanbanSquare },
       { to: "/scripts", label: "Scripts", icon: MessageSquareText },
       { to: "/prep", label: "Interview prep", icon: GraduationCap },
     ],

@@ -22,8 +22,8 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
+from app.modules.google import client as google
 from app.modules.push.models import AppSecret, PushPrefs, PushSent, PushSubscription
-from app.modules.resumes import google
 
 log = logging.getLogger("app.push")
 
@@ -32,7 +32,7 @@ DEFAULT_PREFS: dict[str, Any] = {
     "timer": True,  # focus block / break finished
     "calendar": True,  # before calendar events
     "calendar_minutes": 10,
-    "morning": True,  # 8:00 summary: new jobs, follow-ups, tasks due
+    "morning": True,  # 8:00 summary: tasks due
     "habits": True,  # 20:00 reminder for unfinished habits
 }
 DEFAULT_TZ = "America/Chicago"
@@ -134,13 +134,7 @@ async def once(db: AsyncSession, key: str) -> bool:
 
 
 async def user_tz(db: AsyncSession, user_id: int) -> ZoneInfo:
-    from app.modules.jobs.models import SearchProfile
-
-    tz = await db.scalar(select(SearchProfile.timezone).where(SearchProfile.user_id == user_id))
-    try:
-        return ZoneInfo(tz or DEFAULT_TZ)
-    except (KeyError, ValueError):
-        return ZoneInfo(DEFAULT_TZ)
+    return ZoneInfo(DEFAULT_TZ)  # single-user app in Austin
 
 
 async def subscribed_users(db: AsyncSession) -> list[int]:
@@ -153,7 +147,7 @@ async def subscribed_users(db: AsyncSession) -> list[int]:
 async def calendar_reminders(db: AsyncSession, now: datetime | None = None) -> int:
     """Push before calendar events start (default 10 minutes)."""
     from app.modules.calendar import router as cal_router
-    from app.modules.resumes.models import GoogleAccount
+    from app.modules.google.models import GoogleAccount
 
     now = now or datetime.now(UTC)
     sent = 0
@@ -198,10 +192,8 @@ async def calendar_reminders(db: AsyncSession, now: datetime | None = None) -> i
 
 async def daily_reminders(db: AsyncSession, now: datetime | None = None) -> int:
     """Hourly tick: 8:00 local morning summary, 20:00 local habits reminder."""
-    from app.modules.applications.models import Application
     from app.modules.dashboard import services as dash
     from app.modules.dashboard.models import Board, BoardColumn, Habit, HabitCheck, Task
-    from app.modules.jobs.models import Digest
 
     now = now or datetime.now(UTC)
     sent = 0
@@ -211,21 +203,6 @@ async def daily_reminders(db: AsyncSession, now: datetime | None = None) -> int:
         today: date = local.date()
 
         if local.hour == 8 and p["morning"] and await once(db, f"morning:{uid}:{today}"):
-            digest = await db.scalar(
-                select(Digest).where(Digest.user_id == uid, Digest.day == today)
-            )
-            jobs = len(digest.job_ids) if digest else 0
-            followups = len(
-                list(
-                    await db.scalars(
-                        select(Application.id).where(
-                            Application.user_id == uid,
-                            Application.next_action_at <= today,
-                            Application.status.notin_(["rejected", "ghosted", "offer"]),
-                        )
-                    )
-                )
-            )
             tasks = len(
                 list(
                     await db.scalars(
@@ -240,13 +217,8 @@ async def daily_reminders(db: AsyncSession, now: datetime | None = None) -> int:
                     )
                 )
             )
-            parts = [
-                f"{jobs} new jobs" if jobs else None,
-                f"{followups} follow-ups" if followups else None,
-                f"{tasks} tasks due" if tasks else None,
-            ]
-            text = ", ".join(x for x in parts if x)
-            if text:
+            if tasks:
+                text = f"{tasks} task{'s' if tasks > 1 else ''} due today"
                 sent += await send(db, uid, "Good morning", text, url="/", tag="morning")
 
         if local.hour == 20 and p["habits"] and await once(db, f"habits:{uid}:{today}"):

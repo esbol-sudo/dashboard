@@ -57,6 +57,6 @@ def bypass_auth(monkeypatch):
 
 @pytest.fixture(autouse=True)
 def _fresh_google_tokens():
-    from app.modules.resumes import google
+    from app.modules.google import client as google
 
     google._TOKENS.clear()

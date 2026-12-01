@@ -30,10 +30,19 @@ def test_default_scripts_have_no_personal_data():
         assert marker not in text
 
 
-async def test_scripts_seed_crud_and_context(client):
+async def test_scripts_seed_and_crud(client):
     rows = (await client.get("/scripts")).json()
     assert len(rows) == len(DEFAULT_SCRIPTS)
-    assert {r["category"] for r in rows} == {"recruiter", "application", "screening"}
+    assert {r["category"] for r in rows} == {
+        "recruiter",
+        "application",
+        "screening",
+        "hiring_manager",
+        "technical",
+        "behavioral",
+        "final",
+        "offer",
+    }
     # seeding happens once
     assert len((await client.get("/scripts")).json()) == len(DEFAULT_SCRIPTS)
 
@@ -49,27 +58,8 @@ async def test_scripts_seed_crud_and_context(client):
         await client.post("/scripts", json={"category": "x", "title": "a", "body": "b"})
     ).status_code == 422
 
-    app = await client.post(
-        "/applications", json={"company": "Acme", "title": "Platform Engineer", "status": "applied"}
-    )
-    ctx = (await client.get("/scripts/context", params={"application_id": app.json()["id"]})).json()
-    assert ctx["company"] == "Acme" and ctx["role"] == "Platform Engineer"
-    assert (
-        await client.get("/scripts/context", params={"application_id": 999999})
-    ).status_code == 404
-
     assert (await client.delete(f"/scripts/{sid}")).status_code == 204
     assert (await client.patch(f"/scripts/{sid}", json={"title": "x"})).status_code == 404
-    await client.delete(f"/applications/{app.json()['id']}")
-
-
-async def test_tailor_needs_api_key(client, monkeypatch):
-    from app.config import settings
-
-    monkeypatch.setattr(settings, "anthropic_api_key", "")
-    sid = (await client.get("/scripts")).json()[0]["id"]
-    r = await client.post(f"/scripts/{sid}/tailor", json={})
-    assert r.status_code == 409
 
 
 async def test_prep_progress(client):

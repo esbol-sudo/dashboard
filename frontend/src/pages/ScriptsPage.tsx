@@ -1,16 +1,9 @@
-import { Check, Copy, Pencil, Plus, Search, Sparkles } from "lucide-react";
+import { Check, Copy, Pencil, Plus, Search } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
-import { useApplications } from "@/api/applications";
 import type { Script, ScriptCategory } from "@/api/client";
-import {
-  useDeleteScript,
-  useSaveScript,
-  useScriptContext,
-  useScripts,
-  useTailorScript,
-} from "@/api/scripts";
+import { useDeleteScript, useSaveScript, useScripts } from "@/api/scripts";
 import { EmptyState, PageHeader } from "@/components/common";
 import { Button } from "@/components/ui/button";
 import {
@@ -31,19 +24,22 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 
-const CATEGORIES: { id: ScriptCategory; label: string }[] = [
-  { id: "recruiter", label: "Recruiter messages" },
-  { id: "application", label: "Application answers" },
-  { id: "screening", label: "Screening call" },
+const CATEGORIES: { id: ScriptCategory; label: string; group: "Write" | "Interview" }[] = [
+  { id: "recruiter", label: "Recruiter messages", group: "Write" },
+  { id: "application", label: "Application answers", group: "Write" },
+  { id: "screening", label: "1 · Recruiter screen", group: "Interview" },
+  { id: "hiring_manager", label: "2 · Hiring manager", group: "Interview" },
+  { id: "technical", label: "3 · Technical", group: "Interview" },
+  { id: "behavioral", label: "4 · Behavioral", group: "Interview" },
+  { id: "final", label: "5 · Final round", group: "Interview" },
+  { id: "offer", label: "6 · Offer", group: "Interview" },
 ];
 
 const PH = /\{\{(\w+)\}\}/g;
-const NONE = "none";
-// values the app can't know; remembered in this browser
+// placeholder values, remembered in this browser
 const MANUAL_KEY = "lifeos.scripts.manual";
 
 const placeholders = (text: string) => [...new Set([...text.matchAll(PH)].map((m) => m[1]))];
@@ -180,18 +176,12 @@ function ScriptDialog({
 
 export function ScriptsPage() {
   const scripts = useScripts();
-  const apps = useApplications();
-  const [category, setCategory] = useState<ScriptCategory>("recruiter");
+  const [category, setCategory] = useState<ScriptCategory>("screening");
   const [query, setQuery] = useState("");
   const [selectedId, setSelectedId] = useState<number | null>(null);
-  const [appId, setAppId] = useState<number | null>(null);
   const [manual, setManual] = useState<Record<string, string>>(loadManual);
   const [editing, setEditing] = useState<Script | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [tailoredFor, setTailoredFor] = useState<{ key: string; text: string } | null>(null);
-  const [note, setNote] = useState("");
-  const ctx = useScriptContext(appId);
-  const tailor = useTailorScript();
 
   const list = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -203,14 +193,8 @@ export function ScriptsPage() {
   }, [scripts.data, category, query]);
 
   const selected = list.find((s) => s.id === selectedId) ?? list[0] ?? null;
-  const tailorKey = `${selected?.id}-${appId}`;
-  const tailored = tailoredFor?.key === tailorKey ? tailoredFor.text : null;
-  const setTailored = (text: string) => setTailoredFor({ key: tailorKey, text });
-
-  const values = useMemo(() => ({ ...ctx.data, ...manual }), [ctx.data, manual]);
+  const values = manual;
   const keys = selected ? placeholders(selected.title + selected.body) : [];
-  // placeholders the app can't fill: ask for them
-  const missing = keys.filter((k) => !ctx.data?.[k]);
   const filled = selected ? fill(selected.body, values) : "";
 
   const setManualValue = (k: string, v: string) => {
@@ -223,15 +207,11 @@ export function ScriptsPage() {
     }
   };
 
-  const openApps = (apps.data ?? []).filter(
-    (a) => a.status !== "rejected" && a.status !== "ghosted",
-  );
-
   return (
     <div className="grid gap-6">
       <PageHeader
         title="Scripts"
-        description="Ready-to-send replies, application answers and call notes. Placeholders fill in from your master resume, profile and the selected application."
+        description="Ready-to-send messages and talk tracks for every interview stage: recruiter screen, hiring manager, technical, behavioral, final round and offer. Fill a placeholder once and it is remembered."
         actions={
           <Button
             onClick={() => {
@@ -245,15 +225,26 @@ export function ScriptsPage() {
       />
 
       <div className="flex flex-wrap items-center gap-3">
-        <Tabs value={category} onValueChange={(v) => setCategory(v as ScriptCategory)}>
-          <TabsList>
-            {CATEGORIES.map((c) => (
-              <TabsTrigger key={c.id} value={c.id}>
-                {c.label}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </Tabs>
+        <div className="grid w-full gap-2">
+          {(["Interview", "Write"] as const).map((g) => (
+            <div key={g} className="flex flex-wrap items-center gap-1.5">
+              <span className="w-20 text-xs font-medium text-muted-foreground uppercase">
+                {g === "Interview" ? "Stages" : "Messages"}
+              </span>
+              {CATEGORIES.filter((c) => c.group === g).map((c) => (
+                <Button
+                  key={c.id}
+                  size="sm"
+                  variant={category === c.id ? "default" : "outline"}
+                  className="rounded-full"
+                  onClick={() => setCategory(c.id)}
+                >
+                  {c.label}
+                </Button>
+              ))}
+            </div>
+          ))}
+        </div>
         <div className="relative w-full sm:w-64">
           <Search className="absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
@@ -263,22 +254,6 @@ export function ScriptsPage() {
             onChange={(e) => setQuery(e.target.value)}
           />
         </div>
-        <Select
-          value={appId ? String(appId) : NONE}
-          onValueChange={(v) => setAppId(v === NONE ? null : Number(v))}
-        >
-          <SelectTrigger className="w-full sm:w-80">
-            <SelectValue placeholder="For application…" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value={NONE}>No application selected</SelectItem>
-            {openApps.map((a) => (
-              <SelectItem key={a.id} value={String(a.id)}>
-                {a.company}: {a.title}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
       </div>
 
       {scripts.isLoading ? (
@@ -323,9 +298,9 @@ export function ScriptsPage() {
                 </div>
               </div>
 
-              {missing.length > 0 && (
+              {keys.length > 0 && (
                 <div className="grid gap-3 rounded-md bg-muted/50 p-3 sm:grid-cols-2">
-                  {missing.map((k) => (
+                  {keys.map((k) => (
                     <div key={k} className="grid gap-1">
                       <Label htmlFor={`ph-${k}`} className="text-xs">
                         {humanize(k)}
@@ -334,9 +309,6 @@ export function ScriptsPage() {
                         id={`ph-${k}`}
                         className="h-8"
                         value={manual[k] ?? ""}
-                        placeholder={
-                          k === "company" || k === "role" ? "or pick an application above" : ""
-                        }
                         onChange={(e) => setManualValue(k, e.target.value)}
                       />
                     </div>
@@ -355,44 +327,6 @@ export function ScriptsPage() {
                   ),
                 )}
               </pre>
-
-              <div className="grid gap-2 border-t pt-4">
-                <div className="flex flex-wrap items-center gap-2">
-                  <Input
-                    className="h-8 flex-1"
-                    placeholder="Extra instructions for Claude (optional), e.g. under 100 words"
-                    value={note}
-                    maxLength={500}
-                    onChange={(e) => setNote(e.target.value)}
-                  />
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    disabled={!appId || tailor.isPending}
-                    title={appId ? "" : "Pick an application first"}
-                    onClick={() =>
-                      tailor.mutate(
-                        { id: selected.id, applicationId: appId!, note },
-                        { onSuccess: (r) => setTailored(r.text) },
-                      )
-                    }
-                  >
-                    <Sparkles /> {tailor.isPending ? "Tailoring…" : "Tailor with Claude"}
-                  </Button>
-                </div>
-                {tailored !== null && (
-                  <>
-                    <Textarea
-                      rows={12}
-                      value={tailored}
-                      onChange={(e) => setTailored(e.target.value)}
-                    />
-                    <div className="flex justify-end">
-                      <CopyButton text={tailored} label="Copy tailored" />
-                    </div>
-                  </>
-                )}
-              </div>
             </section>
           )}
         </div>
