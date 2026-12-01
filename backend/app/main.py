@@ -13,8 +13,6 @@ from app.modules.calendar.router import router as calendar_router
 from app.modules.dashboard.router import router as dashboard_router
 from app.modules.google.router import router as google_router
 from app.modules.prep.router import router as prep_router
-from app.modules.projects.router import ms_router
-from app.modules.projects.router import router as projects_router
 from app.modules.push.router import router as push_router
 from app.modules.scripts.router import router as scripts_router
 from app.modules.system.router import router as system_router
@@ -44,7 +42,6 @@ app.add_middleware(
 app.include_router(auth_router)
 app.include_router(system_router)
 app.include_router(google_router)
-app.include_router(ms_router)
 # Every feature module requires the logged-in (allowlisted) user
 for r in (
     dashboard_router,
@@ -52,7 +49,6 @@ for r in (
     prep_router,
     calendar_router,
     push_router,
-    projects_router,
 ):
     app.include_router(r, dependencies=[Depends(current_user)])
 

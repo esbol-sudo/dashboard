@@ -69,14 +69,3 @@ async def push_daily(timestamp: int | None = None) -> int:
 
 # Planned (Phase 5), UTC:
 #   system.backup_db    0 8 * * *   - pg_dump -> S3
-
-
-@task_app.periodic(cron="5 * * * *", periodic_id="projects_daily")
-@task_app.task(name="projects.daily", queue="default", queueing_lock="projects_daily")
-async def projects_daily(timestamp: int | None = None) -> int:
-    """At 4 AM Austin time: sync Teams sources and write each project's digest."""
-    from app.db import SessionLocal
-    from app.modules.projects.service import daily
-
-    async with SessionLocal() as db:
-        return await daily(db)

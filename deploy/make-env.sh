@@ -31,11 +31,9 @@ ALLOWED_EMAIL=
 GOOGLE_CLIENT_ID=
 GOOGLE_CLIENT_SECRET=
 ANTHROPIC_API_KEY=
-# optional: Microsoft Teams for Projects (see .env.example)
-MS_CLIENT_ID=
-MS_CLIENT_SECRET=
 
-LLM_MODEL_SUMMARY=claude-opus-5-5
+LLM_MODEL_SCORING=claude-opus-5-5
+LLM_MODEL_RESUME=claude-opus-5-5
 
 # backups (deploy/backup.sh)
 BACKUP_DIR=/var/backups/lifeos

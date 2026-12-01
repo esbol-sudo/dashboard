@@ -17,17 +17,10 @@ class Settings(BaseSettings):
     # Skip Google login and act as ALLOWED_EMAIL. Only honoured when ENV=dev.
     dev_auth_bypass: bool = False
 
-    # Microsoft 365 (Teams) app registration: Entra ID -> App registrations.
-    # Redirect URI: PUBLIC_URL/api/microsoft/callback
-    ms_client_id: str = ""
-    ms_client_secret: str = ""
-    ms_tenant: str = "organizations"  # or your company's tenant id
-
     # LLM models (see PLAN.md, open decisions)
     anthropic_api_key: str = ""
     llm_model_scoring: str = "claude-opus-5-5"
     llm_model_resume: str = "claude-opus-5-5"
-    llm_model_summary: str = "claude-opus-5-5"
 
     @property
     def is_prod(self) -> bool:
