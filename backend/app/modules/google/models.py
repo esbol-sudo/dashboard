@@ -17,7 +17,6 @@ class GoogleAccount(Base):
     )
     email: Mapped[str | None] = mapped_column(String(320))
     refresh_token_enc: Mapped[str] = mapped_column(Text)
-    folder_id: Mapped[str | None] = mapped_column(String(200))  # legacy (Drive), unused
     scopes: Mapped[str | None] = mapped_column(Text)  # granted, space-separated
     # calendars shown in LifeOS; None = Google's own "selected" calendars
     calendar_ids: Mapped[list[str] | None] = mapped_column(JSONB)
