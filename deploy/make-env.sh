@@ -32,8 +32,7 @@ GOOGLE_CLIENT_ID=
 GOOGLE_CLIENT_SECRET=
 ANTHROPIC_API_KEY=
 
-LLM_MODEL_SCORING=claude-opus-5-5
-LLM_MODEL_RESUME=claude-opus-5-5
+LLM_MODEL_INTERVIEW=claude-opus-5-5
 
 # backups (deploy/backup.sh)
 BACKUP_DIR=/var/backups/lifeos

@@ -12,6 +12,7 @@ from app.db import engine
 from app.modules.calendar.router import router as calendar_router
 from app.modules.dashboard.router import router as dashboard_router
 from app.modules.google.router import router as google_router
+from app.modules.interviews.router import router as interviews_router
 from app.modules.prep.router import router as prep_router
 from app.modules.push.router import router as push_router
 from app.modules.scripts.router import router as scripts_router
@@ -46,6 +47,7 @@ app.include_router(google_router)
 for r in (
     dashboard_router,
     scripts_router,
+    interviews_router,
     prep_router,
     calendar_router,
     push_router,

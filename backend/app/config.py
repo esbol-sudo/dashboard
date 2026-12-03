@@ -19,8 +19,7 @@ class Settings(BaseSettings):
 
     # LLM models (see PLAN.md, open decisions)
     anthropic_api_key: str = ""
-    llm_model_scoring: str = "claude-opus-5-5"
-    llm_model_resume: str = "claude-opus-5-5"
+    llm_model_interview: str = "claude-opus-5-5"  # company briefs and interview prep
 
     @property
     def is_prod(self) -> bool:

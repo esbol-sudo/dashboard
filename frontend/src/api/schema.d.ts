@@ -479,6 +479,139 @@ export interface paths {
         patch: operations["update_script_scripts__script_id__patch"];
         trace?: never;
     };
+    "/interviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Processes */
+        get: operations["list_processes_interviews_get"];
+        put?: never;
+        /**
+         * Create Process
+         * @description Creates the process and, unless research=false, starts the AI company brief.
+         */
+        post: operations["create_process_interviews_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/interviews/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Profile */
+        get: operations["get_profile_interviews_profile_get"];
+        /** Put Profile */
+        put: operations["put_profile_interviews_profile_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/interviews/{pid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Process */
+        get: operations["get_process_interviews__pid__get"];
+        put?: never;
+        post?: never;
+        /** Delete Process */
+        delete: operations["delete_process_interviews__pid__delete"];
+        options?: never;
+        head?: never;
+        /** Update Process */
+        patch: operations["update_process_interviews__pid__patch"];
+        trace?: never;
+    };
+    "/interviews/{pid}/brief": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Generate Brief
+         * @description (Re)generate the AI company brief in the background; poll until brief_status != running.
+         */
+        post: operations["generate_brief_interviews__pid__brief_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/interviews/{pid}/rounds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Round */
+        post: operations["add_round_interviews__pid__rounds_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/interviews/rounds/{rid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Round */
+        delete: operations["delete_round_interviews_rounds__rid__delete"];
+        options?: never;
+        head?: never;
+        /** Update Round */
+        patch: operations["update_round_interviews_rounds__rid__patch"];
+        trace?: never;
+    };
+    "/interviews/rounds/{rid}/prep": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Generate Prep
+         * @description (Re)generate AI prep for one round in the background.
+         */
+        post: operations["generate_prep_interviews_rounds__rid__prep_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/prep": {
         parameters: {
             query?: never;
@@ -1064,6 +1197,144 @@ export interface components {
              */
             habits?: boolean;
         };
+        /** ProcessIn */
+        ProcessIn: {
+            /** Company */
+            company: string;
+            /** Role */
+            role: string;
+            /**
+             * Stage
+             * @default screening
+             * @enum {string}
+             */
+            stage?: "screening" | "hiring_manager" | "technical" | "behavioral" | "final" | "offer";
+            /**
+             * Outcome
+             * @default active
+             * @enum {string}
+             */
+            outcome?: "active" | "accepted" | "rejected" | "withdrawn";
+            /** Job Url */
+            job_url?: string | null;
+            /** Location */
+            location?: string | null;
+            /** Compensation */
+            compensation?: string | null;
+            /** Source */
+            source?: string | null;
+            /** Contacts */
+            contacts?: string | null;
+            /** Next Step */
+            next_step?: string | null;
+            /** Next Step At */
+            next_step_at?: string | null;
+            /** Job Description */
+            job_description?: string | null;
+            /** Notes */
+            notes?: string | null;
+        };
+        /** ProcessOut */
+        ProcessOut: {
+            /** Id */
+            id: number;
+            /** Company */
+            company: string;
+            /** Role */
+            role: string;
+            /**
+             * Stage
+             * @enum {string}
+             */
+            stage: "screening" | "hiring_manager" | "technical" | "behavioral" | "final" | "offer";
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "active" | "accepted" | "rejected" | "withdrawn";
+            /** Job Url */
+            job_url: string | null;
+            /** Location */
+            location: string | null;
+            /** Compensation */
+            compensation: string | null;
+            /** Source */
+            source: string | null;
+            /** Contacts */
+            contacts: string | null;
+            /** Next Step */
+            next_step: string | null;
+            /** Next Step At */
+            next_step_at: string | null;
+            /** Job Description */
+            job_description: string | null;
+            /** Notes */
+            notes: string | null;
+            /** Brief */
+            brief: string | null;
+            /** Brief Sources */
+            brief_sources: components["schemas"]["Source"][] | null;
+            /**
+             * Brief Status
+             * @enum {string}
+             */
+            brief_status: "idle" | "running" | "done" | "error";
+            /** Brief Error */
+            brief_error: string | null;
+            /** Brief At */
+            brief_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Rounds */
+            rounds: components["schemas"]["RoundOut"][];
+        };
+        /** ProcessPatch */
+        ProcessPatch: {
+            /** Company */
+            company?: string | null;
+            /** Role */
+            role?: string | null;
+            /** Stage */
+            stage?: ("screening" | "hiring_manager" | "technical" | "behavioral" | "final" | "offer") | null;
+            /** Outcome */
+            outcome?: ("active" | "accepted" | "rejected" | "withdrawn") | null;
+            /** Job Url */
+            job_url?: string | null;
+            /** Location */
+            location?: string | null;
+            /** Compensation */
+            compensation?: string | null;
+            /** Source */
+            source?: string | null;
+            /** Contacts */
+            contacts?: string | null;
+            /** Next Step */
+            next_step?: string | null;
+            /** Next Step At */
+            next_step_at?: string | null;
+            /** Job Description */
+            job_description?: string | null;
+            /** Notes */
+            notes?: string | null;
+            /** Brief */
+            brief?: string | null;
+        };
+        /** ProfileIO */
+        ProfileIO: {
+            /**
+             * Background
+             * @default
+             */
+            background?: string;
+        };
         /** PushConfig */
         PushConfig: {
             /** Public Key */
@@ -1082,6 +1353,93 @@ export interface components {
             answer: string;
             /** Status */
             status: ("known" | "review") | null;
+        };
+        /** RoundIn */
+        RoundIn: {
+            /**
+             * Stage
+             * @enum {string}
+             */
+            stage: "screening" | "hiring_manager" | "technical" | "behavioral" | "final" | "offer";
+            /** Title */
+            title: string;
+            /** Scheduled At */
+            scheduled_at?: string | null;
+            /** Duration Min */
+            duration_min?: number | null;
+            /** Interviewers */
+            interviewers?: string | null;
+            /** Format */
+            format?: string | null;
+            /** Notes */
+            notes?: string | null;
+            /**
+             * Result
+             * @default pending
+             * @enum {string}
+             */
+            result?: "pending" | "passed" | "failed" | "cancelled";
+        };
+        /** RoundOut */
+        RoundOut: {
+            /** Id */
+            id: number;
+            /** Process Id */
+            process_id: number;
+            /**
+             * Stage
+             * @enum {string}
+             */
+            stage: "screening" | "hiring_manager" | "technical" | "behavioral" | "final" | "offer";
+            /** Title */
+            title: string;
+            /** Scheduled At */
+            scheduled_at: string | null;
+            /** Duration Min */
+            duration_min: number | null;
+            /** Interviewers */
+            interviewers: string | null;
+            /** Format */
+            format: string | null;
+            /** Notes */
+            notes: string | null;
+            /**
+             * Result
+             * @enum {string}
+             */
+            result: "pending" | "passed" | "failed" | "cancelled";
+            /** Prep */
+            prep: string | null;
+            /** Prep Sources */
+            prep_sources: components["schemas"]["Source"][] | null;
+            /**
+             * Prep Status
+             * @enum {string}
+             */
+            prep_status: "idle" | "running" | "done" | "error";
+            /** Prep Error */
+            prep_error: string | null;
+            /** Prep At */
+            prep_at: string | null;
+        };
+        /** RoundPatch */
+        RoundPatch: {
+            /** Stage */
+            stage?: ("screening" | "hiring_manager" | "technical" | "behavioral" | "final" | "offer") | null;
+            /** Title */
+            title?: string | null;
+            /** Scheduled At */
+            scheduled_at?: string | null;
+            /** Duration Min */
+            duration_min?: number | null;
+            /** Interviewers */
+            interviewers?: string | null;
+            /** Format */
+            format?: string | null;
+            /** Notes */
+            notes?: string | null;
+            /** Result */
+            result?: ("pending" | "passed" | "failed" | "cancelled") | null;
         };
         /** ScriptIn */
         ScriptIn: {
@@ -1129,6 +1487,13 @@ export interface components {
         SelectionIn: {
             /** Ids */
             ids: string[];
+        };
+        /** Source */
+        Source: {
+            /** Url */
+            url: string;
+            /** Title */
+            title: string;
         };
         /** SubscriptionIn */
         SubscriptionIn: {
@@ -2453,6 +2818,372 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ScriptOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_processes_interviews_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProcessOut"][];
+                };
+            };
+        };
+    };
+    create_process_interviews_post: {
+        parameters: {
+            query?: {
+                research?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProcessIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProcessOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_profile_interviews_profile_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileIO"];
+                };
+            };
+        };
+    };
+    put_profile_interviews_profile_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProfileIO"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileIO"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_process_interviews__pid__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pid: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProcessOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_process_interviews__pid__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pid: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_process_interviews__pid__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pid: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProcessPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProcessOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    generate_brief_interviews__pid__brief_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pid: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProcessOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_round_interviews__pid__rounds_post: {
+        parameters: {
+            query?: {
+                prep?: boolean;
+            };
+            header?: never;
+            path: {
+                pid: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoundIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProcessOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_round_interviews_rounds__rid__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rid: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_round_interviews_rounds__rid__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rid: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoundPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProcessOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    generate_prep_interviews_rounds__rid__prep_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rid: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProcessOut"];
                 };
             };
             /** @description Validation Error */

@@ -1,5 +1,6 @@
 import {
   Activity,
+  Briefcase,
   CalendarCheck,
   CalendarDays,
   GraduationCap,
@@ -24,6 +25,7 @@ export const NAV_GROUPS = [
   {
     label: "Career",
     items: [
+      { to: "/interviews", label: "Interviews", icon: Briefcase },
       { to: "/scripts", label: "Scripts", icon: MessageSquareText },
       { to: "/prep", label: "Interview prep", icon: GraduationCap },
     ],

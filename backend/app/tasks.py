@@ -1,7 +1,7 @@
 """Procrastinate: Postgres-backed task queue + periodic (cron) tasks.
 
 The API only *defers* tasks; the `worker` container executes them.
-Queues: "default" (everything: heartbeat, push notifications).
+Queues: "default" (everything: heartbeat, push notifications, interview AI).
 """
 
 import logging
@@ -65,6 +65,19 @@ async def push_daily(timestamp: int | None = None) -> int:
         n = await daily_reminders(db)
         await forget_old_sent(db)
         return n
+
+
+# ------------------------------------------------------------------ interviews
+
+
+@task_app.task(name="interviews.ai", queue="default")
+async def interviews_ai(kind: str, obj_id: int) -> bool:
+    """Company brief (kind="brief", process id) or round prep (kind="prep", round id)."""
+    from app.db import SessionLocal
+    from app.modules.interviews.service import run
+
+    async with SessionLocal() as db:
+        return await run(db, "brief" if kind == "brief" else "prep", obj_id)
 
 
 # Planned (Phase 5), UTC:

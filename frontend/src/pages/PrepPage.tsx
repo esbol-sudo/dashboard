@@ -1,11 +1,10 @@
 import { BookOpenCheck, ChevronDown, RotateCcw, Search } from "lucide-react";
 import { useMemo, useState } from "react";
-import Markdown from "react-markdown";
-import remarkGfm from "remark-gfm";
 
 import type { PrepMark, PrepQuestion } from "@/api/client";
 import { useMarkQuestion, usePrepBank } from "@/api/prep";
 import { EmptyState, PageHeader } from "@/components/common";
+import { Md } from "@/components/markdown";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
@@ -16,14 +15,7 @@ import { cn } from "@/lib/utils";
 type Filter = "all" | "new" | "review" | "known";
 const ALL = "all";
 
-/** Markdown with the app's own typography (no prose plugin). */
-function Answer({ text }: { text: string }) {
-  return (
-    <div className="grid gap-3 text-sm leading-relaxed [&_code]:rounded [&_code]:bg-muted [&_code]:px-1 [&_code]:py-0.5 [&_code]:text-[0.85em] [&_li]:mt-1 [&_ol]:list-decimal [&_ol]:pl-5 [&_strong]:font-semibold [&_ul]:list-disc [&_ul]:pl-5">
-      <Markdown remarkPlugins={[remarkGfm]}>{text}</Markdown>
-    </div>
-  );
-}
+const Answer = ({ text }: { text: string }) => <Md text={text} />;
 
 function QuestionItem({ q }: { q: PrepQuestion }) {
   const [open, setOpen] = useState(false);
