@@ -98,9 +98,8 @@ jobs:
           cache-from: type=gha,scope=web
           cache-to: type=gha,mode=max,scope=web
 
-  # On main, after images: join the tailnet as tag:ci and deploy to the homelab laptop over
-  # plain SSH with a deploy key (Tailscale is only the network: no Tailscale SSH, no browser
-  # checks). Enabled once the repo variable DEPLOY_HOST exists (deploy/README.md).
+  # On main, after images: join the tailnet as tag:ci and deploy to the homelab laptop
+  # over Tailscale SSH. Enabled once the repo variable DEPLOY_HOST exists (deploy/README.md).
   deploy:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DEPLOY_HOST != ''
     needs: [images]
@@ -114,7 +113,7 @@ jobs:
       packages: read
     env:
       HOST: ${{ vars.DEPLOY_HOST }}
-      SSH_OPTS: -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=~/.ssh/known_hosts_deploy
+      SSH_OPTS: -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile=/tmp/known_hosts
     steps:
       - uses: actions/checkout@v7
       - uses: tailscale/github-action@v4
@@ -123,14 +122,6 @@ jobs:
           oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
           tags: tag:ci
           ping: ${{ vars.DEPLOY_HOST }}
-      - name: SSH key and pinned host key
-        env:
-          KEY: ${{ secrets.DEPLOY_SSH_KEY }}
-          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
-        run: |
-          install -d -m 700 ~/.ssh
-          printf '%s\n' "$KEY" > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
-          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts_deploy
       - name: Copy compose files and scripts
         run: |
           scp $SSH_OPTS docker-compose.yml docker-compose.homelab.yml "deploy@$HOST:/opt/lifeos/"

@@ -6,11 +6,11 @@
 - DNS-запись в Route53 указывает на Tailscale-IP ноутбука (100.x.y.z). Вне tailnet этот адрес никуда не ведёт.
 - Caddy слушает только этот IP: в LAN и в интернет порты не открыты.
 - Сертификат Let's Encrypt Caddy получает через проверку DNS-01 в Route53, поэтому ноутбуку не нужен доступ из интернета.
-- CI деплоит по обычному SSH с ключом. Tailscale здесь только сеть: Tailscale SSH выключен, авторизации через браузер нет.
+- CI деплоит через Tailscale SSH, SSH-ключи не нужны.
 
 ```
 браузер (в tailnet) ──https──▶ app.kenessary.com = 100.x.y.z ──▶ Caddy :443 ──▶ api / SPA
-GitHub Actions (tag:ci) ──SSH по ключу через tailnet──▶ deploy@lifeos ──▶ deploy.sh <sha> (pull из GHCR)
+GitHub Actions (tag:ci) ──Tailscale SSH──▶ deploy@lifeos ──▶ deploy.sh <sha> (pull из GHCR)
 Caddy ──DNS-01──▶ Route53 TXT _acme-challenge.app.kenessary.com ──▶ Let's Encrypt
 ```
 
@@ -36,8 +36,11 @@ Caddy ──DNS-01──▶ Route53 TXT _acme-challenge.app.kenessary.com ──
     { "src": ["autogroup:member"], "dst": ["tag:homelab"], "ip": ["443", "80", "22"] },
     // CI: только SSH до ноутбука
     { "src": ["tag:ci"], "dst": ["tag:homelab"], "ip": ["22"] }
+  ],
+  "ssh": [
+    { "action": "accept", "src": ["tag:ci"], "dst": ["tag:homelab"], "users": ["deploy"] },
+    { "action": "check",  "src": ["autogroup:member"], "dst": ["tag:homelab"], "users": ["autogroup:nonroot", "root"] }
   ]
-  // секции "ssh" нет: Tailscale SSH на ноутбуке выключен, порт 22 слушает OpenSSH с ключами
 }
 ```
 
@@ -46,7 +49,7 @@ Caddy ──DNS-01──▶ Route53 TXT _acme-challenge.app.kenessary.com ──
 ```bash
 scp deploy/setup-homelab.sh <user>@<ноутбук>:      # с Mac
 sudo bash setup-homelab.sh                          # на ноутбуке
-sudo tailscale up --ssh=false --advertise-tags=tag:homelab --hostname=lifeos
+sudo tailscale up --ssh --advertise-tags=tag:homelab --hostname=lifeos
 tailscale ip -4                                     # → 100.x.y.z, пригодится дальше
 ```
 
@@ -84,18 +87,8 @@ scp deploy/.env.prod deploy@lifeos:/opt/lifeos/.env
 
 1. Tailscale admin console → Settings → **Trust credentials / OAuth clients** → новый клиент со scope **Auth Keys (write)** и тегом `tag:ci`.
 2. GitHub repo → Settings → Secrets and variables → Actions:
-   - Secrets: `TS_OAUTH_CLIENT_ID`, `TS_OAUTH_SECRET`, `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS`
+   - Secrets: `TS_OAUTH_CLIENT_ID`, `TS_OAUTH_SECRET`
    - Variables: `DEPLOY_HOST` = `lifeos` (MagicDNS-имя ноутбука)
-
-Ключ деплоя (на Mac, без пароля, только для CI):
-
-```bash
-ssh-keygen -t ed25519 -N "" -C lifeos-ci-deploy -f ~/.ssh/lifeos_deploy
-# публичный ключ → /home/deploy/.ssh/authorized_keys на ноутбуке
-ssh-keyscan -t ed25519 lifeos        # вывод → секрет DEPLOY_KNOWN_HOSTS
-```
-
-Приватный ключ `~/.ssh/lifeos_deploy` целиком → секрет `DEPLOY_SSH_KEY`.
 
 После этого каждый push в `main` проходит тесты, собирает образы `linux/amd64` в GHCR, подключается к tailnet как эфемерный `tag:ci` и запускает на ноутбуке `deploy.sh <sha>`.
 
