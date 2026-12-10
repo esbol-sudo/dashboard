@@ -53,6 +53,23 @@ if ! command -v tailscale >/dev/null; then
 fi
 systemctl enable --now tailscaled
 
+step "OpenSSH on :2222 for people on the tailnet: keys only, no browser check"
+# Tailscale SSH owns port 22 on the tailnet IP (CI uses it); OpenSSH also listens on
+# 2222, which Tailscale SSH doesn't touch.
+apt-get install -y openssh-server
+cat >/etc/ssh/sshd_config.d/10-lifeos.conf <<'SSHD'
+Port 22
+Port 2222
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PermitRootLogin no
+PubkeyAuthentication yes
+SSHD
+# Ubuntu 24.04 starts sshd from ssh.socket, which ignores Port: use the service instead
+systemctl disable --now ssh.socket 2>/dev/null || true
+systemctl enable ssh
+systemctl restart ssh
+
 step "deploy user (CI logs in as this user over Tailscale SSH)"
 id deploy >/dev/null 2>&1 || useradd -m -s /bin/bash deploy
 usermod -aG docker deploy
@@ -107,6 +124,7 @@ cat <<'EOF'
 
 ==> base setup done. Remaining manual steps (see deploy/README.md):
   1. sudo tailscale up --ssh --advertise-tags=tag:homelab --hostname=lifeos
+     and put your Mac's public key into ~/.ssh/authorized_keys (ssh -p 2222)
   2. on your Mac: terraform -chdir=infra/dns apply -var tailscale_ip=<tailscale ip -4 here>
   3. copy .env to /opt/lifeos/.env (deploy/make-env.sh + terraform output caddy_env)
   4. push to main, or run the first deploy by hand

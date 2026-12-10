@@ -6,7 +6,8 @@
 - DNS-запись в Route53 указывает на Tailscale-IP ноутбука (100.x.y.z). Вне tailnet этот адрес никуда не ведёт.
 - Caddy слушает только этот IP: в LAN и в интернет порты не открыты.
 - Сертификат Let's Encrypt Caddy получает через проверку DNS-01 в Route53, поэтому ноутбуку не нужен доступ из интернета.
-- CI деплоит через Tailscale SSH, SSH-ключи не нужны.
+- CI деплоит через Tailscale SSH (порт 22), SSH-ключи ему не нужны.
+- Вы со своих устройств в tailnet входите обычным SSH по ключу на порт 2222, без авторизации в браузере.
 
 ```
 браузер (в tailnet) ──https──▶ app.kenessary.com = 100.x.y.z ──▶ Caddy :443 ──▶ api / SPA
@@ -33,13 +34,14 @@ Caddy ──DNS-01──▶ Route53 TXT _acme-challenge.app.kenessary.com ──
   },
   "grants": [
     // вы со своих устройств: сайт (80 перенаправляет на 443) и SSH
-    { "src": ["autogroup:member"], "dst": ["tag:homelab"], "ip": ["443", "80", "22"] },
+    // 2222: OpenSSH по ключу; 22 не нужен, его на ноутбуке занимает Tailscale SSH для CI
+    { "src": ["autogroup:member"], "dst": ["tag:homelab"], "ip": ["443", "80", "2222"] },
     // CI: только SSH до ноутбука
     { "src": ["tag:ci"], "dst": ["tag:homelab"], "ip": ["22"] }
   ],
   "ssh": [
-    { "action": "accept", "src": ["tag:ci"], "dst": ["tag:homelab"], "users": ["deploy"] },
-    { "action": "check",  "src": ["autogroup:member"], "dst": ["tag:homelab"], "users": ["autogroup:nonroot", "root"] }
+    // только CI, без интерактива и только как deploy
+    { "action": "accept", "src": ["tag:ci"], "dst": ["tag:homelab"], "users": ["deploy"] }
   ]
 }
 ```
@@ -51,6 +53,21 @@ scp deploy/setup-homelab.sh <user>@<ноутбук>:      # с Mac
 sudo bash setup-homelab.sh                          # на ноутбуке
 sudo tailscale up --ssh --advertise-tags=tag:homelab --hostname=lifeos
 tailscale ip -4                                     # → 100.x.y.z, пригодится дальше
+```
+
+Вход со своего Mac по ключу (порт 2222):
+
+```bash
+ssh-copy-id -p 2222 <user>@lifeos       # один раз, пока есть доступ (или допишите .pub в ~/.ssh/authorized_keys)
+```
+
+`~/.ssh/config`:
+
+```
+Host lifeos
+  Port 2222
+  User <user>
+  IdentityFile ~/.ssh/id_ed25519
 ```
 
 Если ноутбук на Wi-Fi, лучше подключить его кабелем или хотя бы отключить энергосбережение Wi-Fi.
