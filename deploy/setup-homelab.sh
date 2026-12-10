@@ -53,9 +53,24 @@ if ! command -v tailscale >/dev/null; then
 fi
 systemctl enable --now tailscaled
 
-step "deploy user (CI logs in as this user over Tailscale SSH)"
+step "OpenSSH: keys only (Tailscale is the network, not the SSH server)"
+apt-get install -y openssh-server
+cat >/etc/ssh/sshd_config.d/10-lifeos.conf <<'SSHD'
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PermitRootLogin no
+PubkeyAuthentication yes
+SSHD
+systemctl enable --now ssh
+systemctl reload ssh
+
+step "deploy user (CI logs in as this user with a deploy key)"
 id deploy >/dev/null 2>&1 || useradd -m -s /bin/bash deploy
 usermod -aG docker deploy
+install -d -o deploy -g deploy -m 700 /home/deploy/.ssh
+touch /home/deploy/.ssh/authorized_keys
+chown deploy:deploy /home/deploy/.ssh/authorized_keys
+chmod 600 /home/deploy/.ssh/authorized_keys
 install -d -o deploy -g deploy "$APP" "$APP/deploy"
 install -d -o deploy -g deploy -m 750 "$BACKUPS"
 
@@ -106,7 +121,8 @@ systemctl enable --now lifeos-backup.timer
 cat <<'EOF'
 
 ==> base setup done. Remaining manual steps (see deploy/README.md):
-  1. sudo tailscale up --ssh --advertise-tags=tag:homelab --hostname=lifeos
+  1. sudo tailscale up --ssh=false --advertise-tags=tag:homelab --hostname=lifeos
+     then add the CI public key to /home/deploy/.ssh/authorized_keys
   2. on your Mac: terraform -chdir=infra/dns apply -var tailscale_ip=<tailscale ip -4 here>
   3. copy .env to /opt/lifeos/.env (deploy/make-env.sh + terraform output caddy_env)
   4. push to main, or run the first deploy by hand
