@@ -2,6 +2,7 @@
 
 from app.auth.models import User
 from app.db import Base
+from app.modules.calendar.models import CalendarEvent
 from app.modules.dashboard.models import (
     Board,
     BoardColumn,
@@ -20,6 +21,7 @@ from app.modules.scripts.models import Script
 __all__ = [
     "AppSecret",
     "Base",
+    "CalendarEvent",
     "CandidateProfile",
     "InterviewProcess",
     "InterviewRound",

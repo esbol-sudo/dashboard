@@ -145,48 +145,40 @@ async def subscribed_users(db: AsyncSession) -> list[int]:
 
 
 async def calendar_reminders(db: AsyncSession, now: datetime | None = None) -> int:
-    """Push before calendar events start (default 10 minutes)."""
-    from app.modules.calendar import router as cal_router
-    from app.modules.google.models import GoogleAccount
+    """Push before calendar events start (default 10 minutes). Reads LifeOS's calendar,
+    which includes the synced Google events."""
+    from app.modules.calendar.models import CalendarEvent
 
     now = now or datetime.now(UTC)
     sent = 0
     for uid in await subscribed_users(db):
         p = await prefs_of(db, uid)
-        acc = await db.get(GoogleAccount, uid)
-        if not p["calendar"] or acc is None or not google.has_calendar(acc.scopes):
+        if not p["calendar"]:
             continue
         lead = timedelta(minutes=int(p["calendar_minutes"]))
-        try:
-            async with cal_router._http() as http:
-                cal = google.Calendar(google.decrypt(acc.refresh_token_enc), http)
-                cals = await cal.calendars()
-                shown = [c for c in cals if c["id"] in cal_router._shown(acc, cals)]
-                lists = await asyncio.gather(
-                    *(cal.events(c["id"], now.isoformat(), (now + lead).isoformat()) for c in shown)
+        events = (
+            await db.execute(
+                select(CalendarEvent).where(
+                    CalendarEvent.user_id == uid,
+                    CalendarEvent.deleted.is_(False),
+                    CalendarEvent.all_day.is_(False),  # all-day events get no "starts soon"
+                    CalendarEvent.start_at >= now,
+                    CalendarEvent.start_at <= now + lead,
                 )
-        except google.GoogleError as err:
-            log.warning("calendar reminders for user %s: %s", uid, err)
-            continue
+            )
+        ).scalars()
         tz = await user_tz(db, uid)
-        for c, events in zip(shown, lists, strict=True):
-            for e in events:
-                start = e.get("start", {}).get("dateTime")
-                if e.get("status") == "cancelled" or not start:
-                    continue  # all-day events don't get a "starts soon" push
-                at = datetime.fromisoformat(start)
-                if not (now <= at <= now + lead):
-                    continue
-                if not await once(db, f"cal:{uid}:{c['id']}:{e['id']}:{start}"):
-                    continue
-                mins = max(1, round((at - now).total_seconds() / 60))
-                where = e.get("hangoutLink") or e.get("location") or ""
-                body = f"{at.astimezone(tz):%-I:%M %p} · in {mins} min" + (
-                    f" · {where[:60]}" if where else ""
-                )
-                sent += await send(
-                    db, uid, e.get("summary") or "Event", body, url="/calendar", tag=e["id"]
-                )
+        for e in events:
+            at = e.start_at
+            assert at is not None
+            if not await once(db, f"cal:{uid}:{e.id}:{at.isoformat()}"):
+                continue
+            mins = max(1, round((at - now).total_seconds() / 60))
+            where = e.meet_url or e.location or ""
+            body = f"{at.astimezone(tz):%-I:%M %p} · in {mins} min" + (
+                f" · {where[:60]}" if where else ""
+            )
+            sent += await send(db, uid, e.title, body, url="/calendar", tag=f"cal-{e.id}")
     return sent
 
 

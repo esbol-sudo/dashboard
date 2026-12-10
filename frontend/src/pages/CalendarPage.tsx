@@ -5,385 +5,280 @@ import {
   endOfISOWeek,
   endOfMonth,
   format,
-  isSameDay,
+  formatDistanceToNowStrict,
   isSameMonth,
   parseISO,
+  startOfDay,
   startOfISOWeek,
   startOfMonth,
 } from "date-fns";
 import {
+  AlertTriangle,
   ChevronLeft,
   ChevronRight,
-  ExternalLink,
-  MapPin,
+  Cloud,
+  CloudOff,
+  Layers,
   Plus,
-  Settings2,
-  Trash2,
-  Video,
+  RefreshCw,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import {
+  calColor,
   CALENDAR_CONNECT_URL,
   useCalendars,
-  useCreateEvent,
-  useDeleteEvent,
   useEvents,
   useGoogleStatus,
   useSelectCalendars,
+  useSyncNow,
+  useSyncStatus,
+  useUpdateEvent,
 } from "@/api/calendar";
-import type { GCalendar, GEvent } from "@/api/client";
-import { EmptyState, PageHeader } from "@/components/common";
+import type { GEvent } from "@/api/client";
+import { EventDialog, type Draft } from "@/components/calendar/EventDialog";
+import { onDay } from "@/components/calendar/eventUtils";
+import { TimeGrid } from "@/components/calendar/TimeGrid";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Switch } from "@/components/ui/switch";
-import { Textarea } from "@/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { iso, todayISO, WEEKDAYS_SHORT } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 
-const time = (s: string) => format(parseISO(s), "h:mm a");
-const isUrl = (s: string) => /^https?:\/\//i.test(s.trim());
-/** "https://lob.zoom.us/j/9336…" → "lob.zoom.us" */
-const host = (s: string) => {
-  try {
-    return new URL(s.trim()).hostname;
-  } catch {
-    return s;
-  }
-};
-
-/** Does the event touch this calendar day (local time)? All-day end dates are exclusive. */
-function onDay(e: GEvent, day: Date): boolean {
-  const d = iso(day);
-  if (e.all_day) return e.start <= d && d < e.end;
-  const s = parseISO(e.start);
-  const en = parseISO(e.end);
-  return isSameDay(s, day) || (s < day && en > day);
-}
-
-function EventChip({
-  e,
-  onOpen,
-  compact = false,
-}: {
-  e: GEvent;
-  onOpen: (e: GEvent) => void;
-  compact?: boolean;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={() => onOpen(e)}
-      title={e.title}
-      className={cn(
-        "w-full min-w-0 overflow-hidden rounded-md border-l-4 bg-muted/60 text-left break-words hover:bg-muted",
-        compact ? "px-1.5 py-0.5 text-xs" : "px-2.5 py-2 text-sm",
-      )}
-      style={{ borderLeftColor: e.color }}
-    >
-      {compact ? (
-        <div className="truncate">
-          {!e.all_day && (
-            <span className="mr-1 text-muted-foreground tabular-nums">
-              {format(parseISO(e.start), "h:mma").toLowerCase()}
-            </span>
-          )}
-          <span className="font-medium">{e.title}</span>
-        </div>
-      ) : (
-        <>
-          <div className="text-xs text-muted-foreground tabular-nums">
-            {e.all_day ? "All day" : `${time(e.start)} – ${time(e.end)}`}
-          </div>
-          <div className="line-clamp-3 font-medium">{e.title}</div>
-          {e.location && (
-            <div className="mt-0.5 truncate text-xs text-muted-foreground">
-              {isUrl(e.location) ? host(e.location) : e.location}
-            </div>
-          )}
-        </>
-      )}
-    </button>
-  );
-}
-
-function EventDialog({
-  event,
-  calendars,
-  onClose,
-}: {
-  event: GEvent | null;
-  calendars: GCalendar[];
-  onClose: () => void;
-}) {
-  const del = useDeleteEvent();
-  if (!event) return null;
-  const cal = calendars.find((c) => c.id === event.calendar_id);
-  const when = event.all_day
-    ? `${format(parseISO(event.start), "EEE, MMM d")} · all day`
-    : `${format(parseISO(event.start), "EEE, MMM d · h:mm a")} – ${time(event.end)}`;
-  return (
-    <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{event.title}</DialogTitle>
-          <DialogDescription>{when}</DialogDescription>
-        </DialogHeader>
-        <div className="grid gap-2 text-sm">
-          {cal && (
-            <div className="flex items-center gap-2">
-              <span className="size-3 rounded-full" style={{ background: cal.color }} />
-              {cal.name}
-            </div>
-          )}
-          {event.location &&
-            (isUrl(event.location) ? (
-              <a
-                className="flex min-w-0 items-center gap-2 underline"
-                href={event.location.trim()}
-                target="_blank"
-                rel="noreferrer"
-              >
-                <Video className="size-4 shrink-0" />
-                <span className="truncate">Join on {host(event.location)}</span>
-              </a>
-            ) : (
-              <div className="flex min-w-0 items-center gap-2">
-                <MapPin className="size-4 shrink-0" />
-                <span className="break-words">{event.location}</span>
-              </div>
-            ))}
-          {event.meet_url && (
-            <a
-              className="flex items-center gap-2 underline"
-              href={event.meet_url}
-              target="_blank"
-              rel="noreferrer"
-            >
-              <Video className="size-4" /> Join video call
-            </a>
-          )}
-        </div>
-        <DialogFooter className="gap-2 sm:justify-between">
-          {cal?.writable ? (
-            <Button
-              variant="ghost"
-              className="text-destructive"
-              disabled={del.isPending}
-              onClick={() => {
-                if (confirm(`Delete “${event.title}” from Google Calendar?`)) {
-                  del.mutate(
-                    { calendar_id: event.calendar_id, event_id: event.id },
-                    { onSuccess: onClose },
-                  );
-                }
-              }}
-            >
-              <Trash2 /> Delete
-            </Button>
-          ) : (
-            <span />
-          )}
-          {event.url && (
-            <Button asChild variant="outline">
-              <a href={event.url} target="_blank" rel="noreferrer">
-                Open in Google <ExternalLink />
-              </a>
-            </Button>
-          )}
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-function NewEventDialog({
-  open,
-  onOpenChange,
-  calendars,
-  defaultDay,
-}: {
-  open: boolean;
-  onOpenChange: (v: boolean) => void;
-  calendars: GCalendar[];
-  defaultDay: string;
-}) {
-  const create = useCreateEvent();
-  const writable = calendars.filter((c) => c.writable);
-  const [title, setTitle] = useState("");
-  const [calId, setCalId] = useState(
-    writable.find((c) => c.primary)?.id ?? writable[0]?.id ?? "primary",
-  );
-  const [day, setDay] = useState(defaultDay);
-  const [allDay, setAllDay] = useState(false);
-  const [from, setFrom] = useState("10:00");
-  const [to, setTo] = useState("11:00");
-  const [location, setLocation] = useState("");
-  const [description, setDescription] = useState("");
-
-  const submit = (ev: React.FormEvent) => {
-    ev.preventDefault();
-    const base = {
-      calendar_id: calId,
-      title,
-      location: location || null,
-      description: description || null,
-    };
-    const body = allDay
-      ? { ...base, all_day: true, start_date: day }
-      : {
-          ...base,
-          all_day: false,
-          // local wall time → absolute instant with the browser's offset
-          start: new Date(`${day}T${from}`).toISOString(),
-          end: new Date(`${day}T${to}`).toISOString(),
-        };
-    create.mutate(body, { onSuccess: () => onOpenChange(false) });
-  };
-
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <form onSubmit={submit} className="grid gap-4">
-          <DialogHeader>
-            <DialogTitle>New event</DialogTitle>
-            <DialogDescription>Saved straight to your Google Calendar.</DialogDescription>
-          </DialogHeader>
-          <div className="grid gap-2">
-            <Label htmlFor="ev-title">Title</Label>
-            <Input
-              id="ev-title"
-              required
-              maxLength={300}
-              value={title}
-              placeholder="Interview with Acme, focus block…"
-              onChange={(e) => setTitle(e.target.value)}
-            />
-          </div>
-          <div className="grid gap-2">
-            <Label>Calendar</Label>
-            <Select value={calId} onValueChange={setCalId}>
-              <SelectTrigger className="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {writable.map((c) => (
-                  <SelectItem key={c.id} value={c.id}>
-                    <span className="size-2.5 rounded-full" style={{ background: c.color }} />
-                    {c.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
-            <div className="grid gap-2">
-              <Label htmlFor="ev-day">Date</Label>
-              <Input
-                id="ev-day"
-                type="date"
-                required
-                value={day}
-                onChange={(e) => setDay(e.target.value)}
-              />
-            </div>
-            <label className="flex h-9 items-center gap-2 text-sm">
-              <Switch checked={allDay} onCheckedChange={setAllDay} /> All day
-            </label>
-          </div>
-          {!allDay && (
-            <div className="grid grid-cols-2 gap-3">
-              <div className="grid gap-2">
-                <Label htmlFor="ev-from">Starts</Label>
-                <Input
-                  id="ev-from"
-                  type="time"
-                  required
-                  value={from}
-                  onChange={(e) => setFrom(e.target.value)}
-                />
-              </div>
-              <div className="grid gap-2">
-                <Label htmlFor="ev-to">Ends</Label>
-                <Input
-                  id="ev-to"
-                  type="time"
-                  required
-                  value={to}
-                  onChange={(e) => setTo(e.target.value)}
-                />
-              </div>
-            </div>
-          )}
-          <div className="grid gap-2">
-            <Label htmlFor="ev-loc">Location or link (optional)</Label>
-            <Input
-              id="ev-loc"
-              maxLength={300}
-              value={location}
-              onChange={(e) => setLocation(e.target.value)}
-            />
-          </div>
-          <div className="grid gap-2">
-            <Label htmlFor="ev-desc">Notes (optional)</Label>
-            <Textarea
-              id="ev-desc"
-              rows={3}
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-            />
-          </div>
-          <DialogFooter>
-            <Button type="submit" disabled={create.isPending || !writable.length}>
-              Add event
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-type View = "month" | "week";
+type View = "day" | "week" | "month";
 const VIEW_KEY = "lifeos.calendar.view";
-const MAX_IN_CELL = 4;
+const MAX_IN_CELL = 3;
 
 function loadView(): View {
   try {
-    return localStorage.getItem(VIEW_KEY) === "week" ? "week" : "month";
+    const v = localStorage.getItem(VIEW_KEY);
+    if (v === "day" || v === "week" || v === "month") return v;
   } catch {
-    return "month";
+    /* storage unavailable */
   }
+  return window.matchMedia("(max-width: 767px)").matches ? "day" : "week";
+}
+
+function SyncPill() {
+  const status = useSyncStatus();
+  const syncNow = useSyncNow();
+  const google = useGoogleStatus();
+  const s = status.data;
+  if (!s) return null;
+  if (!s.connected) {
+    if (google.data && !google.data.configured) {
+      return (
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <span className="inline-flex items-center gap-1.5 px-2 text-sm text-muted-foreground">
+              <CloudOff className="size-4" /> LifeOS only
+            </span>
+          </TooltipTrigger>
+          <TooltipContent className="max-w-xs">
+            To sync with Google, set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in .env and restart
+            the api.
+          </TooltipContent>
+        </Tooltip>
+      );
+    }
+    return (
+      <Button asChild variant="ghost" size="sm" className="text-muted-foreground">
+        <a href={CALENDAR_CONNECT_URL}>
+          <CloudOff /> Connect Google
+        </a>
+      </Button>
+    );
+  }
+  const busy = syncNow.isPending || s.pending > 0;
+  const label = s.error
+    ? "Sync problem"
+    : busy
+      ? "Syncing…"
+      : s.last_synced_at
+        ? `Synced ${formatDistanceToNowStrict(parseISO(s.last_synced_at))} ago`
+        : "Not synced yet";
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => syncNow.mutate(0)}
+          disabled={syncNow.isPending}
+          className={cn("text-muted-foreground", s.error && "text-destructive")}
+        >
+          {s.error ? <AlertTriangle /> : busy ? <RefreshCw className="animate-spin" /> : <Cloud />}
+          <span className="hidden sm:inline">{label}</span>
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent className="max-w-xs">
+        {s.error ?? "Two-way sync with Google Calendar. Click to sync now."}
+      </TooltipContent>
+    </Tooltip>
+  );
+}
+
+function CalendarsPopover() {
+  const cals = useCalendars();
+  const select = useSelectCalendars();
+  const google = (cals.data ?? []).filter((c) => c.google);
+  const toggle = (id: string, on: boolean) => {
+    const shown = google.filter((c) => c.shown).map((c) => c.id);
+    select.mutate(on ? [...shown, id] : shown.filter((x) => x !== id));
+  };
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <Button variant="outline" size="icon" aria-label="Calendars">
+          <Layers />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent align="end" className="w-72">
+        <p className="mb-3 text-sm font-medium">Calendars</p>
+        <div className="grid gap-2.5">
+          {(cals.data ?? [])
+            .filter((c) => !c.google)
+            .map((c) => (
+              <div key={c.id} className="flex items-center gap-2 text-sm">
+                <span className="size-3.5 rounded" style={{ background: calColor(c.color) }} />
+                {c.name}
+                <span className="ml-auto text-xs text-muted-foreground">this app</span>
+              </div>
+            ))}
+          {google.length > 0 && (
+            <p className="mt-1 text-xs font-medium text-muted-foreground">Google</p>
+          )}
+          {google.map((c) => (
+            <label key={c.id} className="flex min-w-0 cursor-pointer items-center gap-2 text-sm">
+              <Checkbox
+                checked={c.shown}
+                disabled={select.isPending}
+                onCheckedChange={(v) => toggle(c.id, v === true)}
+                style={
+                  c.shown ? { background: c.color, borderColor: c.color } : { borderColor: c.color }
+                }
+              />
+              <span className="truncate" title={c.name}>
+                {c.name}
+              </span>
+            </label>
+          ))}
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+function MonthGrid({
+  days,
+  anchor,
+  events,
+  onOpen,
+  onCreate,
+  onDay: openDay,
+}: {
+  days: Date[];
+  anchor: Date;
+  events: GEvent[];
+  onOpen: (e: GEvent) => void;
+  onCreate: (d: Date) => void;
+  onDay: (d: Date) => void;
+}) {
+  const today = todayISO();
+  return (
+    <div className="overflow-hidden rounded-2xl border border-border/70 bg-card shadow-soft">
+      <div className="overflow-x-auto">
+        <div className="grid min-w-[720px] grid-cols-[repeat(7,minmax(0,1fr))]">
+          {WEEKDAYS_SHORT.map((w) => (
+            <div
+              key={w}
+              className="border-b border-border/70 px-3 py-2 text-[11px] font-medium tracking-wide text-muted-foreground uppercase"
+            >
+              {w}
+            </div>
+          ))}
+          {days.map((d, i) => {
+            const list = events.filter((e) => onDay(e, d));
+            const key = iso(d);
+            const isToday = key === today;
+            return (
+              <section
+                key={key}
+                onClick={(e) => e.target === e.currentTarget && onCreate(d)}
+                className={cn(
+                  "flex min-h-32 min-w-0 cursor-pointer flex-col gap-0.5 border-border/50 p-1.5 transition-colors hover:bg-muted/30 lg:min-h-36",
+                  i % 7 !== 0 && "border-l",
+                  i >= 7 && "border-t",
+                  !isSameMonth(d, anchor) && "bg-muted/30 text-muted-foreground",
+                )}
+              >
+                <button
+                  type="button"
+                  className={cn(
+                    "mb-0.5 flex size-7 items-center justify-center rounded-full text-sm tabular-nums hover:bg-muted",
+                    isToday &&
+                      "bg-primary font-semibold text-primary-foreground hover:bg-primary/90",
+                  )}
+                  onClick={() => openDay(d)}
+                >
+                  {format(d, "d")}
+                </button>
+                {list.slice(0, MAX_IN_CELL).map((e) => (
+                  <button
+                    key={e.id}
+                    type="button"
+                    onClick={() => onOpen(e)}
+                    className="flex min-w-0 items-center gap-1.5 rounded-md px-1.5 py-0.5 text-left text-xs transition hover:bg-muted"
+                    style={
+                      e.all_day
+                        ? {
+                            background: `color-mix(in oklab, ${calColor(e.color)} 20%, var(--card))`,
+                          }
+                        : undefined
+                    }
+                  >
+                    {!e.all_day && (
+                      <span
+                        className="size-1.5 shrink-0 rounded-full"
+                        style={{ background: calColor(e.color) }}
+                      />
+                    )}
+                    {!e.all_day && (
+                      <span className="shrink-0 text-muted-foreground tabular-nums">
+                        {format(parseISO(e.start), "h:mma").toLowerCase()}
+                      </span>
+                    )}
+                    <span className="truncate font-medium">{e.title}</span>
+                  </button>
+                ))}
+                {list.length > MAX_IN_CELL && (
+                  <button
+                    type="button"
+                    className="px-1.5 text-left text-xs text-muted-foreground hover:text-foreground"
+                    onClick={() => openDay(d)}
+                  >
+                    +{list.length - MAX_IN_CELL} more
+                  </button>
+                )}
+              </section>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
 }
 
 export function CalendarPage() {
-  const status = useGoogleStatus();
-  const connected = !!status.data?.calendar;
   const [view, setViewState] = useState<View>(loadView);
-  const [anchor, setAnchor] = useState(() => new Date());
-  const [open, setOpen] = useState<GEvent | null>(null);
-  const [creating, setCreating] = useState(false);
-  const today = todayISO();
+  const [anchor, setAnchor] = useState(() => startOfDay(new Date()));
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const cals = useCalendars();
+  const update = useUpdateEvent();
+  const syncNow = useSyncNow();
 
   const setView = (v: View) => {
     setViewState(v);
@@ -394,288 +289,168 @@ export function CalendarPage() {
     }
   };
 
+  // catch up with Google when the page opens (skipped if a pass ran in the last minute)
+  const { mutate: sync } = syncNow;
+  useEffect(() => sync(60), [sync]);
+
   const days = useMemo(() => {
-    const first = view === "month" ? startOfISOWeek(startOfMonth(anchor)) : startOfISOWeek(anchor);
-    const n =
-      view === "month" ? differenceInCalendarDays(endOfISOWeek(endOfMonth(anchor)), first) + 1 : 7;
+    if (view === "day") return [anchor];
+    if (view === "week")
+      return Array.from({ length: 7 }, (_, i) => addDays(startOfISOWeek(anchor), i));
+    const first = startOfISOWeek(startOfMonth(anchor));
+    const n = differenceInCalendarDays(endOfISOWeek(endOfMonth(anchor)), first) + 1;
     return Array.from({ length: n }, (_, i) => addDays(first, i));
   }, [view, anchor]);
   const start = days[0].toISOString();
   const end = addDays(days[days.length - 1], 1).toISOString();
+  const events = useEvents(start, end);
 
-  // month filter: a year back and a year ahead
-  const months = useMemo(() => {
-    const base = startOfMonth(new Date());
-    return Array.from({ length: 25 }, (_, i) => addMonths(base, i - 12));
-  }, []);
-
-  const cals = useCalendars(connected);
-  const events = useEvents(start, end, connected);
-  const select = useSelectCalendars();
-
-  const toggleCal = (id: string, on: boolean) => {
-    const shown = (cals.data ?? []).filter((c) => c.shown).map((c) => c.id);
-    select.mutate(on ? [...shown, id] : shown.filter((x) => x !== id));
-  };
   const step = (dir: 1 | -1) =>
-    setAnchor(view === "month" ? addMonths(anchor, dir) : addDays(anchor, 7 * dir));
-
-  if (status.isPending) return <Skeleton className="h-96" />;
-  const failure = cals.error ?? events.error;
-
-  if (!connected) {
-    return (
-      <div className="grid gap-6">
-        <PageHeader title="Calendar" description="Your Google calendars inside LifeOS." />
-        <EmptyState>
-          {status.data?.configured ? (
-            <div className="grid justify-items-center gap-3">
-              <p>
-                Connect Google Calendar to see your month here and add events (interviews, focus
-                blocks).
-              </p>
-              <Button asChild>
-                <a href={CALENDAR_CONNECT_URL}>Connect Google Calendar</a>
-              </Button>
-              <p className="text-xs">
-                On the Google screen tick both Calendar checkboxes. Drive stays connected.
-              </p>
-            </div>
-          ) : (
-            "Google OAuth is not configured on the server (GOOGLE_CLIENT_ID / SECRET in .env)."
-          )}
-        </EmptyState>
-      </div>
+    setAnchor((a) =>
+      view === "month" ? addMonths(a, dir) : addDays(a, (view === "week" ? 7 : 1) * dir),
     );
-  }
+
+  const newAt = (d: Date) => {
+    const s = new Date(d);
+    s.setMinutes(0, 0, 0);
+    if (s.getHours() < 8) s.setHours(9);
+    setDraft({ mode: "new", start: s, end: new Date(s.getTime() + 3600_000), allDay: false });
+  };
+
+  // keyboard: ← → to move, t today, d/w/m views, n new event
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement;
+      if (e.metaKey || e.ctrlKey || e.altKey || draft) return;
+      if (t.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName)) return;
+      const k = e.key.toLowerCase();
+      if (e.key === "ArrowLeft") step(-1);
+      else if (e.key === "ArrowRight") step(1);
+      else if (k === "t") setAnchor(startOfDay(new Date()));
+      else if (k === "d") setView("day");
+      else if (k === "w") setView("week");
+      else if (k === "m") setView("month");
+      else if (k === "n") newAt(new Date());
+      else return;
+      e.preventDefault();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
 
   const title =
     view === "month"
       ? format(anchor, "MMMM yyyy")
-      : `${format(days[0], "MMM d")} – ${format(days[6], "MMM d, yyyy")}`;
-  const isCurrent =
-    view === "month"
-      ? format(anchor, "yyyy-MM") === today.slice(0, 7)
-      : iso(startOfISOWeek(anchor)) === iso(startOfISOWeek(new Date()));
-  const eventsOn = (d: Date) => (events.data ?? []).filter((e) => onDay(e, d));
+      : view === "week"
+        ? isSameMonth(days[0], days[6])
+          ? format(days[0], "MMMM yyyy")
+          : `${format(days[0], "MMM")} – ${format(days[6], "MMM yyyy")}`
+        : format(anchor, "EEEE, MMMM d");
+  const list = events.data ?? [];
+  const openDay = (d: Date) => {
+    setAnchor(startOfDay(d));
+    setView("day");
+  };
 
   return (
-    <div className="grid gap-6">
-      <PageHeader
-        title="Calendar"
-        description={title}
-        actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <ToggleGroup
-              type="single"
-              variant="outline"
-              value={view}
-              onValueChange={(v) => v && setView(v as View)}
-            >
-              <ToggleGroupItem value="month" className="px-3">
-                Month
-              </ToggleGroupItem>
-              <ToggleGroupItem value="week" className="px-3">
-                Week
-              </ToggleGroupItem>
-            </ToggleGroup>
-            <Select
-              value={format(anchor, "yyyy-MM")}
-              onValueChange={(v) => {
-                setAnchor(parseISO(`${v}-01`));
-                setView("month");
-              }}
-            >
-              <SelectTrigger className="w-44" aria-label="Month">
-                <SelectValue>{format(anchor, "MMMM yyyy")}</SelectValue>
-              </SelectTrigger>
-              <SelectContent>
-                {months.map((m) => (
-                  <SelectItem key={iso(m)} value={format(m, "yyyy-MM")}>
-                    {format(m, "MMMM yyyy")}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Button
-              variant="outline"
-              size="icon"
-              aria-label={view === "month" ? "Previous month" : "Previous week"}
-              onClick={() => step(-1)}
-            >
-              <ChevronLeft />
-            </Button>
-            <Button variant="outline" onClick={() => setAnchor(new Date())} disabled={isCurrent}>
-              Today
-            </Button>
-            <Button
-              variant="outline"
-              size="icon"
-              aria-label={view === "month" ? "Next month" : "Next week"}
-              onClick={() => step(1)}
-            >
-              <ChevronRight />
-            </Button>
-            <Popover>
-              <PopoverTrigger asChild>
-                <Button variant="outline" size="icon" aria-label="Calendars to show">
-                  <Settings2 />
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent align="end" className="w-72">
-                <p className="mb-3 text-sm font-medium">Calendars to show</p>
-                <div className="grid gap-2">
-                  {cals.isError ? (
-                    <p className="text-xs text-muted-foreground">Unavailable</p>
-                  ) : cals.isPending ? (
-                    <Skeleton className="h-16" />
-                  ) : (
-                    cals.data?.map((c) => (
-                      <label key={c.id} className="flex min-w-0 items-center gap-2 text-sm">
-                        <Checkbox
-                          checked={c.shown}
-                          onCheckedChange={(v) => toggleCal(c.id, v === true)}
-                          style={
-                            c.shown
-                              ? { background: c.color, borderColor: c.color }
-                              : { borderColor: c.color }
-                          }
-                        />
-                        <span className="truncate" title={c.name}>
-                          {c.name}
-                        </span>
-                      </label>
-                    ))
-                  )}
-                </div>
-              </PopoverContent>
-            </Popover>
-            <Button onClick={() => setCreating(true)} disabled={!cals.data}>
-              <Plus /> Event
-            </Button>
-          </div>
-        }
-      />
+    <div className="grid gap-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="mr-auto flex items-center gap-1">
+          <h1 className="mr-2 text-[26px] leading-tight font-semibold tracking-tight">{title}</h1>
+        </div>
+        <SyncPill />
+        <div className="flex items-center rounded-lg border bg-card shadow-xs">
+          <Button variant="ghost" size="icon-sm" aria-label="Previous" onClick={() => step(-1)}>
+            <ChevronLeft />
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="px-2.5"
+            onClick={() => setAnchor(startOfDay(new Date()))}
+          >
+            Today
+          </Button>
+          <Button variant="ghost" size="icon-sm" aria-label="Next" onClick={() => step(1)}>
+            <ChevronRight />
+          </Button>
+        </div>
+        <ToggleGroup
+          type="single"
+          variant="outline"
+          value={view}
+          onValueChange={(v) => v && setView(v as View)}
+          className="bg-card"
+        >
+          <ToggleGroupItem value="day" className="px-3">
+            Day
+          </ToggleGroupItem>
+          <ToggleGroupItem value="week" className="px-3">
+            Week
+          </ToggleGroupItem>
+          <ToggleGroupItem value="month" className="px-3">
+            Month
+          </ToggleGroupItem>
+        </ToggleGroup>
+        <CalendarsPopover />
+        <Button onClick={() => newAt(view === "day" ? anchor : new Date())} disabled={!cals.data}>
+          <Plus /> New
+        </Button>
+      </div>
 
-      {failure && (
+      {events.isError && (
         <div
           role="alert"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-destructive/40 bg-destructive/5 p-3 text-sm"
         >
-          <span className="min-w-0 break-words">
-            Couldn't load Google Calendar: {failure.message}
-          </span>
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => void Promise.all([cals.refetch(), events.refetch()])}
-          >
+          <span className="min-w-0 break-words">Couldn't load events: {events.error.message}</span>
+          <Button size="sm" variant="outline" onClick={() => void events.refetch()}>
             Retry
           </Button>
         </div>
       )}
 
       {events.isPending && !events.isError ? (
-        <Skeleton className="h-[70vh]" />
+        <Skeleton className="h-[calc(100svh-11.5rem)] rounded-2xl" />
       ) : view === "month" ? (
-        <div className="overflow-x-auto">
-          <div className="grid min-w-[720px] grid-cols-[repeat(7,minmax(0,1fr))] gap-1.5">
-            {WEEKDAYS_SHORT.map((w) => (
-              <div key={w} className="px-2 text-xs font-medium text-muted-foreground">
-                {w}
-              </div>
-            ))}
-            {days.map((d) => {
-              const list = eventsOn(d);
-              const key = iso(d);
-              const inMonth = isSameMonth(d, anchor);
-              return (
-                <section
-                  key={key}
-                  className={cn(
-                    "flex min-h-36 min-w-0 flex-col gap-1 rounded-lg border p-1.5 lg:min-h-40",
-                    !inMonth && "bg-muted/30 opacity-60",
-                    key === today && "border-primary ring-1 ring-primary",
-                  )}
-                >
-                  <button
-                    type="button"
-                    className={cn(
-                      "flex size-7 items-center justify-center rounded-full text-sm hover:bg-muted",
-                      key === today &&
-                        "bg-primary font-semibold text-primary-foreground hover:bg-primary",
-                    )}
-                    title="Open this week"
-                    onClick={() => {
-                      setAnchor(d);
-                      setView("week");
-                    }}
-                  >
-                    {format(d, "d")}
-                  </button>
-                  {list.slice(0, MAX_IN_CELL).map((e) => (
-                    <EventChip key={`${e.calendar_id}/${e.id}`} e={e} onOpen={setOpen} compact />
-                  ))}
-                  {list.length > MAX_IN_CELL && (
-                    <button
-                      type="button"
-                      className="px-1.5 text-left text-xs text-muted-foreground hover:underline"
-                      onClick={() => {
-                        setAnchor(d);
-                        setView("week");
-                      }}
-                    >
-                      +{list.length - MAX_IN_CELL} more
-                    </button>
-                  )}
-                </section>
-              );
-            })}
-          </div>
-        </div>
+        <MonthGrid
+          days={days}
+          anchor={anchor}
+          events={list}
+          onOpen={(e) => setDraft({ mode: "edit", event: e })}
+          onCreate={(d) => newAt(new Date(d.getFullYear(), d.getMonth(), d.getDate(), 9))}
+          onDay={openDay}
+        />
       ) : (
-        <div className="grid gap-2 md:grid-cols-[repeat(7,minmax(0,1fr))]">
-          {days.map((d) => {
-            const list = eventsOn(d);
-            const isToday = iso(d) === today;
-            return (
-              <section
-                key={iso(d)}
-                className={cn(
-                  "flex min-h-40 min-w-0 flex-col gap-2 rounded-lg border p-2.5 md:min-h-[32rem]",
-                  isToday && "border-primary ring-1 ring-primary",
-                )}
-              >
-                <h2 className="flex items-baseline gap-1.5">
-                  <span className="text-xs text-muted-foreground uppercase">
-                    {format(d, "EEE")}
-                  </span>
-                  <span className={cn("text-2xl font-semibold", isToday && "text-primary")}>
-                    {format(d, "d")}
-                  </span>
-                </h2>
-                {list.length === 0 ? (
-                  <span className="text-xs text-muted-foreground/60">No events</span>
-                ) : (
-                  list.map((e) => (
-                    <EventChip key={`${e.calendar_id}/${e.id}`} e={e} onOpen={setOpen} />
-                  ))
-                )}
-              </section>
-            );
-          })}
-        </div>
-      )}
-
-      <EventDialog event={open} calendars={cals.data ?? []} onClose={() => setOpen(null)} />
-      {creating && cals.data && (
-        <NewEventDialog
-          open
-          onOpenChange={setCreating}
-          calendars={cals.data}
-          defaultDay={isCurrent ? today : iso(view === "month" ? startOfMonth(anchor) : days[0])}
+        <TimeGrid
+          key={view}
+          days={days}
+          events={list}
+          onDayClick={view === "week" ? openDay : undefined}
+          onOpen={(e) => setDraft({ mode: "edit", event: e })}
+          onCreate={(s, e, allDay) => setDraft({ mode: "new", start: s, end: e, allDay })}
+          onMove={(ev, s, e) =>
+            update.mutate({
+              id: ev.id,
+              patch: { start: s.toISOString(), end: e.toISOString() },
+              optimistic: { start: s.toISOString(), end: e.toISOString() },
+            })
+          }
         />
       )}
+
+      {draft && cals.data && (
+        <EventDialog
+          key={draft.mode === "edit" ? draft.event.id : "new"}
+          draft={draft}
+          calendars={cals.data}
+          onClose={() => setDraft(null)}
+        />
+      )}
+      <p className="text-xs text-muted-foreground">
+        Drag on the grid to create, drag an event to move it, pull its bottom edge to resize. Keys:
+        ← → · T today · D / W / M · N new.
+      </p>
     </div>
   );
 }

@@ -24,7 +24,9 @@ TOKEN_URL = "https://oauth2.googleapis.com/token"
 
 
 class GoogleError(Exception):
-    pass
+    def __init__(self, message: str, status: int | None = None):
+        super().__init__(message)
+        self.status = status
 
 
 def _fernet() -> Fernet:
@@ -122,7 +124,7 @@ class GoogleApi:
                 **kw,
             )
         if r.status_code >= 400:
-            raise GoogleError(self._explain(r))
+            raise GoogleError(self._explain(r), status=r.status_code)
         return r
 
 
@@ -133,14 +135,16 @@ class Calendar(GoogleApi):
         r = await self._req("GET", f"{CALENDAR_API}/users/me/calendarList")
         return r.json().get("items", [])
 
-    async def events(self, calendar_id: str, time_min: str, time_max: str) -> list[dict]:
+    async def events(
+        self, calendar_id: str, time_min: str, time_max: str, max_items: int = 1000
+    ) -> list[dict]:
         out: list[dict] = []
         params = {
             "timeMin": time_min,
             "timeMax": time_max,
             "singleEvents": "true",
             "orderBy": "startTime",
-            "maxResults": "250",
+            "maxResults": "2500",
         }
         while True:
             r = await self._req(
@@ -148,7 +152,7 @@ class Calendar(GoogleApi):
             )
             data = r.json()
             out += data.get("items", [])
-            if not data.get("nextPageToken") or len(out) >= 1000:
+            if not data.get("nextPageToken") or len(out) >= max_items:
                 return out
             params["pageToken"] = data["nextPageToken"]
 
@@ -158,8 +162,20 @@ class Calendar(GoogleApi):
         )
         return r.json()
 
-    async def delete_event(self, calendar_id: str, event_id: str) -> None:
-        await self._req(
-            "DELETE",
+    async def patch_event(self, calendar_id: str, event_id: str, body: dict) -> dict:
+        r = await self._req(
+            "PATCH",
             f"{CALENDAR_API}/calendars/{quote(calendar_id)}/events/{quote(event_id)}",
+            json=body,
         )
+        return r.json()
+
+    async def delete_event(self, calendar_id: str, event_id: str) -> None:
+        try:
+            await self._req(
+                "DELETE",
+                f"{CALENDAR_API}/calendars/{quote(calendar_id)}/events/{quote(event_id)}",
+            )
+        except GoogleError as e:
+            if e.status not in (404, 410):  # already gone counts as deleted
+                raise

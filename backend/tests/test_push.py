@@ -1,9 +1,7 @@
 from datetime import UTC, datetime, timedelta
 
-import httpx
 import pytest
 
-from app.modules.google import client as google
 from app.modules.push import service
 
 pytestmark = pytest.mark.usefixtures("bypass_auth")
@@ -115,53 +113,47 @@ async def test_evening_habits_reminder_once(client, pushes):
     await client.delete(f"/dashboard/habits/{hid}")
 
 
-async def test_calendar_reminder(client, pushes, monkeypatch):
+async def test_calendar_reminder(client, pushes):
+    from sqlalchemy import delete
+
     from app.db import SessionLocal
-    from app.modules.calendar import router as cal_router
-    from app.modules.google.models import GoogleAccount
+    from app.modules.calendar.models import CalendarEvent
 
     sent, _ = pushes
     await _reset(client)
     await client.post("/push/subscribe", json=SUB)
     now = datetime(2026, 11, 18, 15, 0, tzinfo=UTC)
-    soon = (now + timedelta(minutes=8)).isoformat()
-
-    def handler(req: httpx.Request) -> httpx.Response:
-        if req.url.host == "oauth2.googleapis.com":
-            return httpx.Response(200, json={"access_token": "at", "expires_in": 3600})
-        if req.url.path.endswith("/calendarList"):
-            return httpx.Response(200, json={"items": [{"id": "me", "primary": True}]})
-        return httpx.Response(
-            200,
-            json={
-                "items": [
-                    {
-                        "id": "e1",
-                        "summary": "Interview: Acme",
-                        "start": {"dateTime": soon},
-                        "end": {"dateTime": soon},
-                        "status": "confirmed",
-                    },
-                    {"id": "e2", "summary": "Holiday", "start": {"date": "2026-11-18"}},
-                ]
-            },
-        )
-
-    monkeypatch.setattr(
-        cal_router, "_http", lambda: httpx.AsyncClient(transport=httpx.MockTransport(handler))
-    )
+    soon = now + timedelta(minutes=8)
     me = (await client.get("/auth/me")).json()
     async with SessionLocal() as db:
-        await db.merge(
-            GoogleAccount(
-                user_id=me["id"],
-                refresh_token_enc=google.encrypt("rt"),
-                scopes=" ".join(google.CALENDAR_SCOPES),
-            )
+        await db.execute(delete(CalendarEvent).where(CalendarEvent.user_id == me["id"]))
+        db.add_all(
+            [
+                CalendarEvent(
+                    user_id=me["id"],
+                    title="Interview: Acme",
+                    all_day=False,
+                    start_at=soon,
+                    end_at=soon + timedelta(hours=1),
+                    editable=True,
+                    dirty=False,
+                    deleted=False,
+                ),
+                CalendarEvent(
+                    user_id=me["id"],
+                    title="Holiday",
+                    all_day=True,
+                    start_date=now.date(),
+                    end_date=now.date() + timedelta(days=1),
+                    editable=True,
+                    dirty=False,
+                    deleted=False,
+                ),
+            ]
         )
         await db.commit()
         assert await service.calendar_reminders(db, now) == 1
         assert await service.calendar_reminders(db, now) == 0
-        await db.delete(await db.get(GoogleAccount, me["id"]))
+        await db.execute(delete(CalendarEvent).where(CalendarEvent.user_id == me["id"]))
         await db.commit()
     assert "Interview: Acme" in sent[-1]["payload"] and "in 8 min" in sent[-1]["payload"]

@@ -680,6 +680,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/calendar/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sync Status */
+        get: operations["sync_status_calendar_sync_get"];
+        put?: never;
+        /**
+         * Sync Now
+         * @description Sync with Google now; with max_age (seconds), only if the last pass is older.
+         */
+        post: operations["sync_now_calendar_sync_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/calendar/events": {
         parameters: {
             query?: never;
@@ -692,11 +713,28 @@ export interface paths {
         put?: never;
         /** Create Event */
         post: operations["create_event_calendar_events_post"];
-        /** Delete Event */
-        delete: operations["delete_event_calendar_events_delete"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/calendar/events/{event_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Event */
+        delete: operations["delete_event_calendar_events__event_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Event */
+        patch: operations["update_event_calendar_events__event_id__patch"];
         trace?: never;
     };
     "/push/config": {
@@ -855,7 +893,7 @@ export interface components {
         CalEventIn: {
             /**
              * Calendar Id
-             * @default primary
+             * @default lifeos
              */
             calendar_id?: string;
             /** Title */
@@ -877,15 +915,19 @@ export interface components {
             description?: string | null;
             /** Location */
             location?: string | null;
+            /** Color */
+            color?: string | null;
         };
         /** CalEventOut */
         CalEventOut: {
             /** Id */
-            id: string;
+            id: number;
             /** Calendar Id */
             calendar_id: string;
             /** Title */
             title: string;
+            /** Description */
+            description: string | null;
             /** Start */
             start: string;
             /** End */
@@ -900,6 +942,36 @@ export interface components {
             meet_url: string | null;
             /** Color */
             color: string;
+            /** Editable */
+            editable: boolean;
+            /**
+             * Sync
+             * @enum {string}
+             */
+            sync: "local" | "pending" | "synced";
+        };
+        /** CalEventPatch */
+        CalEventPatch: {
+            /** Calendar Id */
+            calendar_id?: string | null;
+            /** Title */
+            title?: string | null;
+            /** All Day */
+            all_day?: boolean | null;
+            /** Start */
+            start?: string | null;
+            /** End */
+            end?: string | null;
+            /** Start Date */
+            start_date?: string | null;
+            /** End Date */
+            end_date?: string | null;
+            /** Description */
+            description?: string | null;
+            /** Location */
+            location?: string | null;
+            /** Color */
+            color?: string | null;
         };
         /** CalendarOut */
         CalendarOut: {
@@ -915,6 +987,8 @@ export interface components {
             writable: boolean;
             /** Shown */
             shown: boolean;
+            /** Google */
+            google: boolean;
         };
         /** CategoryOut */
         CategoryOut: {
@@ -1502,6 +1576,17 @@ export interface components {
             keys: components["schemas"]["Keys"];
             /** User Agent */
             user_agent?: string | null;
+        };
+        /** SyncStatus */
+        SyncStatus: {
+            /** Connected */
+            connected: boolean;
+            /** Last Synced At */
+            last_synced_at: string | null;
+            /** Error */
+            error: string | null;
+            /** Pending */
+            pending: number;
         };
         /**
          * TargetDirection
@@ -3299,6 +3384,57 @@ export interface operations {
             };
         };
     };
+    sync_status_calendar_sync_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncStatus"];
+                };
+            };
+        };
+    };
+    sync_now_calendar_sync_post: {
+        parameters: {
+            query?: {
+                max_age?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncStatus"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     events_calendar_events_get: {
         parameters: {
             query: {
@@ -3364,14 +3500,13 @@ export interface operations {
             };
         };
     };
-    delete_event_calendar_events_delete: {
+    delete_event_calendar_events__event_id__delete: {
         parameters: {
-            query: {
-                calendar_id: string;
-                event_id: string;
-            };
+            query?: never;
             header?: never;
-            path?: never;
+            path: {
+                event_id: number;
+            };
             cookie?: never;
         };
         requestBody?: never;
@@ -3382,6 +3517,41 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_event_calendar_events__event_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                event_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CalEventPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalEventOut"];
+                };
             };
             /** @description Validation Error */
             422: {

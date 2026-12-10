@@ -1,5 +1,5 @@
 import { Link, Outlet, useRouterState } from "@tanstack/react-router";
-import { Bell, LogOut, Menu } from "lucide-react";
+import { Bell, LogOut, Menu, Sparkles } from "lucide-react";
 import { useState } from "react";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -26,10 +26,10 @@ import { NAV_GROUPS } from "./nav";
 
 function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
   return (
-    <nav className="flex flex-col gap-5">
+    <nav className="flex flex-col gap-6">
       {NAV_GROUPS.map((group) => (
-        <div key={group.label} className="flex flex-col gap-1">
-          <div className="px-3 pb-1 text-xs font-medium tracking-wide text-muted-foreground/80 uppercase">
+        <div key={group.label} className="flex flex-col gap-0.5">
+          <div className="px-3 pb-1.5 text-[11px] font-semibold tracking-wider text-muted-foreground/70 uppercase">
             {group.label}
           </div>
           {group.items.map(({ to, label, icon: Icon }) => (
@@ -38,9 +38,9 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
               to={to}
               onClick={onNavigate}
               activeOptions={{ exact: to === "/" }}
-              className="flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground data-[status=active]:bg-sidebar-accent data-[status=active]:text-sidebar-accent-foreground"
+              className="group flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-sidebar-foreground/75 transition-all duration-200 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground data-[status=active]:bg-sidebar-accent data-[status=active]:text-sidebar-accent-foreground"
             >
-              <Icon className="size-4" />
+              <Icon className="size-[18px] text-muted-foreground transition-colors group-hover:text-sidebar-foreground group-data-[status=active]:text-primary" />
               {label}
             </Link>
           ))}
@@ -53,7 +53,23 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
 const WIDE_PAGES = new Set(["/tasks", "/calendar", "/interviews"]);
 
 function Brand() {
-  return <div className="px-3 text-lg font-semibold tracking-tight">LifeOS</div>;
+  return (
+    <div className="flex items-center gap-2.5 px-2">
+      <div className="flex size-8 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-[oklch(0.65_0.2_320)] text-primary-foreground shadow-soft">
+        <Sparkles className="size-4" />
+      </div>
+      <span className="text-[17px] font-semibold tracking-tight">LifeOS</span>
+    </div>
+  );
+}
+
+function pageTitle(pathname: string): string {
+  for (const g of NAV_GROUPS) {
+    for (const i of g.items) {
+      if (i.to === pathname || (i.to !== "/" && pathname.startsWith(i.to))) return i.label;
+    }
+  }
+  return "";
 }
 
 export function AppLayout() {
@@ -87,13 +103,13 @@ export function AppLayout() {
   return (
     <TimerProvider>
       <div className="flex min-h-svh bg-background">
-        <aside className="hidden w-60 shrink-0 flex-col gap-6 border-r border-sidebar-border bg-sidebar p-4 md:flex">
+        <aside className="sticky top-0 hidden h-svh w-60 shrink-0 flex-col gap-7 border-r border-sidebar-border bg-sidebar px-3 py-5 md:flex">
           <Brand />
           <NavLinks />
         </aside>
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="flex h-[calc(3.5rem+env(safe-area-inset-top))] items-center gap-2 border-b px-4 pt-[env(safe-area-inset-top)]">
+          <header className="sticky top-0 z-30 flex h-[calc(3.5rem+env(safe-area-inset-top))] items-center gap-2 border-b border-border/60 bg-background/80 px-4 pt-[env(safe-area-inset-top)] backdrop-blur-xl md:px-8">
             <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
               <SheetTrigger asChild>
                 <Button variant="ghost" size="icon" className="md:hidden" aria-label="Menu">
@@ -102,7 +118,7 @@ export function AppLayout() {
               </SheetTrigger>
               <SheetContent
                 side="left"
-                className="w-64 gap-6 p-4 pt-[calc(1rem+env(safe-area-inset-top))]"
+                className="w-64 gap-7 bg-sidebar px-3 py-5 pt-[calc(1.25rem+env(safe-area-inset-top))]"
               >
                 <SheetTitle asChild>
                   <div>
@@ -112,6 +128,7 @@ export function AppLayout() {
                 <NavLinks onNavigate={() => setMobileOpen(false)} />
               </SheetContent>
             </Sheet>
+            <span className="text-sm font-medium text-muted-foreground">{pageTitle(pathname)}</span>
 
             <div className="ml-auto flex items-center gap-1">
               <TimerPill />
@@ -143,11 +160,13 @@ export function AppLayout() {
 
           <main
             className={cn(
-              "mx-auto w-full flex-1 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] md:p-8",
+              "mx-auto w-full flex-1 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] md:px-8 md:py-7",
               !wide && "max-w-6xl",
             )}
           >
-            <Outlet />
+            <div key={pathname} className="animate-fade-up">
+              <Outlet />
+            </div>
           </main>
         </div>
       </div>

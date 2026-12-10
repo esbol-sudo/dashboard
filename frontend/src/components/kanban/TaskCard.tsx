@@ -1,63 +1,115 @@
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { AlertCircle, Calendar } from "lucide-react";
+import { AlignLeft, CalendarDays, Check, Flag } from "lucide-react";
+import type { CSSProperties } from "react";
 
 import type { Task } from "@/api/client";
-import { Badge } from "@/components/ui/badge";
+import { labelColor, seriesVar } from "@/lib/colors";
 import { fmtDay, todayISO } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 
 import { PRIORITIES } from "./priorities";
 
-function PriorityMark({ priority }: { priority: number }) {
-  if (!priority) return null;
-  const label = PRIORITIES[priority].label;
-  // bars, not colour: priority reads in any theme / for colour-blind users
+const PRIORITY_COLOR = ["", "blue", "orange", "red"] as const;
+
+export function LabelChip({ label, className }: { label: string; className?: string }) {
+  const c = seriesVar(labelColor(label));
   return (
-    <span className="flex items-end gap-px" title={label} aria-label={`Priority: ${label}`}>
-      {[1, 2, 3].map((i) => (
-        <span
-          key={i}
-          className={cn("w-1 rounded-sm", i <= priority ? "bg-foreground/70" : "bg-foreground/15")}
-          style={{ height: 4 + i * 3 }}
-        />
-      ))}
+    <span
+      className={cn("rounded-md px-1.5 py-px text-[11px] font-medium", className)}
+      style={{
+        background: `color-mix(in oklab, ${c} 16%, transparent)`,
+        color: `color-mix(in oklab, ${c} 75%, var(--foreground))`,
+      }}
+    >
+      {label}
     </span>
   );
 }
 
-export function TaskCardBody({ task, done }: { task: Task; done?: boolean }) {
+export function TaskCardBody({
+  task,
+  done,
+  onComplete,
+}: {
+  task: Task;
+  done?: boolean;
+  onComplete?: () => void;
+}) {
   const today = todayISO();
   const overdue = !done && task.due_date !== null && task.due_date < today;
   const dueToday = !done && task.due_date === today;
+  const pc = task.priority ? seriesVar(PRIORITY_COLOR[task.priority]) : undefined;
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex items-start justify-between gap-2">
-        <span className={cn("text-sm leading-snug", done && "text-muted-foreground line-through")}>
+      {task.labels.length > 0 && (
+        <div className="flex flex-wrap gap-1">
+          {task.labels.map((l) => (
+            <LabelChip key={l} label={l} />
+          ))}
+        </div>
+      )}
+      <div className="flex items-start gap-2">
+        {onComplete && (
+          <button
+            type="button"
+            aria-label={done ? "Done" : "Mark as done"}
+            title={done ? "Done" : "Mark as done"}
+            disabled={done}
+            onPointerDown={(e) => e.stopPropagation()}
+            onClick={(e) => {
+              e.stopPropagation();
+              onComplete();
+            }}
+            className={cn(
+              "mt-px flex size-[18px] shrink-0 items-center justify-center rounded-full border-[1.5px] transition-all",
+              done
+                ? "border-[var(--series-green)] bg-[var(--series-green)] text-white"
+                : "border-muted-foreground/40 text-transparent hover:border-[var(--series-green)] hover:text-[var(--series-green)]",
+            )}
+          >
+            <Check className="size-3" strokeWidth={3} />
+          </button>
+        )}
+        <span
+          className={cn(
+            "min-w-0 flex-1 text-sm leading-snug font-medium break-words",
+            done && "text-muted-foreground line-through decoration-muted-foreground/50",
+          )}
+        >
           {task.title}
         </span>
-        <PriorityMark priority={task.priority} />
       </div>
-      {(task.due_date || task.labels.length > 0) && (
-        <div className="flex flex-wrap items-center gap-1.5">
+      {(task.due_date || task.priority > 0 || task.description) && (
+        <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+          {task.priority > 0 && (
+            <span
+              className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-medium"
+              style={{ background: `color-mix(in oklab, ${pc} 14%, transparent)`, color: pc }}
+              title={`Priority: ${PRIORITIES[task.priority].label}`}
+            >
+              <Flag className="size-3" />
+              {PRIORITIES[task.priority].label}
+            </span>
+          )}
           {task.due_date && (
             <span
               className={cn(
-                "inline-flex items-center gap-1 text-xs",
-                overdue ? "font-medium text-destructive" : "text-muted-foreground",
-                dueToday && "font-medium text-foreground",
+                "inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 tabular-nums",
+                overdue
+                  ? "bg-destructive/10 font-medium text-destructive"
+                  : dueToday
+                    ? "bg-primary/10 font-medium text-primary"
+                    : "bg-muted text-muted-foreground",
               )}
             >
-              {overdue ? <AlertCircle className="size-3" /> : <Calendar className="size-3" />}
-              {overdue ? "overdue, " : dueToday ? "today, " : ""}
-              {fmtDay(task.due_date)}
+              <CalendarDays className="size-3" />
+              {dueToday ? "Today" : fmtDay(task.due_date)}
             </span>
           )}
-          {task.labels.map((l) => (
-            <Badge key={l} variant="secondary" className="px-1.5 py-0 text-[11px] font-normal">
-              {l}
-            </Badge>
-          ))}
+          {task.description && (
+            <AlignLeft className="size-3.5 text-muted-foreground" aria-label="Has description" />
+          )}
         </div>
       )}
     </div>
@@ -68,31 +120,46 @@ export function SortableTaskCard({
   task,
   done,
   onOpen,
+  onComplete,
 }: {
   task: Task;
   done: boolean;
   onOpen: (t: Task) => void;
+  onComplete?: (t: Task) => void;
 }) {
+  const temp = task.id < 0; // optimistic, not saved yet
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: task.id,
+    disabled: temp,
   });
+  const style: CSSProperties = {
+    transform: CSS.Translate.toString(transform),
+    transition,
+  };
   return (
     <div
       ref={setNodeRef}
-      style={{ transform: CSS.Translate.toString(transform), transition }}
+      style={style}
       {...attributes}
       {...listeners}
-      onClick={() => onOpen(task)}
+      onClick={() => !temp && onOpen(task)}
       onKeyDown={(e) => {
         listeners?.onKeyDown?.(e);
-        if (e.key === "Enter" && !e.defaultPrevented) onOpen(task);
+        if (e.key === "Enter" && !e.defaultPrevented && !temp) onOpen(task);
       }}
       className={cn(
-        "cursor-grab rounded-lg border bg-card p-3 shadow-xs transition-shadow select-none hover:shadow-sm active:cursor-grabbing",
-        isDragging && "opacity-40",
+        "group cursor-grab touch-manipulation rounded-xl border border-border/70 bg-card p-3 shadow-soft transition-[box-shadow,border-color,opacity] duration-200 outline-none select-none hover:border-primary/30 hover:shadow-md focus-visible:ring-2 focus-visible:ring-ring active:cursor-grabbing",
+        isDragging && "border-dashed border-primary/40 bg-primary/5 opacity-50 shadow-none",
+        temp && "opacity-60",
       )}
     >
-      <TaskCardBody task={task} done={done} />
+      <div className={cn(isDragging && "invisible")}>
+        <TaskCardBody
+          task={task}
+          done={done}
+          onComplete={onComplete ? () => onComplete(task) : undefined}
+        />
+      </div>
     </div>
   );
 }

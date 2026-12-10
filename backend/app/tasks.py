@@ -46,7 +46,7 @@ async def push_timer(user_id: int, token: str, title: str, body: str) -> int:
 @task_app.periodic(cron="*/5 * * * *", periodic_id="push_calendar")
 @task_app.task(name="push.calendar", queue="default", queueing_lock="push_calendar")
 async def push_calendar(timestamp: int | None = None) -> int:
-    """Push before Google Calendar events start."""
+    """Push before calendar events start."""
     from app.db import SessionLocal
     from app.modules.push.service import calendar_reminders
 
@@ -65,6 +65,30 @@ async def push_daily(timestamp: int | None = None) -> int:
         n = await daily_reminders(db)
         await forget_old_sent(db)
         return n
+
+
+# ------------------------------------------------------------------ calendar
+
+
+@task_app.task(name="calendar.sync", queue="default", retry=2)
+async def calendar_sync(user_id: int) -> bool:
+    """Push a user's calendar edits to Google and pull Google's changes."""
+    from app.db import SessionLocal
+    from app.modules.calendar.sync import sync_user
+
+    async with SessionLocal() as db:
+        return await sync_user(db, user_id)
+
+
+@task_app.periodic(cron="*/5 * * * *", periodic_id="calendar_sync_all")
+@task_app.task(name="calendar.sync_all", queue="default", queueing_lock="calendar_sync_all")
+async def calendar_sync_all(timestamp: int | None = None) -> int:
+    """Every 5 minutes: two-way sync for everyone with Google Calendar connected."""
+    from app.db import SessionLocal
+    from app.modules.calendar.sync import sync_all
+
+    async with SessionLocal() as db:
+        return await sync_all(db)
 
 
 # ------------------------------------------------------------------ interviews

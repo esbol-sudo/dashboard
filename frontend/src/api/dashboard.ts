@@ -181,12 +181,45 @@ export function useBoard(id: number | undefined) {
   });
 }
 
+let tempId = -1;
+
+/** Create a task; it shows at the bottom of its column right away. */
 export function useCreateTask(boardId: number) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (body: { column_id: number; title: string }) =>
       unwrap(await api.POST("/dashboard/tasks", { body })),
-    onSuccess: () =>
+    onMutate: async (body) => {
+      const key = qk.board(boardId);
+      await qc.cancelQueries({ queryKey: key });
+      const previous = qc.getQueryData<BoardDetail>(key);
+      if (previous) {
+        const now = new Date().toISOString();
+        const temp: Task = {
+          id: tempId--,
+          column_id: body.column_id,
+          title: body.title,
+          description: null,
+          priority: 0,
+          due_date: null,
+          labels: [],
+          position: Number.MAX_SAFE_INTEGER,
+          completed_at: null,
+          created_at: now,
+        } as Task;
+        qc.setQueryData<BoardDetail>(key, {
+          ...previous,
+          columns: previous.columns.map((c) =>
+            c.id === body.column_id ? { ...c, tasks: [...(c.tasks ?? []), temp] } : c,
+          ),
+        });
+      }
+      return { previous };
+    },
+    onError: (_e, _v, ctx) => {
+      if (ctx?.previous) qc.setQueryData(qk.board(boardId), ctx.previous);
+    },
+    onSettled: () =>
       Promise.all([qc.invalidateQueries({ queryKey: qk.board(boardId) }), invalidate(qc, "today")]),
   });
 }
@@ -266,6 +299,38 @@ export function useCreateColumn(boardId: number) {
           params: { path: { board_id: boardId } },
           body: { name },
         }),
+      ),
+    onSuccess: () => qc.invalidateQueries({ queryKey: qk.board(boardId) }),
+  });
+}
+
+export function useUpdateColumn(boardId: number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      id,
+      patch,
+    }: {
+      id: number;
+      patch: { name?: string; is_done?: boolean; wip_limit?: number | null; position?: number };
+    }) =>
+      unwrap(
+        await api.PATCH("/dashboard/columns/{column_id}", {
+          params: { path: { column_id: id } },
+          body: patch,
+        }),
+      ),
+    onSuccess: () =>
+      Promise.all([qc.invalidateQueries({ queryKey: qk.board(boardId) }), invalidate(qc, "today")]),
+  });
+}
+
+export function useDeleteColumn(boardId: number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: number) =>
+      unwrap(
+        await api.DELETE("/dashboard/columns/{column_id}", { params: { path: { column_id: id } } }),
       ),
     onSuccess: () => qc.invalidateQueries({ queryKey: qk.board(boardId) }),
   });
