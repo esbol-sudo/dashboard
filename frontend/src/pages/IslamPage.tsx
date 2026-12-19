@@ -4,6 +4,7 @@ import { useDhikrs, useHadiths, useRamadan, useReadings, useSavedAyahs } from "@
 import { EmptyState, PageHeader, StatTile } from "@/components/common";
 import { DhikrTab } from "@/components/islam/DhikrTab";
 import { HadithTab } from "@/components/islam/HadithTab";
+import { PrayerTimes } from "@/components/islam/PrayerTimes";
 import { fmtPlace, stoppedAt } from "@/components/islam/quran";
 import { QuranTab } from "@/components/islam/QuranTab";
 import { currentPeriod, daysUntil } from "@/components/islam/ramadan";
@@ -44,22 +45,23 @@ export function IslamPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title={tr("Islam")} description={tr("Dhikr, Quran, Ramadan and hadiths.")} />
+      <PageHeader
+        title={tr("Islam")}
+        description={tr("Prayer times, dhikr, Quran, Ramadan and hadiths.")}
+      />
       {failed && (
         <EmptyState>
           {tr("Some of your data didn't load. Reload the page to try again.")}
         </EmptyState>
       )}
 
+      <PrayerTimes />
+
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile
           label={tr("Dhikr today")}
-          value={said}
-          hint={
-            dhikrs.data?.length
-              ? tr("{0} of {1} goals reached", done, dhikrs.data.length)
-              : undefined
-          }
+          value={dhikrs.data?.length ? `${done} / ${dhikrs.data.length}` : "—"}
+          hint={dhikrs.data?.length ? tr("said: {0}", said) : tr("make your list")}
         />
         <StatTile
           label={tr("Quran, this month")}

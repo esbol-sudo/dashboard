@@ -964,6 +964,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/islam/dhikrs/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Dhikr History
+         * @description Every day something was said, oldest first.
+         */
+        get: operations["dhikr_history_islam_dhikrs_history_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/islam/dhikrs/{item_id}": {
         parameters: {
             query?: never;
@@ -1159,6 +1179,60 @@ export interface paths {
         post?: never;
         /** Delete Hadith */
         delete: operations["delete_hadith_islam_hadiths__item_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/islam/prayer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Prayer Times */
+        get: operations["get_prayer_times_islam_prayer_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/islam/prayer/place": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set Place */
+        put: operations["set_place_islam_prayer_place_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/islam/prayer/cities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search Cities
+         * @description Cities, towns and villages of Kazakhstan.
+         */
+        get: operations["search_cities_islam_prayer_cities_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -2228,6 +2302,20 @@ export interface components {
             /** Slots */
             slots: components["schemas"]["Slot"][];
         };
+        /** DhikrDayOut */
+        DhikrDayOut: {
+            /** Dhikr Id */
+            dhikr_id: number;
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Count */
+            count: number;
+            /** Target */
+            target: number;
+        };
         /** DhikrIn */
         DhikrIn: {
             /** Title */
@@ -2684,6 +2772,43 @@ export interface components {
             days: number;
             /** Adjusted */
             adjusted: boolean;
+        };
+        /** Place */
+        Place: {
+            /** Title */
+            title: string;
+            /** Region */
+            region: string | null;
+            /** Lat */
+            lat: string;
+            /** Lng */
+            lng: string;
+        };
+        /** PrayerDay */
+        PrayerDay: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Fajr */
+            fajr: string;
+            /** Sunrise */
+            sunrise: string;
+            /** Dhuhr */
+            dhuhr: string;
+            /** Asr */
+            asr: string;
+            /** Maghrib */
+            maghrib: string;
+            /** Isha */
+            isha: string;
+        };
+        /** PrayerOut */
+        PrayerOut: {
+            place: components["schemas"]["Place"];
+            today: components["schemas"]["PrayerDay"];
+            tomorrow: components["schemas"]["PrayerDay"];
         };
         /** Prefs */
         Prefs: {
@@ -6181,6 +6306,26 @@ export interface operations {
             };
         };
     };
+    dhikr_history_islam_dhikrs_history_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DhikrDayOut"][];
+                };
+            };
+        };
+    };
     update_dhikr_islam_dhikrs__item_id__put: {
         parameters: {
             query?: never;
@@ -6703,6 +6848,99 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_prayer_times_islam_prayer_get: {
+        parameters: {
+            query: {
+                today: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrayerOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_place_islam_prayer_place_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Place"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    search_cities_islam_prayer_cities_get: {
+        parameters: {
+            query: {
+                search: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Place"][];
+                };
             };
             /** @description Validation Error */
             422: {

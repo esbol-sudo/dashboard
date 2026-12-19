@@ -101,6 +101,8 @@ export const ruData: Record<string, string> = {
   "The file is larger than 20 MB": "Файл больше 20 МБ",
   "The file is empty": "Файл пустой",
   "Already bought": "Уже куплено",
+  "Prayer times are not available right now": "Время намаза сейчас недоступно",
+  "The list of cities is not available right now": "Список городов сейчас недоступен",
   "Unknown year": "Неизвестный год",
   "The start can move by 3 days at most": "Начало можно сдвинуть не больше чем на 3 дня",
   "Column is not empty: move or delete its tasks first":

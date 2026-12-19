@@ -1,4 +1,4 @@
-"""Islam: dhikr counters, Quran reading and saved ayahs, the Ramadan diary, hadiths."""
+"""Islam: daily dhikr, Quran reading and saved ayahs, the Ramadan diary, hadiths."""
 
 from datetime import date, timedelta
 from typing import Annotated, Literal, Self
@@ -106,6 +106,13 @@ class CountOut(BaseModel):
     count: int
 
 
+class DhikrDayOut(BaseModel):
+    dhikr_id: int
+    day: date
+    count: int
+    target: int  # the goal on that day
+
+
 @router.get("/dhikrs", response_model=list[DhikrOut])
 async def list_dhikrs(
     today: date, user: User = Depends(current_user), db: AsyncSession = Depends(get_session)
@@ -142,6 +149,21 @@ async def list_dhikrs(
     ]
 
 
+@router.get("/dhikrs/history", response_model=list[DhikrDayOut])
+async def dhikr_history(
+    user: User = Depends(current_user), db: AsyncSession = Depends(get_session)
+) -> list[DhikrCount]:
+    """Every day something was said, oldest first."""
+    return list(
+        await db.scalars(
+            select(DhikrCount)
+            .join(Dhikr)
+            .where(Dhikr.user_id == user.id, DhikrCount.count > 0)
+            .order_by(DhikrCount.day, DhikrCount.dhikr_id)
+        )
+    )
+
+
 @router.post("/dhikrs", status_code=204)
 async def create_dhikr(
     body: DhikrIn, user: User = Depends(current_user), db: AsyncSession = Depends(get_session)
@@ -176,13 +198,16 @@ async def count_dhikr(
     db: AsyncSession = Depends(get_session),
 ) -> CountOut:
     """Add to the day's count in one statement, so quick taps never overwrite each other."""
-    await _owned(db, Dhikr, item_id, user)
+    dhikr = await _owned(db, Dhikr, item_id, user)
     n = await db.scalar(
         insert(DhikrCount)
-        .values(dhikr_id=item_id, day=body.day, count=max(0, body.delta))
+        .values(dhikr_id=item_id, day=body.day, count=max(0, body.delta), target=dhikr.target)
         .on_conflict_do_update(
             index_elements=["dhikr_id", "day"],
-            set_={"count": func.greatest(0, DhikrCount.count + body.delta)},
+            set_={
+                "count": func.greatest(0, DhikrCount.count + body.delta),
+                "target": dhikr.target,
+            },
         )
         .returning(DhikrCount.count)
     )

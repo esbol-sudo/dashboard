@@ -6,6 +6,7 @@ import {
   type Dhikr,
   type DhikrIn,
   type HadithIn,
+  type PrayerPlace,
   type QuranReadingIn,
   type RamadanDayIn,
   type RamadanPeriodIn,
@@ -15,6 +16,9 @@ import {
 const ik = {
   all: ["islam"] as const,
   dhikrs: (today: string) => ["islam", "dhikrs", today] as const,
+  history: ["islam", "dhikr-history"] as const,
+  prayer: ["prayer"] as const,
+  cities: (search: string) => ["prayer-cities", search] as const,
   readings: ["islam", "readings"] as const,
   ayahs: ["islam", "ayahs"] as const,
   ramadan: ["islam", "ramadan"] as const,
@@ -76,8 +80,49 @@ export function useCountDhikr(today: string) {
     },
     onSettled: () => {
       if (qc.isMutating({ mutationKey: ["islam-count"] }) === 1)
-        return qc.invalidateQueries({ queryKey: ik.dhikrs(today) });
+        return Promise.all([
+          qc.invalidateQueries({ queryKey: ik.dhikrs(today) }),
+          qc.invalidateQueries({ queryKey: ik.history }),
+        ]);
     },
+  });
+}
+
+/** Every day something was said, oldest first. */
+export function useDhikrHistory() {
+  return useQuery({
+    queryKey: ik.history,
+    queryFn: async () => unwrap(await api.GET("/islam/dhikrs/history")),
+  });
+}
+
+// ------------------------------------------------------------------ prayer times
+
+export function usePrayerTimes(today: string) {
+  return useQuery({
+    queryKey: [...ik.prayer, today],
+    queryFn: async () => unwrap(await api.GET("/islam/prayer", { params: { query: { today } } })),
+    staleTime: 60 * 60_000,
+  });
+}
+
+export function usePrayerCities(search: string) {
+  return useQuery({
+    queryKey: ik.cities(search),
+    queryFn: async () =>
+      unwrap(await api.GET("/islam/prayer/cities", { params: { query: { search } } })),
+    enabled: search.length >= 2,
+    staleTime: Infinity,
+    retry: false,
+  });
+}
+
+export function useSetPrayerPlace() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (place: PrayerPlace) =>
+      unwrap(await api.PUT("/islam/prayer/place", { body: place })),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ik.prayer }),
   });
 }
 

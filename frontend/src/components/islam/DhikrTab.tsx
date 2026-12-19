@@ -1,4 +1,4 @@
-import { Pencil, Plus, RotateCcw, Undo2 } from "lucide-react";
+import { Minus, Pencil, Plus } from "lucide-react";
 import { useState, type FormEvent } from "react";
 
 import type { Dhikr } from "@/api/client";
@@ -6,6 +6,7 @@ import { useCountDhikr, useDeleteIslamItem, useDhikrs, useSaveDhikr } from "@/ap
 import { EmptyState } from "@/components/common";
 import { FormFooter } from "@/components/formbits";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
   DialogContent,
@@ -17,6 +18,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { canonical, tr, trData } from "@/lib/i18n";
+
+import { DhikrHistory } from "./DhikrHistory";
 
 /** The tasbih said after prayer. */
 const TASBIH = [
@@ -39,10 +42,12 @@ export function DhikrTab({ today }: { today: string }) {
     <div className="flex flex-col gap-4">
       <div className="flex items-center justify-between gap-3">
         <p className="text-sm text-muted-foreground">
-          {tr("Tap a card to count. It starts from zero every day.")}
+          {tr(
+            "Tick what you have done today, or tap the number to count. At night the list resets.",
+          )}
         </p>
         <Button onClick={() => setEditing("new")}>
-          <Plus /> {tr("Dhikr")}
+          <Plus /> {tr("Add dhikr")}
         </Button>
       </div>
 
@@ -60,44 +65,30 @@ export function DhikrTab({ today }: { today: string }) {
         </EmptyState>
       )}
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {dhikrs.data?.map((d) => {
-          const done = d.today >= d.target;
-          return (
-            <div
-              key={d.id}
-              className={cn(
-                "flex flex-col rounded-2xl border bg-card",
-                done && "border-[var(--series-aqua)]",
-              )}
-            >
-              <button
-                type="button"
-                aria-label={tr("Count {0}", trData(d.title))}
-                onClick={() => count.mutate({ id: d.id, delta: 1 })}
-                className="flex flex-1 touch-manipulation flex-col items-center gap-1 rounded-t-2xl px-4 pt-5 pb-3 text-center transition-colors select-none hover:bg-muted/50 active:bg-muted"
-              >
-                {d.arabic && (
-                  <span lang="ar" dir="rtl" className="text-2xl leading-relaxed">
-                    {d.arabic}
-                  </span>
-                )}
-                <span className="font-medium">{trData(d.title)}</span>
-                <span className="mt-1 text-4xl font-semibold tabular-nums">{d.today}</span>
-                <span className="text-xs text-muted-foreground">
-                  {done ? tr("goal of {0} reached", d.target) : tr("of {0}", d.target)}
-                </span>
-                <span className="mt-2 h-1.5 w-full rounded-full bg-[var(--viz-empty)]">
-                  <span
-                    className="block h-full rounded-full bg-[var(--series-aqua)] transition-[width]"
-                    style={{ width: `${Math.min(100, (d.today / d.target) * 100)}%` }}
-                  />
-                </span>
-              </button>
-              <div className="flex items-center gap-0.5 border-t px-2 py-1">
-                <span className="mr-auto pl-2 text-xs text-muted-foreground tabular-nums">
-                  {tr("7 days: {0} · all: {1}", d.week, d.total)}
-                </span>
+      {!!dhikrs.data?.length && (
+        <ul className="divide-y rounded-2xl border bg-card">
+          {dhikrs.data.map((d) => {
+            const done = d.today >= d.target;
+            return (
+              <li key={d.id} className="flex items-center gap-1.5 px-3 py-2.5 sm:gap-3 sm:px-4">
+                <Checkbox
+                  className="mr-1.5 size-7 rounded-lg"
+                  aria-label={tr("{0}: done today", trData(d.title))}
+                  checked={done}
+                  onCheckedChange={() =>
+                    count.mutate({ id: d.id, delta: done ? -d.today : d.target - d.today })
+                  }
+                />
+                <div className="min-w-0 flex-1">
+                  <div className={cn("font-medium break-words", done && "text-muted-foreground")}>
+                    {trData(d.title)}
+                  </div>
+                  {d.arabic && (
+                    <div lang="ar" dir="rtl" className="text-left text-lg leading-relaxed">
+                      {d.arabic}
+                    </div>
+                  )}
+                </div>
                 <Button
                   size="icon"
                   variant="ghost"
@@ -107,22 +98,21 @@ export function DhikrTab({ today }: { today: string }) {
                   disabled={!d.today}
                   onClick={() => count.mutate({ id: d.id, delta: -1 })}
                 >
-                  <Undo2 />
+                  <Minus />
                 </Button>
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  className="size-8"
-                  aria-label={tr("Reset today's {0}", trData(d.title))}
-                  title={tr("Reset today")}
-                  disabled={!d.today}
-                  onClick={() => {
-                    if (confirm(tr("Reset today's count of {0}?", trData(d.title))))
-                      count.mutate({ id: d.id, delta: -d.today });
-                  }}
+                <button
+                  type="button"
+                  aria-label={tr("Count {0}", trData(d.title))}
+                  title={tr("Add one")}
+                  onClick={() => count.mutate({ id: d.id, delta: 1 })}
+                  className={cn(
+                    "min-w-16 touch-manipulation rounded-xl border px-2 py-2 text-center text-sm whitespace-nowrap tabular-nums transition-colors select-none hover:bg-muted/50 active:bg-muted sm:px-3",
+                    done && "border-[var(--series-aqua)]",
+                  )}
                 >
-                  <RotateCcw />
-                </Button>
+                  <span className="text-base font-semibold">{d.today}</span>
+                  <span className="text-muted-foreground"> / {d.target}</span>
+                </button>
                 <Button
                   size="icon"
                   variant="ghost"
@@ -133,11 +123,13 @@ export function DhikrTab({ today }: { today: string }) {
                 >
                   <Pencil />
                 </Button>
-              </div>
-            </div>
-          );
-        })}
-      </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      {!!dhikrs.data?.length && <DhikrHistory dhikrs={dhikrs.data} today={today} />}
 
       {editing && (
         <DhikrDialog
@@ -175,7 +167,7 @@ function DhikrDialog({ dhikr, onClose }: { dhikr?: Dhikr; onClose: () => void })
         <form onSubmit={submit} className="grid gap-4">
           <DialogHeader>
             <DialogTitle>{dhikr ? tr("Edit dhikr") : tr("New dhikr")}</DialogTitle>
-            <DialogDescription>{tr("The goal is per day.")}</DialogDescription>
+            <DialogDescription>{tr("What to say and how many times a day.")}</DialogDescription>
           </DialogHeader>
           <div className="grid grid-cols-[1fr_7rem] gap-3">
             <div className="grid gap-2">
@@ -191,7 +183,7 @@ function DhikrDialog({ dhikr, onClose }: { dhikr?: Dhikr; onClose: () => void })
               />
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="d-target">{tr("Goal")}</Label>
+              <Label htmlFor="d-target">{tr("Times a day")}</Label>
               <Input
                 id="d-target"
                 required

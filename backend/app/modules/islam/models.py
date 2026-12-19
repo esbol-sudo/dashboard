@@ -1,8 +1,18 @@
-"""Islam: dhikr counters, Quran reading and saved ayahs, the Ramadan diary, hadiths."""
+"""Islam: daily dhikr, prayer times, Quran reading and saved ayahs, the Ramadan diary, hadiths."""
 
-from datetime import date
+from datetime import date, datetime
 
-from sqlalchemy import Boolean, Date, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import (
+    Boolean,
+    Date,
+    DateTime,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+)
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base, TimestampMixin
@@ -26,6 +36,31 @@ class DhikrCount(Base):
     dhikr_id: Mapped[int] = mapped_column(ForeignKey("dhikrs.id", ondelete="CASCADE"))
     day: Mapped[date] = mapped_column(Date)
     count: Mapped[int] = mapped_column(Integer)
+    target: Mapped[int] = mapped_column(Integer)  # the goal on that day
+
+
+class PrayerPlace(Base):
+    __tablename__ = "prayer_places"
+
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    title: Mapped[str] = mapped_column(String(200))
+    region: Mapped[str | None] = mapped_column(String(200))
+    lat: Mapped[str] = mapped_column(String(20))  # as the timetable service writes it
+    lng: Mapped[str] = mapped_column(String(20))
+
+
+class PrayerYear(Base):
+    """A downloaded timetable, shared by everyone in that place."""
+
+    __tablename__ = "prayer_years"
+
+    lat: Mapped[str] = mapped_column(String(20), primary_key=True)
+    lng: Mapped[str] = mapped_column(String(20), primary_key=True)
+    year: Mapped[int] = mapped_column(Integer, primary_key=True)
+    days: Mapped[list[dict]] = mapped_column(JSONB)
+    fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 
 class QuranReading(TimestampMixin, Base):
