@@ -1,5 +1,6 @@
 import { createRootRoute, createRoute, createRouter, redirect } from "@tanstack/react-router";
 
+import { ISLAM_TABS, type IslamTab } from "@/components/islam/tabs";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { ApplicationsPage } from "@/pages/ApplicationsPage";
 import { CalendarPage } from "@/pages/CalendarPage";
@@ -8,6 +9,7 @@ import { FinancePage } from "@/pages/FinancePage";
 import { HabitsPage } from "@/pages/HabitsPage";
 import { HealthPage } from "@/pages/HealthPage";
 import { InterviewsPage } from "@/pages/InterviewsPage";
+import { IslamPage } from "@/pages/IslamPage";
 import { PrepPage } from "@/pages/PrepPage";
 import { ScriptsPage } from "@/pages/ScriptsPage";
 import { BoardPage, ProjectsPage } from "@/pages/TasksPage";
@@ -31,6 +33,16 @@ const interviewsRoute = createRoute({
   }),
 });
 
+// ?tab=quran keeps the open tab across reloads
+const islamRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/islam",
+  component: IslamPage,
+  validateSearch: (s: Record<string, unknown>): { tab?: IslamTab } => ({
+    tab: ISLAM_TABS.find((t) => t === s.tab),
+  }),
+});
+
 // Metrics and Productivity now live on the Habits page; keep old links working
 const moved = (path: string, hash?: string) =>
   createRoute({
@@ -51,6 +63,7 @@ const routeTree = rootRoute.addChildren([
   page("/education", EducationPage),
   page("/health", HealthPage),
   page("/finance", FinancePage),
+  islamRoute,
   moved("/productivity", "focus"),
   page("/applications", ApplicationsPage),
   interviewsRoute,

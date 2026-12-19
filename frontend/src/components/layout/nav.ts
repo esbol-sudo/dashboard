@@ -7,6 +7,7 @@ import {
   GraduationCap,
   HeartPulse,
   ListTodo,
+  MoonStar,
   MessageSquareText,
   Sun,
   Wallet,
@@ -23,6 +24,7 @@ export const NAV_GROUPS = [
       { to: "/education", label: "Education", icon: BookOpenCheck },
       { to: "/health", label: "Sport & health", icon: HeartPulse },
       { to: "/finance", label: "Finance", icon: Wallet },
+      { to: "/islam", label: "Islam", icon: MoonStar },
     ],
   },
   {

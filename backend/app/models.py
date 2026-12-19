@@ -19,6 +19,15 @@ from app.modules.finance.models import FinanceSettings, Transaction, WishItem
 from app.modules.google.models import GoogleAccount
 from app.modules.health.models import HealthFile, HealthRecord, WeightEntry, Workout
 from app.modules.interviews.models import CandidateProfile, InterviewProcess, InterviewRound
+from app.modules.islam.models import (
+    Dhikr,
+    DhikrCount,
+    Hadith,
+    QuranReading,
+    RamadanDay,
+    RamadanPeriod,
+    SavedAyah,
+)
 from app.modules.mcp.models import ApiToken
 from app.modules.prep.models import PrepProgress
 from app.modules.push.models import AppSecret, PushPrefs, PushSent, PushSubscription, Reminder
@@ -46,6 +55,13 @@ __all__ = [
     "HealthRecord",
     "WeightEntry",
     "Workout",
+    "Dhikr",
+    "DhikrCount",
+    "Hadith",
+    "QuranReading",
+    "RamadanDay",
+    "RamadanPeriod",
+    "SavedAyah",
     "PrepProgress",
     "PushPrefs",
     "QuickTodo",

@@ -19,6 +19,7 @@ from app.modules.finance.router import router as finance_router
 from app.modules.google.router import router as google_router
 from app.modules.health.router import router as health_router
 from app.modules.interviews.router import router as interviews_router
+from app.modules.islam.router import router as islam_router
 from app.modules.mcp import server as mcp_server
 from app.modules.mcp.tokens import router as tokens_router
 from app.modules.prep.router import router as prep_router
@@ -58,6 +59,7 @@ for r in (
     education_router,
     health_router,
     finance_router,
+    islam_router,
     scripts_router,
     applications_router,
     interviews_router,

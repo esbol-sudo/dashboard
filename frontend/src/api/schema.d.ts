@@ -946,6 +946,224 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/islam/dhikrs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Dhikrs */
+        get: operations["list_dhikrs_islam_dhikrs_get"];
+        put?: never;
+        /** Create Dhikr */
+        post: operations["create_dhikr_islam_dhikrs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/islam/dhikrs/{item_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Dhikr */
+        put: operations["update_dhikr_islam_dhikrs__item_id__put"];
+        post?: never;
+        /** Delete Dhikr */
+        delete: operations["delete_dhikr_islam_dhikrs__item_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/islam/dhikrs/{item_id}/count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Count Dhikr
+         * @description Add to the day's count in one statement, so quick taps never overwrite each other.
+         */
+        post: operations["count_dhikr_islam_dhikrs__item_id__count_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/islam/quran/readings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Readings
+         * @description Latest first: the first one's end is the current place.
+         */
+        get: operations["list_readings_islam_quran_readings_get"];
+        put?: never;
+        /** Create Reading */
+        post: operations["create_reading_islam_quran_readings_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/islam/quran/readings/{item_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Reading */
+        put: operations["update_reading_islam_quran_readings__item_id__put"];
+        post?: never;
+        /** Delete Reading */
+        delete: operations["delete_reading_islam_quran_readings__item_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/islam/quran/ayahs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Ayahs */
+        get: operations["list_ayahs_islam_quran_ayahs_get"];
+        put?: never;
+        /** Create Ayah */
+        post: operations["create_ayah_islam_quran_ayahs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/islam/quran/ayahs/{item_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Ayah */
+        put: operations["update_ayah_islam_quran_ayahs__item_id__put"];
+        post?: never;
+        /** Delete Ayah */
+        delete: operations["delete_ayah_islam_quran_ayahs__item_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/islam/ramadan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Ramadan */
+        get: operations["get_ramadan_islam_ramadan_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/islam/ramadan/periods/{year}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set Period */
+        put: operations["set_period_islam_ramadan_periods__year__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/islam/ramadan/days/{day}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set Ramadan Day */
+        put: operations["set_ramadan_day_islam_ramadan_days__day__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/islam/hadiths": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Hadiths */
+        get: operations["list_hadiths_islam_hadiths_get"];
+        put?: never;
+        /** Create Hadith */
+        post: operations["create_hadith_islam_hadiths_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/islam/hadiths/{item_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Hadith */
+        put: operations["update_hadith_islam_hadiths__item_id__put"];
+        post?: never;
+        /** Delete Hadith */
+        delete: operations["delete_hadith_islam_hadiths__item_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/scripts": {
         parameters: {
             query?: never;
@@ -1985,6 +2203,21 @@ export interface components {
             /** Position */
             position?: number | null;
         };
+        /** CountIn */
+        CountIn: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Delta */
+            delta: number;
+        };
+        /** CountOut */
+        CountOut: {
+            /** Count */
+            count: number;
+        };
         /** DayFree */
         DayFree: {
             /**
@@ -1994,6 +2227,35 @@ export interface components {
             date: string;
             /** Slots */
             slots: components["schemas"]["Slot"][];
+        };
+        /** DhikrIn */
+        DhikrIn: {
+            /** Title */
+            title: string;
+            /** Arabic */
+            arabic?: string | null;
+            /**
+             * Target
+             * @default 33
+             */
+            target?: number;
+        };
+        /** DhikrOut */
+        DhikrOut: {
+            /** Id */
+            id: number;
+            /** Title */
+            title: string;
+            /** Arabic */
+            arabic: string | null;
+            /** Target */
+            target: number;
+            /** Today */
+            today: number;
+            /** Week */
+            week: number;
+            /** Total */
+            total: number;
         };
         /** EchoIn */
         EchoIn: {
@@ -2233,6 +2495,40 @@ export interface components {
             /** Badges */
             badges: components["schemas"]["Badge"][];
         };
+        /** HadithIn */
+        HadithIn: {
+            /** Text */
+            text: string;
+            /** Source */
+            source?: string | null;
+            /** Topic */
+            topic?: string | null;
+            /** Note */
+            note?: string | null;
+            /**
+             * Learned
+             * @default false
+             */
+            learned?: boolean;
+        };
+        /** HadithOut */
+        HadithOut: {
+            /** Text */
+            text: string;
+            /** Source */
+            source?: string | null;
+            /** Topic */
+            topic?: string | null;
+            /** Note */
+            note?: string | null;
+            /**
+             * Learned
+             * @default false
+             */
+            learned?: boolean;
+            /** Id */
+            id: number;
+        };
         /** ImportIn */
         ImportIn: {
             /** Csv */
@@ -2361,6 +2657,33 @@ export interface components {
             status: "shelf" | "backlog" | "in_progress" | "done";
             /** Index */
             index: number;
+        };
+        /** PeriodIn */
+        PeriodIn: {
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /**
+             * Days
+             * @enum {integer}
+             */
+            days: 29 | 30;
+        };
+        /** PeriodOut */
+        PeriodOut: {
+            /** Year */
+            year: number;
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /** Days */
+            days: number;
+            /** Adjusted */
+            adjusted: boolean;
         };
         /** Prefs */
         Prefs: {
@@ -2595,6 +2918,82 @@ export interface components {
             answer: string;
             /** Status */
             status: ("known" | "review") | null;
+        };
+        /** RamadanDayIn */
+        RamadanDayIn: {
+            /** Fasted */
+            fasted?: boolean | null;
+            /**
+             * Taraweeh
+             * @default false
+             */
+            taraweeh?: boolean;
+            /** Text */
+            text?: string | null;
+        };
+        /** RamadanDayOut */
+        RamadanDayOut: {
+            /** Fasted */
+            fasted?: boolean | null;
+            /**
+             * Taraweeh
+             * @default false
+             */
+            taraweeh?: boolean;
+            /** Text */
+            text?: string | null;
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+        };
+        /** RamadanOut */
+        RamadanOut: {
+            /** Periods */
+            periods: components["schemas"]["PeriodOut"][];
+            /** Diary */
+            diary: components["schemas"]["RamadanDayOut"][];
+        };
+        /** ReadingIn */
+        ReadingIn: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** From Surah */
+            from_surah: number;
+            /** From Ayah */
+            from_ayah: number;
+            /** To Surah */
+            to_surah: number;
+            /** To Ayah */
+            to_ayah: number;
+            /** Note */
+            note?: string | null;
+        };
+        /** ReadingOut */
+        ReadingOut: {
+            /** Id */
+            id: number;
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** From Surah */
+            from_surah: number;
+            /** From Ayah */
+            from_ayah: number;
+            /** To Surah */
+            to_surah: number;
+            /** To Ayah */
+            to_ayah: number;
+            /** Note */
+            note: string | null;
+            /** Ayahs */
+            ayahs: number;
         };
         /** RecordIn */
         RecordIn: {
@@ -2926,6 +3325,37 @@ export interface components {
             color?: string;
             /** Id */
             id: number;
+        };
+        /** SavedAyahIn */
+        SavedAyahIn: {
+            /** Surah */
+            surah: number;
+            /** Ayah */
+            ayah: number;
+            /**
+             * Status
+             * @default saved
+             * @enum {string}
+             */
+            status?: "saved" | "learning" | "memorized";
+            /** Note */
+            note?: string | null;
+        };
+        /** SavedAyahOut */
+        SavedAyahOut: {
+            /** Id */
+            id: number;
+            /** Surah */
+            surah: number;
+            /** Ayah */
+            ayah: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "saved" | "learning" | "memorized";
+            /** Note */
+            note: string | null;
         };
         /** ScriptIn */
         ScriptIn: {
@@ -5671,6 +6101,602 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["WishOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_dhikrs_islam_dhikrs_get: {
+        parameters: {
+            query: {
+                today: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DhikrOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_dhikr_islam_dhikrs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DhikrIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_dhikr_islam_dhikrs__item_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DhikrIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_dhikr_islam_dhikrs__item_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    count_dhikr_islam_dhikrs__item_id__count_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CountIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CountOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_readings_islam_quran_readings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReadingOut"][];
+                };
+            };
+        };
+    };
+    create_reading_islam_quran_readings_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReadingIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReadingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_reading_islam_quran_readings__item_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReadingIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReadingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_reading_islam_quran_readings__item_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_ayahs_islam_quran_ayahs_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedAyahOut"][];
+                };
+            };
+        };
+    };
+    create_ayah_islam_quran_ayahs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SavedAyahIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedAyahOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_ayah_islam_quran_ayahs__item_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SavedAyahIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedAyahOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_ayah_islam_quran_ayahs__item_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_ramadan_islam_ramadan_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RamadanOut"];
+                };
+            };
+        };
+    };
+    set_period_islam_ramadan_periods__year__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                year: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PeriodIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_ramadan_day_islam_ramadan_days__day__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                day: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RamadanDayIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_hadiths_islam_hadiths_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HadithOut"][];
+                };
+            };
+        };
+    };
+    create_hadith_islam_hadiths_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HadithIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HadithOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_hadith_islam_hadiths__item_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HadithIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HadithOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_hadith_islam_hadiths__item_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
