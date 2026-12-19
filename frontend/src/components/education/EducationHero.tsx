@@ -16,6 +16,7 @@ import { fmtDay } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 
 import { QUOTES } from "./quotes";
+import { tr } from "@/lib/i18n";
 
 const randomIndex = (not?: number) => {
   let i = Math.floor(Math.random() * QUOTES.length);
@@ -52,8 +53,8 @@ export function QuoteBanner() {
         <Button
           variant="ghost"
           size="icon"
-          aria-label="Another quote"
-          title="Another quote"
+          aria-label={tr("Another quote")}
+          title={tr("Another quote")}
           onClick={() => setI(randomIndex(i))}
         >
           <RefreshCw />
@@ -105,33 +106,33 @@ export function EducationStatsRow({ s }: { s: EducationStats }) {
         <Tile
           icon={<BookOpen className="size-5" />}
           color="var(--series-orange)"
-          label="Pages this month"
+          label={tr("Pages this month")}
           value={n(s.pages_month)}
-          hint={`${n(s.pages_week)} this week`}
+          hint={tr("{0} this week", n(s.pages_week))}
         />
         <Tile
           icon={<GraduationCap className="size-5" />}
           color="var(--series-violet)"
-          label={`Courses done in ${year}`}
+          label={tr("Courses done in {0}", year)}
           value={s.courses_done_year}
-          hint={`${s.done} finished in total`}
+          hint={tr("{0} finished in total", s.done)}
         />
         <Tile
           icon={<BookCheck className="size-5" />}
           color="var(--series-blue)"
-          label={`Books read in ${year}`}
+          label={tr("Books read in {0}", year)}
           value={s.books_done_year}
-          hint={`${n(s.pages_year)} pages this year`}
+          hint={tr("{0} pages this year", n(s.pages_year))}
         />
         <Tile
           icon={<TrendingUp className="size-5" />}
           color="var(--series-aqua)"
-          label="In progress"
+          label={tr("In progress")}
           value={s.in_progress}
           hint={
             s.avg_progress !== null
-              ? `avg ${Math.round(s.avg_progress)}% · ${s.backlog + s.shelf} waiting`
-              : `${s.backlog + s.shelf} waiting`
+              ? tr("avg {0}% · {1} waiting", Math.round(s.avg_progress), s.backlog + s.shelf)
+              : tr("{0} waiting", s.backlog + s.shelf)
           }
         />
         <Tile
@@ -142,21 +143,21 @@ export function EducationStatsRow({ s }: { s: EducationStats }) {
             />
           }
           color="var(--series-red)"
-          label="Study streak"
-          value={`${s.study_streak} ${s.study_streak === 1 ? "day" : "days"}`}
-          hint={`best ${s.best_study_streak}`}
+          label={tr("Study streak")}
+          value={tr("{0} {0|day|days}", s.study_streak)}
+          hint={tr("best {0}", s.best_study_streak)}
         />
       </div>
       <div className="flex items-center gap-3">
-        <span className="shrink-0 text-xs text-muted-foreground">Last 30 days</span>
-        <div className="flex flex-1 gap-[3px]" aria-label="Study activity, last 30 days">
+        <span className="shrink-0 text-xs text-muted-foreground">{tr("Last 30 days")}</span>
+        <div className="flex flex-1 gap-[3px]" aria-label={tr("Study activity, last 30 days")}>
           {s.days.map((d, i) => (
             <div
               key={d.date}
               title={`${fmtDay(d.date)}: ${
                 d.sessions
-                  ? `${d.sessions} ${d.sessions === 1 ? "update" : "updates"}${d.pages ? `, ${n(d.pages)} pages` : ""}`
-                  : "no study"
+                  ? `${tr("{0} {0|update|updates}", d.sessions)}${d.pages ? tr(", {0} pages", n(d.pages)) : ""}`
+                  : tr("no study")
               }`}
               className="animate-fade-up h-4 flex-1 rounded-[3px]"
               style={{

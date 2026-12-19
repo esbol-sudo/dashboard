@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import { api, unwrap, type Application, type ApplicationIn, type ApplicationPatch } from "./client";
+import { tr } from "@/lib/i18n";
 
 const ak = { list: ["applications", "list"] as const };
 const interviewsList = ["interviews", "list"] as const;
@@ -34,9 +35,13 @@ export function useImportApplications() {
     onSuccess: (r) => {
       qc.invalidateQueries({ queryKey: ak.list });
       if (r.interviews.length) qc.invalidateQueries({ queryKey: interviewsList });
-      const parts = [`${r.created} new`, `${r.updated} updated`, `${r.unchanged} unchanged`];
-      if (r.interviews.length) parts.push(`${r.interviews.length} interview card(s) created`);
-      toast.success(`Imported ${r.total} rows: ${parts.join(", ")}`);
+      const parts = [
+        tr("{0} new", r.created),
+        tr("{0} updated", r.updated),
+        tr("{0} unchanged", r.unchanged),
+      ];
+      if (r.interviews.length) parts.push(tr("{0} interview card(s) created", r.interviews.length));
+      toast.success(tr("Imported {0} rows: {1}", r.total, parts.join(", ")));
       for (const e of r.errors.slice(0, 3)) toast.warning(e);
     },
   });

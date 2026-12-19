@@ -19,6 +19,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { fmtDate, fmtDay, fmtMonth, monthISO, shiftMonth, todayISO } from "@/lib/dates";
 import { CURRENCIES, fmtMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
+import { tr, trData } from "@/lib/i18n";
 
 type Editing =
   | { what: "transaction"; item?: Transaction; kind?: TransactionKind }
@@ -39,8 +40,8 @@ export function FinancePage() {
 
   const header = (
     <PageHeader
-      title="Finance"
-      description="Income, expenses and what you plan to buy."
+      title={tr("Finance")}
+      description={tr("Income, expenses and what you plan to buy.")}
       actions={
         s && (
           <>
@@ -49,7 +50,7 @@ export function FinancePage() {
               onValueChange={(v) => setCurrency.mutate(v as Currency)}
               disabled={setCurrency.isPending}
             >
-              <SelectTrigger aria-label="Currency" title="Amounts are not converted">
+              <SelectTrigger aria-label={tr("Currency")} title={tr("Amounts are not converted")}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -64,10 +65,10 @@ export function FinancePage() {
               variant="outline"
               onClick={() => setEditing({ what: "transaction", kind: "income" })}
             >
-              <Plus /> Income
+              <Plus /> {tr("Income")}
             </Button>
             <Button onClick={() => setEditing({ what: "transaction", kind: "expense" })}>
-              <Minus /> Expense
+              <Minus /> {tr("Expense")}
             </Button>
           </>
         )
@@ -79,7 +80,7 @@ export function FinancePage() {
     return (
       <div className="flex flex-col gap-6">
         {header}
-        <EmptyState>Couldn't load your data. Reload the page to try again.</EmptyState>
+        <EmptyState>{tr("Couldn't load your data. Reload the page to try again.")}</EmptyState>
       </div>
     );
   if (!s)
@@ -107,7 +108,7 @@ export function FinancePage() {
         <Button
           size="icon"
           variant="ghost"
-          aria-label="Previous month"
+          aria-label={tr("Previous month")}
           onClick={() => setMonth(shiftMonth(month, -1))}
         >
           <ChevronLeft />
@@ -118,47 +119,50 @@ export function FinancePage() {
         <Button
           size="icon"
           variant="ghost"
-          aria-label="Next month"
+          aria-label={tr("Next month")}
           onClick={() => setMonth(shiftMonth(month, 1))}
         >
           <ChevronRight />
         </Button>
         {!isCurrent && (
           <Button variant="ghost" size="sm" onClick={() => setMonth(monthISO())}>
-            This month
+            {tr("This month")}
           </Button>
         )}
       </div>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile
-          label="Expenses"
+          label={tr("Expenses")}
           value={money(now.expense)}
           hint={
             before.expense
               ? diff
-                ? `${money(Math.abs(diff))} ${diff > 0 ? "more" : "less"} than the month before`
-                : "same as the month before"
+                ? tr(
+                    diff > 0 ? "{0} more than the month before" : "{0} less than the month before",
+                    money(Math.abs(diff)),
+                  )
+                : tr("same as the month before")
               : undefined
           }
         />
-        <StatTile label="Income" value={money(now.income)} />
+        <StatTile label={tr("Income")} value={money(now.income)} />
         <StatTile
-          label="Balance"
+          label={tr("Balance")}
           value={money(now.income - now.expense)}
-          hint="income − expenses"
+          hint={tr("income − expenses")}
         />
         <StatTile
-          label="Planned purchases"
+          label={tr("Planned purchases")}
           value={money(s.planned_total)}
-          hint={`${toBuy.length} on the list`}
+          hint={tr("{0} on the list", toBuy.length)}
         />
       </div>
 
       <div className="grid items-start gap-6 lg:grid-cols-[3fr_2fr]">
         <Card>
           <CardHeader>
-            <CardTitle>By month</CardTitle>
+            <CardTitle>{tr("By month")}</CardTitle>
           </CardHeader>
           <CardContent>
             <MonthsChart summary={s} />
@@ -166,15 +170,17 @@ export function FinancePage() {
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle>Where it went</CardTitle>
+            <CardTitle>{tr("Where it went")}</CardTitle>
           </CardHeader>
           <CardContent>
-            {!s.expense_by_category.length && <EmptyState>No expenses this month.</EmptyState>}
+            {!s.expense_by_category.length && (
+              <EmptyState>{tr("No expenses this month.")}</EmptyState>
+            )}
             <ul className="flex flex-col gap-3">
               {s.expense_by_category.map((c) => (
                 <li key={c.category} className="text-sm">
                   <div className="flex justify-between gap-3">
-                    <span className="truncate">{c.category}</span>
+                    <span className="truncate">{trData(c.category)}</span>
                     <span className="shrink-0 tabular-nums">
                       {money(c.amount)}{" "}
                       <span className="text-xs text-muted-foreground">
@@ -198,11 +204,11 @@ export function FinancePage() {
       <div className="grid items-start gap-6 lg:grid-cols-[3fr_2fr]">
         <Card>
           <CardHeader>
-            <CardTitle>Transactions</CardTitle>
+            <CardTitle>{tr("Transactions")}</CardTitle>
           </CardHeader>
           <CardContent>
             {transactions.data?.length === 0 && (
-              <EmptyState>Nothing recorded in {fmtMonth(month)}.</EmptyState>
+              <EmptyState>{tr("Nothing recorded in {0}.", fmtMonth(month))}</EmptyState>
             )}
             <ul className="divide-y">
               {transactions.data?.map((t) => (
@@ -216,7 +222,7 @@ export function FinancePage() {
                       {fmtDay(t.day)}
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate font-medium">{t.category}</span>
+                      <span className="block truncate font-medium">{trData(t.category)}</span>
                       {t.note && (
                         <span className="block truncate text-xs text-muted-foreground">
                           {t.note}
@@ -236,12 +242,12 @@ export function FinancePage() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Want to buy</CardTitle>
+            <CardTitle>{tr("Want to buy")}</CardTitle>
             <CardAction>
               <Button
                 size="icon"
                 variant="ghost"
-                aria-label="Add an item to buy"
+                aria-label={tr("Add an item to buy")}
                 onClick={() => setEditing({ what: "wish" })}
               >
                 <Plus />
@@ -249,7 +255,7 @@ export function FinancePage() {
             </CardAction>
           </CardHeader>
           <CardContent>
-            {wishes.data && !toBuy.length && <EmptyState>The list is empty.</EmptyState>}
+            {wishes.data && !toBuy.length && <EmptyState>{tr("The list is empty.")}</EmptyState>}
             <ul className="divide-y">
               {toBuy.map((w) => (
                 <li key={w.id} className="flex items-center gap-1 py-2.5 text-sm">
@@ -261,7 +267,7 @@ export function FinancePage() {
                           href={w.url}
                           target="_blank"
                           rel="noreferrer"
-                          aria-label={`Open the link for ${w.title}`}
+                          aria-label={tr("Open the link for {0}", w.title)}
                           className="text-muted-foreground hover:text-foreground"
                         >
                           <ExternalLink className="size-3.5" />
@@ -276,7 +282,7 @@ export function FinancePage() {
                     size="icon"
                     variant="ghost"
                     className="size-8"
-                    aria-label={`Edit ${w.title}`}
+                    aria-label={tr("Edit {0}", w.title)}
                     onClick={() => setEditing({ what: "wish", item: w })}
                   >
                     <Pencil />
@@ -286,7 +292,7 @@ export function FinancePage() {
                     variant="secondary"
                     onClick={() => setEditing({ what: "buy", item: w })}
                   >
-                    Bought
+                    {tr("Bought")}
                   </Button>
                 </li>
               ))}
@@ -294,7 +300,7 @@ export function FinancePage() {
             {bought.length > 0 && (
               <details className={cn("text-sm", toBuy.length > 0 && "mt-3")}>
                 <summary className="cursor-pointer text-xs text-muted-foreground hover:text-foreground">
-                  Already bought: {bought.length}
+                  {tr("Already bought: {0}", bought.length)}
                 </summary>
                 <ul className="mt-2 flex flex-col gap-2">
                   {bought.map((w) => (

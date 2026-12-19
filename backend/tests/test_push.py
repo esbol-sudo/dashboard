@@ -113,6 +113,32 @@ async def test_evening_habits_reminder_once(client, pushes):
     await client.delete(f"/dashboard/habits/{hid}")
 
 
+async def test_push_texts_in_russian(client, pushes):
+    import json
+
+    from app.db import SessionLocal
+
+    sent, _ = pushes
+    await _reset(client)
+    await client.post("/push/subscribe", json=SUB)
+    prefs = (await client.get("/push/config")).json()["prefs"]
+    assert prefs["lang"] == "en"
+    assert (await client.put("/push/prefs", json={**prefs, "lang": "xx"})).status_code == 422
+    await client.put("/push/prefs", json={**prefs, "lang": "ru"})
+    h = await client.post("/dashboard/habits", json={"name": "Чтение", "color": "blue"})
+    async with SessionLocal() as db:
+        # another day than the test above: reminders are deduped by date
+        assert await service.daily_reminders(db, datetime(2026, 11, 20, 2, 5, tzinfo=UTC)) == 1
+    assert json.loads(sent[-1]["payload"])["title"].startswith("На сегодня осталось: ")
+    await client.delete(f"/dashboard/habits/{h.json()['id']}")
+    await client.put("/push/prefs", json=prefs)
+
+
+def test_ru_plural():
+    words = [service.ru_plural(n, "задача", "задачи", "задач") for n in (1, 2, 5, 11, 12, 21, 22)]
+    assert words == ["задача", "задачи", "задач", "задач", "задач", "задача", "задачи"]
+
+
 async def test_calendar_reminder(client, pushes):
     from sqlalchemy import delete
 

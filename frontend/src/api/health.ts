@@ -9,6 +9,7 @@ import {
   type WeightIn,
   type WorkoutIn,
 } from "./client";
+import { tr } from "@/lib/i18n";
 
 const hk = {
   all: ["health-log"] as const,
@@ -55,7 +56,10 @@ async function upload(parent: "weight" | "records", id: number, file: File) {
   });
   if (!res.ok) {
     const detail = (await res.json().catch(() => null))?.detail;
-    throw new ApiError(res.status, typeof detail === "string" ? detail : `Error ${res.status}`);
+    throw new ApiError(
+      res.status,
+      typeof detail === "string" ? detail : tr("Error {0}", res.status),
+    );
   }
 }
 
@@ -65,8 +69,8 @@ async function uploadAll(parent: "weight" | "records", id: number, files: File[]
     try {
       await upload(parent, id, file);
     } catch (e) {
-      const why = e instanceof ApiError ? e.message : "the upload failed";
-      toast.error(`Saved, but “${file.name}” was not attached: ${why}`);
+      const why = e instanceof ApiError ? e.message : tr("the upload failed");
+      toast.error(tr("Saved, but “{0}” was not attached: {1}", file.name, why));
     }
   }
 }

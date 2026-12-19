@@ -18,6 +18,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { tr } from "@/lib/i18n";
 
 export function HadithTab() {
   const hadiths = useHadiths();
@@ -41,21 +42,21 @@ export function HadithTab() {
         <div className="relative w-full sm:w-64">
           <Search className="absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
-            aria-label="Search hadiths"
-            placeholder="Search"
+            aria-label={tr("Search hadiths")}
+            placeholder={tr("Search")}
             className="pl-8"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
         </div>
         <Button className="ml-auto" onClick={() => setEditing("new")}>
-          <Plus /> Hadith
+          <Plus /> {tr("Hadith")}
         </Button>
       </div>
       {topics.length > 0 && (
         <div className="flex flex-wrap gap-1.5">
           <Pill active={!active} onClick={() => setTopic(null)}>
-            All topics
+            {tr("All topics")}
           </Pill>
           {topics.map((t) => (
             <Pill key={t} active={active === t} onClick={() => setTopic(active === t ? null : t)}>
@@ -66,7 +67,9 @@ export function HadithTab() {
       )}
       {hadiths.data && !shown.length && (
         <EmptyState>
-          {list.length ? "Nothing matches." : "Save hadiths with their source and your notes."}
+          {list.length
+            ? tr("Nothing matches.")
+            : tr("Save hadiths with their source and your notes.")}
         </EmptyState>
       )}
       <div className="grid gap-3 md:grid-cols-2">
@@ -88,7 +91,7 @@ export function HadithTab() {
             <span className="mt-auto flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
               {h.source}
               {h.topic && <Badge variant="outline">{h.topic}</Badge>}
-              {h.learned && <Badge className="ml-auto">Learned</Badge>}
+              {h.learned && <Badge className="ml-auto">{tr("Learned")}</Badge>}
             </span>
           </button>
         ))}
@@ -143,11 +146,13 @@ function HadithDialog({
       <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-lg">
         <form onSubmit={submit} className="grid gap-4">
           <DialogHeader>
-            <DialogTitle>{hadith ? "Edit hadith" : "New hadith"}</DialogTitle>
-            <DialogDescription>Text, where it's from and what you took from it.</DialogDescription>
+            <DialogTitle>{hadith ? tr("Edit hadith") : tr("New hadith")}</DialogTitle>
+            <DialogDescription>
+              {tr("Text, where it's from and what you took from it.")}
+            </DialogDescription>
           </DialogHeader>
           <div className="grid gap-2">
-            <Label htmlFor="hd-text">Text</Label>
+            <Label htmlFor="hd-text">{tr("Text")}</Label>
             <Textarea
               id="hd-text"
               dir="auto"
@@ -161,23 +166,23 @@ function HadithDialog({
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="grid gap-2">
-              <Label htmlFor="hd-source">Source</Label>
+              <Label htmlFor="hd-source">{tr("Source")}</Label>
               <Input
                 id="hd-source"
                 maxLength={200}
                 value={source}
-                placeholder="Sahih al-Bukhari, no."
+                placeholder={tr("Sahih al-Bukhari, no.")}
                 onChange={(e) => setSource(e.target.value)}
               />
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="hd-topic">Topic</Label>
+              <Label htmlFor="hd-topic">{tr("Topic")}</Label>
               <Input
                 id="hd-topic"
                 list="hadith-topics"
                 maxLength={60}
                 value={topic}
-                placeholder="Patience"
+                placeholder={tr("Patience")}
                 onChange={(e) => setTopic(e.target.value)}
               />
               <datalist id="hadith-topics">
@@ -188,7 +193,7 @@ function HadithDialog({
             </div>
           </div>
           <div className="grid gap-2">
-            <Label htmlFor="hd-note">My note</Label>
+            <Label htmlFor="hd-note">{tr("My note")}</Label>
             <Textarea
               id="hd-note"
               rows={3}
@@ -198,15 +203,15 @@ function HadithDialog({
           </div>
           <Label className="w-fit">
             <Checkbox checked={learned} onCheckedChange={(v) => setLearned(v === true)} />
-            Learned by heart
+            {tr("Learned by heart")}
           </Label>
           <FormFooter
-            submit={hadith ? "Save" : "Add"}
+            submit={hadith ? tr("Save") : tr("Add")}
             disabled={save.isPending || !text.trim()}
             onDelete={
               hadith &&
               (() => {
-                if (confirm("Delete this hadith?"))
+                if (confirm(tr("Delete this hadith?")))
                   del.mutate({ what: "hadith", id: hadith.id }, { onSuccess: onClose });
               })
             }

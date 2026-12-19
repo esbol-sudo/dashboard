@@ -12,6 +12,7 @@ import {
   type GEventPatch,
   type RoutineIn,
 } from "./client";
+import { tr } from "@/lib/i18n";
 
 const ck = {
   cals: ["calendar", "cals"] as const,
@@ -108,7 +109,7 @@ export function useCreateEvent() {
   return useMutation({
     mutationFn: async (body: GEventIn) => unwrap(await api.POST("/calendar/events", { body })),
     onSuccess: () => {
-      toast.success("Event added");
+      toast.success(tr("Event added"));
       return settle(qc);
     },
   });
@@ -213,7 +214,7 @@ export function useSaveRoutine() {
           : await api.POST("/calendar/routines", { body }),
       ),
     onSuccess: (_r, v) => {
-      toast.success(v.id ? "Routine saved" : "Routine added");
+      toast.success(v.id ? tr("Routine saved") : tr("Routine added"));
       return Promise.all([
         qc.invalidateQueries({ queryKey: ak.routines }),
         qc.invalidateQueries({ queryKey: ak.free }),

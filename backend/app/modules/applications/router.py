@@ -115,6 +115,7 @@ async def create_application(
     await db.commit()
     if created:
         await _defer_briefs([created.id])
+    await db.refresh(a)
     return a
 
 

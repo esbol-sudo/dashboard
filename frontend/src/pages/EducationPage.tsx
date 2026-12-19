@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
+import { tr } from "@/lib/i18n";
 
 type Editing = { resource?: LearningResource; status?: LearningStatus } | null;
 
@@ -66,15 +67,15 @@ export function EducationPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="Education"
-        description="Courses, books and everything else you're learning, with progress."
+        title={tr("Education")}
+        description={tr("Courses, books and everything else you're learning, with progress.")}
         actions={
           <>
             <Button variant="outline" onClick={() => setBulk(true)}>
-              <ListPlus /> Paste list
+              <ListPlus /> {tr("Paste list")}
             </Button>
             <Button onClick={() => setEditing({})}>
-              <Plus /> Resource
+              <Plus /> {tr("Resource")}
             </Button>
           </>
         }
@@ -88,8 +89,9 @@ export function EducationPage() {
         <Skeleton className="h-72 w-full" />
       ) : !list.length ? (
         <EmptyState>
-          Nothing here yet. Add a Udemy or KodeKloud course, a book you're reading, or a link you
-          found. Own lots of courses? Use “Paste list” to drop them all into the hidden Library.
+          {tr(
+            "Nothing here yet. Add a Udemy or KodeKloud course, a book you're reading, or a link you found. Own lots of courses? Use “Paste list” to drop them all into the hidden Library.",
+          )}
         </EmptyState>
       ) : (
         <>
@@ -98,8 +100,8 @@ export function EducationPage() {
               <div className="relative w-full sm:w-64">
                 <Search className="absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
-                  aria-label="Search resources"
-                  placeholder="Search"
+                  aria-label={tr("Search resources")}
+                  placeholder={tr("Search")}
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   className="pl-8"
@@ -117,9 +119,9 @@ export function EducationPage() {
                 ))}
             </div>
             {categories.length > 0 && (
-              <div className="flex flex-wrap gap-1.5" aria-label="Categories">
+              <div className="flex flex-wrap gap-1.5" aria-label={tr("Categories")}>
                 <Chip active={category === null} onClick={() => setCategory(null)}>
-                  All topics
+                  {tr("All topics")}
                 </Chip>
                 {categories.map((c) => (
                   <Chip

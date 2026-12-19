@@ -30,6 +30,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { seriesVar } from "@/lib/colors";
 import { todayISO } from "@/lib/dates";
 import { cn } from "@/lib/utils";
+import { tr, trData } from "@/lib/i18n";
 
 function ProjectMenu({
   project,
@@ -45,24 +46,24 @@ function ProjectMenu({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon-sm" aria-label={`${project.name} menu`}>
+        <Button variant="ghost" size="icon-sm" aria-label={tr("{0} menu", trData(project.name))}>
           <MoreHorizontal />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         <DropdownMenuItem onSelect={onEdit}>
-          <Pencil /> Rename & colour
+          <Pencil /> {tr("Rename & colour")}
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem
           variant="destructive"
           onSelect={() => {
-            const what = total ? ` and its ${total} task${total === 1 ? "" : "s"}` : "";
-            if (confirm(`Delete project “${project.name}”${what}?`))
+            const what = total ? ` ${tr("and its {0} {0|task|tasks}", total)}` : "";
+            if (confirm(tr("Delete project “{0}”{1}?", trData(project.name), what)))
               del.mutate(project.id, { onSuccess: onDeleted });
           }}
         >
-          <Trash2 /> Delete project
+          <Trash2 /> {tr("Delete project")}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
@@ -83,21 +84,25 @@ function ProjectTile({ p, onEdit }: { p: Project; onEdit: () => void }) {
         params={{ boardId: String(p.id) }}
         className="grid gap-3 p-4 pr-12 outline-none after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-ring"
       >
-        <span className="truncate text-base font-semibold">{p.name}</span>
+        <span className="truncate text-base font-semibold">{trData(p.name)}</span>
         <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
           <span>
-            <span className="font-medium text-foreground tabular-nums">{p.open_tasks}</span> open
+            <span className="font-medium text-foreground tabular-nums">{p.open_tasks}</span>{" "}
+            {tr("open")}
           </span>
           <span>
-            <span className="tabular-nums">{p.done_tasks}</span> done
+            <span className="tabular-nums">{p.done_tasks}</span> {tr("done")}
           </span>
           {p.overdue_tasks > 0 && (
             <span className="inline-flex items-center gap-1 font-medium text-destructive">
-              <AlertCircle className="size-3" /> {p.overdue_tasks} overdue
+              <AlertCircle className="size-3" /> {tr("{0} overdue", p.overdue_tasks)}
             </span>
           )}
         </span>
-        <span className="h-1.5 overflow-hidden rounded-full bg-muted" aria-label={`${pct}% done`}>
+        <span
+          className="h-1.5 overflow-hidden rounded-full bg-muted"
+          aria-label={tr("{0}% done", pct)}
+        >
           <span
             className="block h-full rounded-full transition-all"
             style={{ width: `${pct}%`, background: c }}
@@ -122,15 +127,15 @@ export function ProjectsPage() {
   return (
     <div className="grid gap-6">
       <PageHeader
-        title="Projects"
+        title={tr("Projects")}
         description={
           list.length
-            ? `${list.length} project${list.length === 1 ? "" : "s"} · ${open} open tasks`
+            ? tr("{0} {0|project|projects} · {1} open {1|task|tasks}", list.length, open)
             : undefined
         }
         actions={
           <Button onClick={() => setCreating(true)}>
-            <Plus /> New project
+            <Plus /> {tr("New project")}
           </Button>
         }
       />
@@ -150,7 +155,7 @@ export function ProjectsPage() {
             onClick={() => setCreating(true)}
             className="flex min-h-32 items-center justify-center gap-2 rounded-2xl border border-dashed border-border text-sm text-muted-foreground transition hover:border-primary/40 hover:bg-muted/40 hover:text-foreground"
           >
-            <Plus className="size-4" /> New project
+            <Plus className="size-4" /> {tr("New project")}
           </button>
         </div>
       )}
@@ -227,9 +232,9 @@ export function BoardPage() {
   if (board.isError) {
     return (
       <EmptyState>
-        This project does not exist any more.{" "}
+        {tr("This project does not exist any more.")}{" "}
         <Link to="/tasks" className="text-primary hover:underline">
-          All projects
+          {tr("All projects")}
         </Link>
       </EmptyState>
     );
@@ -242,10 +247,10 @@ export function BoardPage() {
           to="/tasks"
           className="inline-flex w-fit items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
         >
-          <ChevronLeft className="size-3.5" /> Projects
+          <ChevronLeft className="size-3.5" /> {tr("Projects")}
         </Link>
         <PageHeader
-          title={board.data?.name ?? project?.name ?? "Project"}
+          title={trData(board.data?.name ?? project?.name ?? "") || tr("Project")}
           description={
             board.data ? (
               <span className="inline-flex items-center gap-2">
@@ -255,9 +260,11 @@ export function BoardPage() {
                     style={{ background: seriesVar(project.color) }}
                   />
                 )}
-                {open.length} open
-                {overdue > 0 && <span className="text-destructive">· {overdue} overdue</span>}
-                <span>· {all.length - open.length} done</span>
+                {tr("{0} open", open.length)}
+                {overdue > 0 && (
+                  <span className="text-destructive">{tr("· {0} overdue", overdue)}</span>
+                )}
+                <span>{tr("· {0} done", all.length - open.length)}</span>
               </span>
             ) : undefined
           }
@@ -268,8 +275,8 @@ export function BoardPage() {
                 <Input
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Search tasks"
-                  aria-label="Search tasks"
+                  placeholder={tr("Search tasks")}
+                  aria-label={tr("Search tasks")}
                   className="w-56 bg-card pl-9"
                 />
               </div>
@@ -285,7 +292,7 @@ export function BoardPage() {
         />
       </div>
 
-      <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filters">
+      <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={tr("Filters")}>
         {[...PRIORITIES.slice(1)].reverse().map((p) => (
           <Chip
             key={p.value}
@@ -304,7 +311,7 @@ export function BoardPage() {
               setPriority(null);
             }}
           >
-            <X className="size-3.5" /> Clear
+            <X className="size-3.5" /> {tr("Clear")}
           </button>
         )}
       </div>

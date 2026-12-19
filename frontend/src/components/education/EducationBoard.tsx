@@ -37,6 +37,7 @@ import { cn } from "@/lib/utils";
 
 import { COLUMNS, LIBRARY } from "./kinds";
 import { ResourceCardBody, SortableResourceCard, SortableResourceRow } from "./ResourceCard";
+import { tr } from "@/lib/i18n";
 
 type Items = Record<LearningStatus, LearningResource[]>;
 
@@ -123,7 +124,7 @@ function Column({
           onClick={() => onAdd(status)}
           className="flex w-full items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-card hover:text-foreground"
         >
-          <Plus className="size-4" /> Add resource
+          <Plus className="size-4" /> {tr("Add resource")}
         </button>
       )}
     </section>
@@ -163,8 +164,8 @@ function Library({
         ref={setNodeRef}
         type="button"
         onClick={onToggle}
-        aria-label={`Open library, ${all.length} saved`}
-        title="Library: saved courses. Drop a card here to shelve it."
+        aria-label={tr("Open library, {0} saved", all.length)}
+        title={tr("Library: saved courses. Drop a card here to shelve it.")}
         className={cn(
           "flex min-h-48 w-12 shrink-0 flex-col items-center gap-3 self-stretch rounded-2xl bg-muted/60 py-3 ring-1 ring-border/40 transition-[background-color,box-shadow] duration-200 hover:bg-muted",
           isOver && "bg-accent/70 ring-2 ring-primary/40",
@@ -174,7 +175,7 @@ function Library({
         <span className="rounded-full bg-background/80 px-1.5 text-xs font-medium tabular-nums">
           {all.length}
         </span>
-        <span className="text-sm font-semibold [writing-mode:vertical-rl]">Library</span>
+        <span className="text-sm font-semibold [writing-mode:vertical-rl]">{tr("Library")}</span>
       </button>
     );
   }
@@ -182,7 +183,7 @@ function Library({
   return (
     <section
       ref={setNodeRef}
-      aria-label="Library"
+      aria-label={tr("Library")}
       className={cn(
         "animate-fade-up flex max-h-[calc(100svh-12rem)] w-[min(19rem,82vw)] shrink-0 flex-col gap-2 rounded-2xl bg-muted/60 p-2.5 ring-1 ring-border/40 transition-[background-color,box-shadow] duration-200 md:w-72",
         isOver && "bg-accent/60 ring-primary/30",
@@ -190,7 +191,7 @@ function Library({
     >
       <header className="flex items-center gap-2 px-1.5 pt-0.5">
         <LibraryIcon className="size-4" style={{ color: ACCENT.shelf }} />
-        <h3 className="text-sm font-semibold">Library</h3>
+        <h3 className="text-sm font-semibold">{tr("Library")}</h3>
         <span className="rounded-full bg-background/70 px-1.5 text-xs text-muted-foreground tabular-nums">
           {all.length}
         </span>
@@ -199,8 +200,8 @@ function Library({
           variant="ghost"
           size="icon"
           className="size-7"
-          aria-label="Paste a list of courses"
-          title="Paste a list"
+          aria-label={tr("Paste a list of courses")}
+          title={tr("Paste a list")}
           onClick={onBulk}
         >
           <ListPlus />
@@ -209,8 +210,8 @@ function Library({
           variant="ghost"
           size="icon"
           className="size-7"
-          aria-label="Hide library"
-          title="Hide"
+          aria-label={tr("Hide library")}
+          title={tr("Hide")}
           onClick={onToggle}
         >
           <ChevronsLeft />
@@ -220,8 +221,8 @@ function Library({
         <div className="relative">
           <Search className="absolute top-1/2 left-2 size-3.5 -translate-y-1/2 text-muted-foreground" />
           <Input
-            aria-label="Search the library"
-            placeholder="Find a course"
+            aria-label={tr("Search the library")}
+            placeholder={tr("Find a course")}
             value={q}
             onChange={(e) => setQ(e.target.value)}
             className="h-8 bg-card pl-7 text-sm"
@@ -236,14 +237,14 @@ function Library({
           {!list.length && (
             <div className="flex flex-1 items-center justify-center rounded-xl border border-dashed border-border px-3 py-6 text-center text-xs text-muted-foreground">
               {all.length
-                ? "Nothing matches"
-                : "Courses you own but haven't planned yet. Paste a list or drag cards here."}
+                ? tr("Nothing matches")
+                : tr("Courses you own but haven't planned yet. Paste a list or drag cards here.")}
             </div>
           )}
         </div>
       </SortableContext>
       <p className="px-1.5 text-[11px] text-muted-foreground">
-        Drag a course onto the board to plan it.
+        {tr("Drag a course onto the board to plan it.")}
       </p>
     </section>
   );

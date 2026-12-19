@@ -12,12 +12,13 @@ import { ISLAM_TABS, type IslamTab } from "@/components/islam/tabs";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { fmtDate, iso, monthISO } from "@/lib/dates";
 import { useNow } from "@/lib/useNow";
+import { tr } from "@/lib/i18n";
 
 const LABELS: Record<IslamTab, string> = {
-  dhikr: "Dhikr",
-  quran: "Quran",
-  ramadan: "Ramadan",
-  hadith: "Hadith",
+  dhikr: tr("Dhikr"),
+  quran: tr("Quran"),
+  ramadan: tr("Ramadan"),
+  hadith: tr("Hadith"),
 };
 
 export function IslamPage() {
@@ -43,37 +44,43 @@ export function IslamPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Islam" description="Dhikr, Quran, Ramadan and hadiths." />
+      <PageHeader title={tr("Islam")} description={tr("Dhikr, Quran, Ramadan and hadiths.")} />
       {failed && (
-        <EmptyState>Some of your data didn't load. Reload the page to try again.</EmptyState>
+        <EmptyState>
+          {tr("Some of your data didn't load. Reload the page to try again.")}
+        </EmptyState>
       )}
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile
-          label="Dhikr today"
+          label={tr("Dhikr today")}
           value={said}
-          hint={dhikrs.data?.length ? `${done} of ${dhikrs.data.length} goals reached` : undefined}
+          hint={
+            dhikrs.data?.length
+              ? tr("{0} of {1} goals reached", done, dhikrs.data.length)
+              : undefined
+          }
         />
         <StatTile
-          label="Quran, this month"
-          value={`${read} ${read === 1 ? "ayah" : "ayahs"}`}
-          hint={last ? `stopped at ${fmtPlace(stoppedAt(last))}` : "not started yet"}
+          label={tr("Quran, this month")}
+          value={tr("{0} {0|ayah|ayahs}", read)}
+          hint={last ? tr("stopped at {0}", fmtPlace(stoppedAt(last))) : tr("not started yet")}
         />
         <StatTile
-          label={until !== undefined && until <= 0 ? "Ramadan" : "Until Ramadan"}
+          label={until !== undefined && until <= 0 ? tr("Ramadan") : tr("Until Ramadan")}
           value={
             until === undefined
               ? "—"
               : until > 0
-                ? `${until} ${until === 1 ? "day" : "days"}`
-                : `Day ${1 - until}`
+                ? tr("{0} {0|day|days}", until)
+                : tr("Day {0}", 1 - until)
           }
-          hint={period && `${until! > 0 ? "starts" : "started"} ${fmtDate(period.start)}`}
+          hint={period && tr(until! > 0 ? "starts {0}" : "started {0}", fmtDate(period.start))}
         />
         <StatTile
-          label="Hadiths"
+          label={tr("Hadiths")}
           value={hadiths.data?.length ?? "—"}
-          hint={hadiths.data && `${hadiths.data.filter((h) => h.learned).length} learned`}
+          hint={hadiths.data && tr("{0} learned", hadiths.data.filter((h) => h.learned).length)}
         />
       </div>
 

@@ -34,8 +34,17 @@ DEFAULT_PREFS: dict[str, Any] = {
     "calendar_minutes": 10,
     "morning": True,  # 8:00 summary: tasks due
     "habits": True,  # 20:00 reminder for unfinished habits
+    "lang": "en",  # language of the texts
 }
 DEFAULT_TZ = "America/Chicago"
+
+
+def ru_plural(n: int, one: str, few: str, many: str) -> str:
+    if n % 10 == 1 and n % 100 != 11:
+        return one
+    if n % 10 in (2, 3, 4) and n % 100 not in (12, 13, 14):
+        return few
+    return many
 
 
 @dataclass
@@ -182,9 +191,13 @@ async def calendar_reminders(db: AsyncSession, now: datetime | None = None) -> i
                 continue
             mins = max(1, round((at - now).total_seconds() / 60))
             where = e.meet_url or e.location or ""
-            body = f"{at.astimezone(tz):%-I:%M %p} · in {mins} min" + (
-                f" · {where[:60]}" if where else ""
+            local = at.astimezone(tz)
+            when = (
+                f"{local:%H:%M} · через {mins} мин"
+                if p["lang"] == "ru"
+                else f"{local:%-I:%M %p} · in {mins} min"
             )
+            body = when + (f" · {where[:60]}" if where else "")
             sent += await send(db, uid, e.title, body, url="/calendar", tag=f"cal-{e.id}")
     return sent
 
@@ -217,8 +230,12 @@ async def daily_reminders(db: AsyncSession, now: datetime | None = None) -> int:
                 )
             )
             if tasks:
+                title = "Good morning"
                 text = f"{tasks} task{'s' if tasks > 1 else ''} due today"
-                sent += await send(db, uid, "Good morning", text, url="/", tag="morning")
+                if p["lang"] == "ru":
+                    title = "Доброе утро"
+                    text = f"{tasks} {ru_plural(tasks, 'задача', 'задачи', 'задач')} на сегодня"
+                sent += await send(db, uid, title, text, url="/", tag="morning")
 
         if local.hour == 20 and p["habits"] and await once(db, f"habits:{uid}:{today}"):
             habits = list(
@@ -233,10 +250,14 @@ async def daily_reminders(db: AsyncSession, now: datetime | None = None) -> int:
                 h.name for h in habits if dash.is_due(today, h.days_of_week) and h.id not in done
             ]
             if left:
+                title = f"{len(left)} habit{'s' if len(left) > 1 else ''} left today"
+                if p["lang"] == "ru":
+                    word = ru_plural(len(left), "привычка", "привычки", "привычек")
+                    title = f"На сегодня осталось: {len(left)} {word}"
                 sent += await send(
                     db,
                     uid,
-                    f"{len(left)} habit{'s' if len(left) > 1 else ''} left today",
+                    title,
                     ", ".join(left[:4]) + ("…" if len(left) > 4 else ""),
                     url="/habits",
                     tag="habits",

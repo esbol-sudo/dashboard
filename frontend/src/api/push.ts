@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { currentSubscription, subscribeDevice } from "@/lib/push";
 
 import { api, unwrap, type PushPrefs, type ReminderIn } from "./client";
+import { tr } from "@/lib/i18n";
 
 const pk = ["push"] as const;
 
@@ -32,7 +33,7 @@ export function useEnablePush() {
       );
     },
     onSuccess: () => {
-      toast.success("Notifications are on for this device");
+      toast.success(tr("Notifications are on for this device"));
       return qc.invalidateQueries({ queryKey: pk });
     },
     onError: (e) => toast.error(e.message),
@@ -60,10 +61,16 @@ export function useSavePushPrefs() {
   });
 }
 
+/** Push texts are written by the server, so it has to know the language. */
+export async function savePushLang(lang: PushPrefs["lang"]) {
+  const { prefs } = unwrap(await api.GET("/push/config"));
+  unwrap(await api.PUT("/push/prefs", { body: { ...prefs, lang } }));
+}
+
 export function useTestPush() {
   return useMutation({
     mutationFn: async () => unwrap(await api.POST("/push/test")),
-    onSuccess: (r) => toast.success(`Sent to ${r.delivered} device(s)`),
+    onSuccess: (r) => toast.success(tr("Sent to {0} device(s)", r.delivered)),
   });
 }
 

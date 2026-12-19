@@ -11,6 +11,7 @@ import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { cn } from "@/lib/utils";
+import { tr } from "@/lib/i18n";
 
 type Filter = "all" | "new" | "review" | "known";
 const ALL = "all";
@@ -43,7 +44,7 @@ function QuestionItem({ q }: { q: PrepQuestion }) {
                 : "bg-amber-500/15 text-amber-700 dark:text-amber-400",
             )}
           >
-            {q.status === "known" ? "Known" : "Review"}
+            {q.status === "known" ? tr("Known") : tr("Review")}
           </span>
         )}
       </button>
@@ -56,14 +57,14 @@ function QuestionItem({ q }: { q: PrepQuestion }) {
               variant={q.status === "known" ? "default" : "outline"}
               onClick={() => set(q.status === "known" ? null : "known")}
             >
-              <BookOpenCheck /> I know this
+              <BookOpenCheck /> {tr("I know this")}
             </Button>
             <Button
               size="sm"
               variant={q.status === "review" ? "default" : "outline"}
               onClick={() => set(q.status === "review" ? null : "review")}
             >
-              <RotateCcw /> Review later
+              <RotateCcw /> {tr("Review later")}
             </Button>
           </div>
         </div>
@@ -99,8 +100,10 @@ export function PrepPage() {
   return (
     <div className="grid gap-6">
       <PageHeader
-        title="Interview prep"
-        description="DevOps / SRE questions with detailed answers. Open a question, answer it out loud first, then compare."
+        title={tr("Interview prep")}
+        description={tr(
+          "DevOps / SRE questions with detailed answers. Open a question, answer it out loud first, then compare.",
+        )}
       />
 
       {bank.isLoading ? (
@@ -110,17 +113,17 @@ export function PrepPage() {
           <div className="grid gap-2">
             <div className="flex justify-between text-sm">
               <span>
-                Known <b className="tabular-nums">{known}</b> of {all.length}
+                {tr("Known")} <b className="tabular-nums">{known}</b> {tr("of {0}", all.length)}
               </span>
               <span className="text-muted-foreground">
-                to review: {all.filter((q) => q.status === "review").length}
+                {tr("to review: {0}", all.filter((q) => q.status === "review").length)}
               </span>
             </div>
             <Progress value={all.length ? (known / all.length) * 100 : 0} />
           </div>
 
           <div className="flex flex-wrap gap-1.5">
-            {[{ id: ALL, title: "All" }, ...(bank.data ?? [])].map((c) => {
+            {[{ id: ALL, title: tr("All") }, ...(bank.data ?? [])].map((c) => {
               const qs =
                 c.id === ALL ? all : (bank.data?.find((x) => x.id === c.id)?.questions ?? []);
               const k = qs.filter((q) => q.status === "known").length;
@@ -145,7 +148,7 @@ export function PrepPage() {
               <Search className="absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 className="pl-8"
-                placeholder="Search questions and answers"
+                placeholder={tr("Search questions and answers")}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
               />
@@ -157,15 +160,15 @@ export function PrepPage() {
               value={filter}
               onValueChange={(v) => v && setFilter(v as Filter)}
             >
-              <ToggleGroupItem value="all">All</ToggleGroupItem>
-              <ToggleGroupItem value="new">Not marked</ToggleGroupItem>
-              <ToggleGroupItem value="review">Review</ToggleGroupItem>
-              <ToggleGroupItem value="known">Known</ToggleGroupItem>
+              <ToggleGroupItem value="all">{tr("All")}</ToggleGroupItem>
+              <ToggleGroupItem value="new">{tr("Not marked")}</ToggleGroupItem>
+              <ToggleGroupItem value="review">{tr("Review")}</ToggleGroupItem>
+              <ToggleGroupItem value="known">{tr("Known")}</ToggleGroupItem>
             </ToggleGroup>
           </div>
 
           {sections.length === 0 ? (
-            <EmptyState>No questions match.</EmptyState>
+            <EmptyState>{tr("No questions match.")}</EmptyState>
           ) : (
             sections.map((c) => (
               <section key={c.id} className="grid gap-2">

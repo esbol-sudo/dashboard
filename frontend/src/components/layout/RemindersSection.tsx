@@ -1,4 +1,3 @@
-import { format } from "date-fns";
 import { AlarmClock, Pencil, Plus, Trash2 } from "lucide-react";
 import { useState, type FormEvent } from "react";
 
@@ -10,11 +9,12 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { WEEKDAYS_SHORT } from "@/lib/dates";
+import { format, tr } from "@/lib/i18n";
 
 const EVERY_DAY = [1, 2, 3, 4, 5, 6, 7];
 const PRESETS: ReminderIn[] = [
-  { title: "Time for bed", body: "Put the phone down", at: "22:30", days: EVERY_DAY },
-  { title: "Wind down", body: "Screens off, lights low", at: "22:00", days: EVERY_DAY },
+  { title: tr("Time for bed"), body: tr("Put the phone down"), at: "22:30", days: EVERY_DAY },
+  { title: tr("Wind down"), body: tr("Screens off, lights low"), at: "22:00", days: EVERY_DAY },
 ];
 
 function clock(t: string) {
@@ -23,11 +23,11 @@ function clock(t: string) {
 }
 
 function when(r: Reminder) {
-  if (r.on_date) return `${format(new Date(`${r.on_date}T00:00`), "EEE, MMM d")} · once`;
+  if (r.on_date) return tr("{0} · once", format(new Date(`${r.on_date}T00:00`), "EEE, MMM d"));
   const s = [...(r.days ?? [])].sort().join(",");
-  if (s === "1,2,3,4,5,6,7") return "Every day";
-  if (s === "1,2,3,4,5") return "Weekdays";
-  if (s === "6,7") return "Weekends";
+  if (s === "1,2,3,4,5,6,7") return tr("Every day");
+  if (s === "1,2,3,4,5") return tr("Weekdays");
+  if (s === "6,7") return tr("Weekends");
   return (r.days ?? []).map((d) => WEEKDAYS_SHORT[d - 1]).join(", ");
 }
 
@@ -59,18 +59,18 @@ function ReminderForm({ reminder, onDone }: { reminder: Reminder | null; onDone:
     <form onSubmit={submit} className="grid gap-2.5 rounded-lg border p-3">
       <Input
         autoFocus
-        placeholder="Reminder, e.g. Time for bed"
+        placeholder={tr("Reminder, e.g. Time for bed")}
         value={f.title}
         maxLength={100}
         onChange={(e) => setF({ ...f, title: e.target.value })}
-        aria-label="Reminder title"
+        aria-label={tr("Reminder title")}
       />
       <Input
-        placeholder="Note (optional)"
+        placeholder={tr("Note (optional)")}
         value={f.body}
         maxLength={200}
         onChange={(e) => setF({ ...f, body: e.target.value })}
-        aria-label="Reminder note"
+        aria-label={tr("Reminder note")}
       />
       <div className="flex flex-wrap items-center gap-2">
         <Input
@@ -78,7 +78,7 @@ function ReminderForm({ reminder, onDone }: { reminder: Reminder | null; onDone:
           className="w-32"
           value={f.at}
           onChange={(e) => setF({ ...f, at: e.target.value })}
-          aria-label="Time"
+          aria-label={tr("Time")}
         />
         <ToggleGroup
           type="single"
@@ -88,10 +88,10 @@ function ReminderForm({ reminder, onDone }: { reminder: Reminder | null; onDone:
           onValueChange={(v) => v && setF({ ...f, once: v === "once" })}
         >
           <ToggleGroupItem value="weekly" className="px-3">
-            Repeat
+            {tr("Repeat")}
           </ToggleGroupItem>
           <ToggleGroupItem value="once" className="px-3">
-            Once
+            {tr("Once")}
           </ToggleGroupItem>
         </ToggleGroup>
       </div>
@@ -101,7 +101,7 @@ function ReminderForm({ reminder, onDone }: { reminder: Reminder | null; onDone:
           className="w-44"
           value={f.on_date}
           onChange={(e) => setF({ ...f, on_date: e.target.value })}
-          aria-label="Date"
+          aria-label={tr("Date")}
         />
       ) : (
         <ToggleGroup
@@ -128,14 +128,14 @@ function ReminderForm({ reminder, onDone }: { reminder: Reminder | null; onDone:
             className="text-destructive"
             onClick={() => del.mutate(reminder.id, { onSuccess: onDone })}
           >
-            <Trash2 /> Delete
+            <Trash2 /> {tr("Delete")}
           </Button>
         )}
         <Button type="button" variant="ghost" size="sm" className="ml-auto" onClick={onDone}>
-          Cancel
+          {tr("Cancel")}
         </Button>
         <Button type="submit" size="sm" disabled={bad || save.isPending}>
-          {reminder ? "Save" : "Add"}
+          {reminder ? tr("Save") : tr("Add")}
         </Button>
       </div>
     </form>
@@ -165,7 +165,7 @@ export function RemindersSection() {
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-2.5 border-t pt-4">
       <div className="flex items-center gap-2 text-sm font-medium">
-        <AlarmClock className="size-4" /> Reminders
+        <AlarmClock className="size-4" /> {tr("Reminders")}
       </div>
       {list.isPending && <Skeleton className="h-12" />}
       {rows.map((r) =>
@@ -189,7 +189,7 @@ export function RemindersSection() {
               variant="ghost"
               size="icon"
               className="size-7 text-muted-foreground"
-              aria-label={`Edit ${r.title}`}
+              aria-label={tr("Edit {0}", r.title)}
               onClick={() => setEditing(r.id)}
             >
               <Pencil />
@@ -197,7 +197,7 @@ export function RemindersSection() {
             <Switch
               checked={r.enabled ?? true}
               onCheckedChange={(v) => toggle(r, v)}
-              aria-label={`${r.title} on`}
+              aria-label={tr("{0} on", r.title)}
             />
           </div>
         ),
@@ -207,7 +207,7 @@ export function RemindersSection() {
       ) : (
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" size="sm" onClick={() => setEditing("new")}>
-            <Plus /> Add reminder
+            <Plus /> {tr("Add reminder")}
           </Button>
           {PRESETS.filter((p) => !rows.some((r) => r.title === p.title)).map((p) => (
             <Button

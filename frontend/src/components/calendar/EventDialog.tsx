@@ -1,4 +1,4 @@
-import { addDays, differenceInCalendarDays, format, parseISO } from "date-fns";
+import { addDays, differenceInCalendarDays, parseISO } from "date-fns";
 import { CalendarClock, ExternalLink, Lock, MapPin, Trash2, Video } from "lucide-react";
 import { useState, type FormEvent } from "react";
 
@@ -34,6 +34,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { iso } from "@/lib/dates";
 
 import { fmtRange, host, isUrl } from "./eventUtils";
+import { format, tr } from "@/lib/i18n";
 
 export type Draft =
   { mode: "new"; start: Date; end: Date; allDay: boolean } | { mode: "edit"; event: GEvent };
@@ -78,14 +79,14 @@ function ReadOnly({ event, calendar }: { event: GEvent; calendar?: GCalendar }) 
       <div className="flex items-center gap-2 text-muted-foreground">
         <CalendarClock className="size-4" />
         {event.all_day
-          ? `${format(s, "EEE, MMM d")} · all day`
+          ? tr("{0} · all day", format(s, "EEE, MMM d"))
           : `${format(s, "EEE, MMM d")} · ${fmtRange(s, en)}`}
       </div>
       {calendar && (
         <div className="flex items-center gap-2">
           <span className="size-3 rounded-full" style={{ background: calColor(calendar.color) }} />
           {calendar.name}
-          <Lock className="size-3.5 text-muted-foreground" aria-label="read-only" />
+          <Lock className="size-3.5 text-muted-foreground" aria-label={tr("read-only")} />
         </div>
       )}
       {event.location && (
@@ -135,14 +136,14 @@ export function EventDialog({
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{editing.title}</DialogTitle>
-            <DialogDescription>From a read-only calendar</DialogDescription>
+            <DialogDescription>{tr("From a read-only calendar")}</DialogDescription>
           </DialogHeader>
           <ReadOnly event={editing} calendar={cal} />
           <DialogFooter>
             {editing.url && (
               <Button asChild variant="outline">
                 <a href={editing.url} target="_blank" rel="noreferrer">
-                  Open in Google <ExternalLink />
+                  {tr("Open in Google")} <ExternalLink />
                 </a>
               </Button>
             )}
@@ -197,11 +198,11 @@ export function EventDialog({
       <DialogContent className="sm:max-w-lg">
         <form onSubmit={submit} className="grid gap-4">
           <DialogHeader>
-            <DialogTitle>{editing ? "Edit event" : "New event"}</DialogTitle>
+            <DialogTitle>{editing ? tr("Edit event") : tr("New event")}</DialogTitle>
             <DialogDescription>
               {calId === LIFEOS_CAL
-                ? "Stays in LifeOS only."
-                : "Saved in LifeOS and synced to Google Calendar."}
+                ? tr("Stays in LifeOS only.")
+                : tr("Saved in LifeOS and synced to Google Calendar.")}
             </DialogDescription>
           </DialogHeader>
 
@@ -210,15 +211,15 @@ export function EventDialog({
             required
             maxLength={300}
             value={f.title}
-            placeholder="Add title"
-            aria-label="Title"
+            placeholder={tr("Add title")}
+            aria-label={tr("Title")}
             className="h-11 text-base font-medium"
             onChange={(e) => set("title", e.target.value)}
           />
 
           <div className="flex flex-wrap items-center justify-between gap-3">
             <Select value={calId} onValueChange={setCalId}>
-              <SelectTrigger className="min-w-48" aria-label="Calendar">
+              <SelectTrigger className="min-w-48" aria-label={tr("Calendar")}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -235,14 +236,15 @@ export function EventDialog({
               </SelectContent>
             </Select>
             <label className="flex items-center gap-2 text-sm">
-              <Switch checked={f.allDay} onCheckedChange={(v) => set("allDay", v)} /> All day
+              <Switch checked={f.allDay} onCheckedChange={(v) => set("allDay", v)} />{" "}
+              {tr("All day")}
             </label>
           </div>
 
           <div className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-2.5">
             <div className="grid gap-1.5">
               <Label htmlFor="ev-sd" className="text-xs text-muted-foreground">
-                Starts
+                {tr("Starts")}
               </Label>
               <Input
                 id="ev-sd"
@@ -253,11 +255,11 @@ export function EventDialog({
               />
             </div>
             <div className="grid gap-1.5">
-              <span className="text-xs text-transparent select-none">time</span>
+              <span className="text-xs text-transparent select-none">{tr("time")}</span>
               <Input
                 type="time"
                 step={300}
-                aria-label="Start time"
+                aria-label={tr("Start time")}
                 required={!f.allDay}
                 disabled={f.allDay}
                 value={f.from}
@@ -267,7 +269,7 @@ export function EventDialog({
             </div>
             <div className="grid gap-1.5">
               <Label htmlFor="ev-ed" className="text-xs text-muted-foreground">
-                Ends
+                {tr("Ends")}
               </Label>
               <Input
                 id="ev-ed"
@@ -279,11 +281,11 @@ export function EventDialog({
               />
             </div>
             <div className="grid gap-1.5">
-              <span className="text-xs text-transparent select-none">time</span>
+              <span className="text-xs text-transparent select-none">{tr("time")}</span>
               <Input
                 type="time"
                 step={300}
-                aria-label="End time"
+                aria-label={tr("End time")}
                 required={!f.allDay}
                 disabled={f.allDay}
                 value={f.to}
@@ -293,7 +295,7 @@ export function EventDialog({
             </div>
           </div>
           {invalid && (
-            <p className="-mt-2 text-xs text-destructive">The end is before the start.</p>
+            <p className="-mt-2 text-xs text-destructive">{tr("The end is before the start.")}</p>
           )}
 
           <div className="relative">
@@ -305,8 +307,8 @@ export function EventDialog({
             <Input
               maxLength={1000}
               value={f.location}
-              placeholder="Location or meeting link"
-              aria-label="Location"
+              placeholder={tr("Location or meeting link")}
+              aria-label={tr("Location")}
               className="pl-9"
               onChange={(e) => set("location", e.target.value)}
             />
@@ -314,8 +316,8 @@ export function EventDialog({
           <Textarea
             rows={3}
             value={f.description}
-            placeholder="Notes"
-            aria-label="Notes"
+            placeholder={tr("Notes")}
+            aria-label={tr("Notes")}
             onChange={(e) => set("description", e.target.value)}
           />
           {calId === LIFEOS_CAL && (
@@ -329,7 +331,7 @@ export function EventDialog({
               target="_blank"
               rel="noreferrer"
             >
-              <Video className="size-4" /> Join video call
+              <Video className="size-4" /> {tr("Join video call")}
             </a>
           )}
           {editing?.location && isUrl(editing.location) && (
@@ -339,7 +341,7 @@ export function EventDialog({
               target="_blank"
               rel="noreferrer"
             >
-              <Video className="size-4" /> Join on {host(editing.location)}
+              <Video className="size-4" /> {tr("Join on {0}", host(editing.location))}
             </a>
           )}
 
@@ -352,13 +354,13 @@ export function EventDialog({
                   className="text-destructive hover:text-destructive"
                   disabled={del.isPending}
                   onClick={() => {
-                    if (confirm(`Delete “${editing.title}”?`)) {
+                    if (confirm(tr("Delete “{0}”?", editing.title))) {
                       del.mutate(editing.id);
                       onClose();
                     }
                   }}
                 >
-                  <Trash2 /> Delete
+                  <Trash2 /> {tr("Delete")}
                 </Button>
               )}
               {editing?.url && (
@@ -370,7 +372,7 @@ export function EventDialog({
               )}
             </div>
             <Button type="submit" disabled={busy || invalid || !f.title.trim()}>
-              {editing ? "Save" : "Create"}
+              {editing ? tr("Save") : tr("Create")}
             </Button>
           </DialogFooter>
         </form>

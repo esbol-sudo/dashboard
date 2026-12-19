@@ -1,17 +1,19 @@
+import { tr } from "./i18n";
+
 /**
  * Categorical palette for metrics/habits. Values live in index.css as
  * --series-<token> with separate, validated light and dark steps.
  * Fixed order; the user picks a token per metric/habit, so colour follows the entity.
  */
 export const PALETTE = [
-  { token: "blue", label: "Blue" },
-  { token: "orange", label: "Orange" },
-  { token: "aqua", label: "Teal" },
-  { token: "yellow", label: "Yellow" },
-  { token: "magenta", label: "Pink" },
-  { token: "green", label: "Green" },
-  { token: "violet", label: "Violet" },
-  { token: "red", label: "Red" },
+  { token: "blue", label: tr("Blue") },
+  { token: "orange", label: tr("Orange") },
+  { token: "aqua", label: tr("Teal") },
+  { token: "yellow", label: tr("Yellow") },
+  { token: "magenta", label: tr("Pink") },
+  { token: "green", label: tr("Green") },
+  { token: "violet", label: tr("Violet") },
+  { token: "red", label: tr("Red") },
 ] as const;
 
 export type ColorToken = (typeof PALETTE)[number]["token"];

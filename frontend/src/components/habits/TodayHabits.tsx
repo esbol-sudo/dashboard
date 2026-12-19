@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 
 import { Burst, StreakFlame } from "./GameBits";
 import { xpForCheck } from "./gamify";
+import { tr } from "@/lib/i18n";
 
 type Props = {
   habits: Habit[];
@@ -31,9 +32,9 @@ export function TodayHabits({ habits, today, drivers, values }: Props) {
   return (
     <Card className="gap-4">
       <CardHeader>
-        <CardTitle className="text-base">Today</CardTitle>
+        <CardTitle className="text-base">{tr("Today")}</CardTitle>
         <CardAction className="text-sm text-muted-foreground tabular-nums">
-          {done} of {due.length} done
+          {tr("{0} of {1} done", done, due.length)}
         </CardAction>
         <div className="col-span-full h-1.5 overflow-hidden rounded-full bg-[var(--viz-empty)]">
           <div
@@ -56,7 +57,7 @@ export function TodayHabits({ habits, today, drivers, values }: Props) {
           >
             <PartyPopper className="animate-pop size-6 shrink-0" />
             <div className="text-sm">
-              <b>Perfect day!</b> Every habit done. +20 XP bonus.
+              <b>{tr("Perfect day!")}</b> {tr("Every habit done. +20 XP bonus.")}
             </div>
           </div>
         )}
@@ -119,7 +120,7 @@ function HabitTile({
       <button
         type="button"
         aria-pressed={done}
-        aria-label={`${h.name}: ${done ? "done, tap to undo" : "mark done"}`}
+        aria-label={`${h.name}: ${done ? tr("done, tap to undo") : tr("mark done")}`}
         onClick={flip}
         className="flex w-full items-center gap-3 rounded-xl p-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.98] motion-safe:transition-transform"
       >
@@ -143,7 +144,7 @@ function HabitTile({
             )}
           >
             {!h.due_today ? (
-              "Rest day · bonus +5 XP"
+              tr("Rest day · bonus +5 XP")
             ) : streak > 0 ? (
               <>
                 <StreakFlame
@@ -151,10 +152,10 @@ function HabitTile({
                   className="size-3.5"
                   color={done ? "white" : undefined}
                 />
-                {streak}-day streak
+                {tr("{0}-day streak", streak)}
               </>
             ) : (
-              "Start a streak"
+              tr("Start a streak")
             )}
           </span>
         </span>
@@ -165,7 +166,7 @@ function HabitTile({
           key={fx.key}
           className="animate-float-xp pointer-events-none absolute top-0 left-1/2 rounded-full bg-background px-2 py-0.5 text-xs font-semibold text-foreground shadow"
         >
-          +{fx.xp} XP
+          {tr("+{0} XP", fx.xp)}
         </span>
       )}
 

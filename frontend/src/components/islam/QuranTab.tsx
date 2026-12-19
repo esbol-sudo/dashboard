@@ -44,10 +44,12 @@ import {
   quranUrl,
   START,
   stoppedAt,
+  surahName,
   TOTAL_AYAHS,
   type Place,
 } from "./quran";
 import { SURAHS } from "./surahs";
+import { tr } from "@/lib/i18n";
 
 const SHORT = 8;
 const DIALOG = "max-h-[90svh] overflow-y-auto sm:max-w-lg";
@@ -73,7 +75,7 @@ export function QuranTab({ today }: { today: string }) {
         <CardContent className="flex flex-wrap items-center gap-4">
           <div className="min-w-0 flex-1 basis-64">
             <div className="text-sm text-muted-foreground">
-              {last ? "I stopped at" : "Not started yet"}
+              {last ? tr("I stopped at") : tr("Not started yet")}
             </div>
             <div className="mt-1 text-2xl font-semibold">
               {last ? (
@@ -81,22 +83,22 @@ export function QuranTab({ today }: { today: string }) {
                   href={quranUrl(last)}
                   target="_blank"
                   rel="noreferrer"
-                  title="Open on quran.com"
+                  title={tr("Open on quran.com")}
                   className="inline-flex items-center gap-2 hover:text-primary"
                 >
                   {fmtPlace(last)} <ExternalLink className="size-4 text-muted-foreground" />
                 </a>
               ) : (
-                "Log your first reading"
+                tr("Log your first reading")
               )}
             </div>
-            <Progress value={percent} className="mt-3" aria-label="Position in the Quran" />
+            <Progress value={percent} className="mt-3" aria-label={tr("Position in the Quran")} />
             <div className="mt-1.5 text-xs text-muted-foreground tabular-nums">
-              ayah {index} of {TOTAL_AYAHS} · {percent.toFixed(1)}%
+              {tr("ayah {0} of {1} · {2}%", index, TOTAL_AYAHS, percent.toFixed(1))}
             </div>
           </div>
           <Button onClick={() => setEditing({ what: "reading" })}>
-            <BookOpen /> Log reading
+            <BookOpen /> {tr("Log reading")}
           </Button>
         </CardContent>
       </Card>
@@ -104,10 +106,10 @@ export function QuranTab({ today }: { today: string }) {
       <div className="grid items-start gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle>Reading log</CardTitle>
+            <CardTitle>{tr("Reading log")}</CardTitle>
           </CardHeader>
           <CardContent>
-            {readings.data && !list.length && <EmptyState>Nothing logged yet.</EmptyState>}
+            {readings.data && !list.length && <EmptyState>{tr("Nothing logged yet.")}</EmptyState>}
             <ul className="divide-y">
               {(all ? list : list.slice(0, SHORT)).map((r) => (
                 <li key={r.id}>
@@ -122,7 +124,7 @@ export function QuranTab({ today }: { today: string }) {
                         {r.from_surah === r.to_surah ? r.to_ayah : fmtPlace(stoppedAt(r))}
                       </span>
                       <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
-                        {r.ayahs} {r.ayahs === 1 ? "ayah" : "ayahs"}
+                        {tr("{0} {0|ayah|ayahs}", r.ayahs)}
                       </span>
                     </span>
                     <span className="block text-xs text-muted-foreground">{fmtDate(r.day)}</span>
@@ -137,7 +139,7 @@ export function QuranTab({ today }: { today: string }) {
             </ul>
             {list.length > SHORT && (
               <Button variant="ghost" size="sm" className="mt-2" onClick={() => setAll(!all)}>
-                {all ? "Show less" : `Show all ${list.length}`}
+                {all ? tr("Show less") : tr("Show all {0}", list.length)}
               </Button>
             )}
           </CardContent>
@@ -145,12 +147,12 @@ export function QuranTab({ today }: { today: string }) {
 
         <Card>
           <CardHeader>
-            <CardTitle>Ayahs and notes</CardTitle>
+            <CardTitle>{tr("Ayahs and notes")}</CardTitle>
             <CardAction>
               <Button
                 size="icon"
                 variant="ghost"
-                aria-label="Save an ayah"
+                aria-label={tr("Save an ayah")}
                 onClick={() => setEditing({ what: "ayah" })}
               >
                 <Plus />
@@ -161,7 +163,7 @@ export function QuranTab({ today }: { today: string }) {
             {!!ayahs.data?.length && (
               <div className="mb-2 flex flex-wrap gap-1.5">
                 <Pill active={!filter} onClick={() => setFilter(null)}>
-                  All
+                  {tr("All")}
                 </Pill>
                 {(Object.keys(AYAH_STATUS) as AyahStatus[]).map((s) => (
                   <Pill
@@ -176,7 +178,7 @@ export function QuranTab({ today }: { today: string }) {
             )}
             {ayahs.data && !saved.length && (
               <EmptyState>
-                {filter ? "Nothing here." : "Save an ayah to learn it or to keep a note."}
+                {filter ? tr("Nothing here.") : tr("Save an ayah to learn it or to keep a note.")}
               </EmptyState>
             )}
             <ul className="divide-y">
@@ -207,7 +209,7 @@ export function QuranTab({ today }: { today: string }) {
                     href={quranUrl(a)}
                     target="_blank"
                     rel="noreferrer"
-                    aria-label={`Open ${fmtPlace(a)} on quran.com`}
+                    aria-label={tr("Open {0} on quran.com", fmtPlace(a))}
                     className="p-1 text-muted-foreground hover:text-foreground"
                   >
                     <ExternalLink className="size-3.5" />
@@ -263,20 +265,20 @@ function PlaceField({
           value={String(value.surah)}
           onValueChange={(v) => onChange({ surah: Number(v), ayah: "1" })}
         >
-          <SelectTrigger className="w-full" aria-label={`${label}: surah`}>
+          <SelectTrigger className="w-full" aria-label={tr("{0}: surah", label)}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
             {SURAHS.map(([name], i) => (
               <SelectItem key={name} value={String(i + 1)}>
-                {i + 1}. {name}
+                {i + 1}. {surahName(i + 1)}
               </SelectItem>
             ))}
           </SelectContent>
         </Select>
         <Input
           id={id}
-          aria-label={`${label}: ayah`}
+          aria-label={tr("{0}: ayah", label)}
           inputMode="numeric"
           autoFocus={autoFocus}
           value={value.ayah}
@@ -285,7 +287,9 @@ function PlaceField({
           onChange={(e) => onChange({ ...value, ayah: e.target.value })}
         />
       </div>
-      <p className="text-xs text-muted-foreground">{ayahsIn(value.surah)} ayahs in this surah</p>
+      <p className="text-xs text-muted-foreground">
+        {tr("{0} ayahs in this surah", ayahsIn(value.surah))}
+      </p>
     </div>
   );
 }
@@ -340,28 +344,28 @@ function ReadingDialog({
       <DialogContent className={DIALOG}>
         <form onSubmit={submit} className="grid gap-4">
           <DialogHeader>
-            <DialogTitle>{reading ? "Edit reading" : "Log reading"}</DialogTitle>
-            <DialogDescription>The next reading starts where this one stops.</DialogDescription>
+            <DialogTitle>{reading ? tr("Edit reading") : tr("Log reading")}</DialogTitle>
+            <DialogDescription>
+              {tr("The next reading starts where this one stops.")}
+            </DialogDescription>
           </DialogHeader>
           <PlaceField
             id="q-from"
-            label="From"
+            label={tr("From")}
             value={from}
             onChange={(v) => {
               setFrom(v);
               if (v.surah > to.surah) setTo({ surah: v.surah, ayah: "" });
             }}
           />
-          <PlaceField id="q-to" label="Stopped at" value={to} onChange={setTo} autoFocus />
+          <PlaceField id="q-to" label={tr("Stopped at")} value={to} onChange={setTo} autoFocus />
           {ok && (
             <p className="text-sm" aria-live="polite">
-              {count > 0
-                ? `${count} ${count === 1 ? "ayah" : "ayahs"}`
-                : "This ends before it starts."}
+              {count > 0 ? tr("{0} {0|ayah|ayahs}", count) : tr("This ends before it starts.")}
             </p>
           )}
           <div className="grid gap-2">
-            <Label htmlFor="q-day">Date</Label>
+            <Label htmlFor="q-day">{tr("Date")}</Label>
             <Input
               id="q-day"
               type="date"
@@ -372,22 +376,22 @@ function ReadingDialog({
             />
           </div>
           <div className="grid gap-2">
-            <Label htmlFor="q-note">Notes</Label>
+            <Label htmlFor="q-note">{tr("Notes")}</Label>
             <Textarea
               id="q-note"
               rows={3}
               value={note}
-              placeholder="Thoughts, questions, what to look up…"
+              placeholder={tr("Thoughts, questions, what to look up…")}
               onChange={(e) => setNote(e.target.value)}
             />
           </div>
           <FormFooter
-            submit={reading ? "Save" : "Add"}
+            submit={reading ? tr("Save") : tr("Add")}
             disabled={save.isPending || count < 1 || !day}
             onDelete={
               reading &&
               (() => {
-                if (confirm("Delete this reading?"))
+                if (confirm(tr("Delete this reading?")))
                   del.mutate({ what: "reading", id: reading.id }, { onSuccess: onClose });
               })
             }
@@ -427,10 +431,10 @@ function AyahDialog({
       <DialogContent className={DIALOG}>
         <form onSubmit={submit} className="grid gap-4">
           <DialogHeader>
-            <DialogTitle>{item ? "Edit ayah" : "Save an ayah"}</DialogTitle>
-            <DialogDescription>To learn it, or to keep your note on it.</DialogDescription>
+            <DialogTitle>{item ? tr("Edit ayah") : tr("Save an ayah")}</DialogTitle>
+            <DialogDescription>{tr("To learn it, or to keep your note on it.")}</DialogDescription>
           </DialogHeader>
-          <PlaceField id="a-place" label="Ayah" value={at} onChange={setAt} />
+          <PlaceField id="a-place" label={tr("Ayah")} value={at} onChange={setAt} />
           <div className="flex flex-wrap gap-1.5">
             {(Object.keys(AYAH_STATUS) as AyahStatus[]).map((s) => (
               <Pill key={s} active={status === s} onClick={() => setStatus(s)}>
@@ -439,16 +443,16 @@ function AyahDialog({
             ))}
           </div>
           <div className="grid gap-2">
-            <Label htmlFor="a-note">Note</Label>
+            <Label htmlFor="a-note">{tr("Note")}</Label>
             <Textarea id="a-note" rows={4} value={note} onChange={(e) => setNote(e.target.value)} />
           </div>
           <FormFooter
-            submit={item ? "Save" : "Add"}
+            submit={item ? tr("Save") : tr("Add")}
             disabled={save.isPending || !isPlace(p)}
             onDelete={
               item &&
               (() => {
-                if (confirm(`Delete ${fmtPlace(item)} and its note?`))
+                if (confirm(tr("Delete {0} and its note?", fmtPlace(item))))
                   del.mutate({ what: "ayah", id: item.id }, { onSuccess: onClose });
               })
             }

@@ -3,10 +3,11 @@ import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxi
 import type { FinanceSummary } from "@/api/client";
 import { fmtMonth, fmtMonthShort } from "@/lib/dates";
 import { fmtMoney } from "@/lib/money";
+import { tr } from "@/lib/i18n";
 
 const SERIES = [
-  { key: "income", label: "Income", color: "var(--series-blue)" },
-  { key: "expense", label: "Expenses", color: "var(--series-orange)" },
+  { key: "income", label: tr("Income"), color: "var(--series-blue)" },
+  { key: "expense", label: tr("Expenses"), color: "var(--series-orange)" },
 ] as const;
 
 /** Income and expenses per month, 12 months, with the same numbers as a table below. */
@@ -78,15 +79,15 @@ export function MonthsChart({ summary }: { summary: FinanceSummary }) {
       </div>
       <details className="mt-3 text-sm">
         <summary className="cursor-pointer text-xs text-muted-foreground hover:text-foreground">
-          Show as a table
+          {tr("Show as a table")}
         </summary>
         <table className="mt-2 w-full text-right tabular-nums">
           <thead className="text-xs text-muted-foreground">
             <tr>
-              <th className="py-1 text-left font-medium">Month</th>
-              <th className="font-medium">Income</th>
-              <th className="font-medium">Expenses</th>
-              <th className="font-medium">Balance</th>
+              <th className="py-1 text-left font-medium">{tr("Month")}</th>
+              <th className="font-medium">{tr("Income")}</th>
+              <th className="font-medium">{tr("Expenses")}</th>
+              <th className="font-medium">{tr("Balance")}</th>
             </tr>
           </thead>
           <tbody>

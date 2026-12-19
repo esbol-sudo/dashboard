@@ -22,6 +22,7 @@ import { fmtDate, fmtDay, fmtDayLong } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 
 import { currentPeriod, dayOf, daysUntil, lastDay } from "./ramadan";
+import { tr } from "@/lib/i18n";
 
 export function RamadanTab({ today }: { today: string }) {
   const ramadan = useRamadan();
@@ -47,19 +48,19 @@ export function RamadanTab({ today }: { today: string }) {
         <Button
           size="icon"
           variant="ghost"
-          aria-label="Previous Ramadan"
+          aria-label={tr("Previous Ramadan")}
           disabled={at === 0}
           onClick={() => setPicked(periods[at - 1].year)}
         >
           <ChevronLeft />
         </Button>
         <span className="min-w-40 text-center font-medium">
-          Ramadan {p.year} · {p.start.slice(0, 4)}
+          {tr("Ramadan {0} · {1}", p.year, p.start.slice(0, 4))}
         </span>
         <Button
           size="icon"
           variant="ghost"
-          aria-label="Next Ramadan"
+          aria-label={tr("Next Ramadan")}
           disabled={at === periods.length - 1}
           onClick={() => setPicked(periods[at + 1].year)}
         >
@@ -71,14 +72,14 @@ export function RamadanTab({ today }: { today: string }) {
         <CardContent className="flex flex-wrap items-center gap-x-8 gap-y-4">
           <div>
             <div className="text-5xl font-semibold tabular-nums">
-              {until > 0 ? until : over ? `${fasted}/${p.days}` : `Day ${1 - until}`}
+              {until > 0 ? until : over ? `${fasted}/${p.days}` : tr("Day {0}", 1 - until)}
             </div>
             <div className="mt-1 text-sm text-muted-foreground">
               {until > 0
-                ? `${until === 1 ? "day" : "days"} until Ramadan`
+                ? tr("{0|day|days} until Ramadan", until)
                 : over
-                  ? "days fasted"
-                  : `of ${p.days}`}
+                  ? tr("days fasted")
+                  : tr("of {0}", p.days)}
             </div>
           </div>
           <div className="min-w-0 flex-1 basis-56 text-sm">
@@ -87,27 +88,27 @@ export function RamadanTab({ today }: { today: string }) {
             </div>
             <div className="mt-0.5 text-xs text-muted-foreground">
               {p.adjusted
-                ? "Dates set by you."
-                : "Expected dates: they can move by a day with the new moon."}
+                ? tr("Dates set by you.")
+                : tr("Expected dates: they can move by a day with the new moon.")}
             </div>
           </div>
           <Button variant="outline" onClick={() => setEditing("dates")}>
-            <Pencil /> Dates
+            <Pencil /> {tr("Dates")}
           </Button>
         </CardContent>
       </Card>
 
       {until <= 0 && (
         <p className="text-sm text-muted-foreground">
-          Fasted {fasted} · missed {missed} · taraweeh {taraweeh}
+          {tr("Fasted {0} · missed {1} · taraweeh {2}", fasted, missed, taraweeh)}
         </p>
       )}
 
       <section className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold">Diary</h2>
+        <h2 className="text-lg font-semibold">{tr("Diary")}</h2>
         {until > 0 && (
           <p className="text-sm text-muted-foreground">
-            Each day opens when it comes: mark the fast and write how it went.
+            {tr("Each day opens when it comes: mark the fast and write how it went.")}
           </p>
         )}
         <div className="grid grid-cols-5 gap-2 sm:grid-cols-8 lg:grid-cols-10">
@@ -116,7 +117,7 @@ export function RamadanTab({ today }: { today: string }) {
               key={day}
               type="button"
               disabled={day > today}
-              aria-label={`Day ${n}, ${fmtDay(day)}${fastLabel(entry)}`}
+              aria-label={tr("Day {0}, {1}{2}", n, fmtDay(day), fastLabel(entry))}
               onClick={() => setEditing({ day, n })}
               className={cn(
                 "flex flex-col items-center gap-0.5 rounded-xl border bg-card py-2 text-xs text-muted-foreground transition-colors not-disabled:hover:bg-muted disabled:opacity-50",
@@ -147,7 +148,7 @@ export function RamadanTab({ today }: { today: string }) {
                   onClick={() => setEditing({ day, n })}
                 >
                   <span className="text-xs text-muted-foreground">
-                    Day {n} · {fmtDate(day)}
+                    {tr("Day {0} · {1}", n, fmtDate(day))}
                   </span>
                   <span className="mt-1 block whitespace-pre-wrap">{entry!.text}</span>
                 </button>
@@ -170,7 +171,7 @@ export function RamadanTab({ today }: { today: string }) {
 }
 
 const fastLabel = (e?: RamadanDay) =>
-  e?.fasted === true ? ", fasted" : e?.fasted === false ? ", not fasted" : "";
+  e?.fasted === true ? tr(", fasted") : e?.fasted === false ? tr(", not fasted") : "";
 
 function DayDialog({
   day,
@@ -198,26 +199,26 @@ function DayDialog({
       <DialogContent>
         <form onSubmit={submit} className="grid gap-4">
           <DialogHeader>
-            <DialogTitle>Ramadan, day {n}</DialogTitle>
+            <DialogTitle>{tr("Ramadan, day {0}", n)}</DialogTitle>
             <DialogDescription>{fmtDayLong(day)}</DialogDescription>
           </DialogHeader>
           <div className="flex flex-wrap gap-1.5">
             <Pill active={fasted === true} onClick={() => setFasted(fasted === true ? null : true)}>
-              <Check className="size-3.5" /> Fasted
+              <Check className="size-3.5" /> {tr("Fasted")}
             </Pill>
             <Pill
               active={fasted === false}
               onClick={() => setFasted(fasted === false ? null : false)}
             >
-              <X className="size-3.5" /> Didn't fast
+              <X className="size-3.5" /> {tr("Didn't fast")}
             </Pill>
           </div>
           <Label className="w-fit">
             <Checkbox checked={taraweeh} onCheckedChange={(v) => setTaraweeh(v === true)} />
-            Prayed taraweeh
+            {tr("Prayed taraweeh")}
           </Label>
           <div className="grid gap-2">
-            <Label htmlFor="rd-text">How was the day?</Label>
+            <Label htmlFor="rd-text">{tr("How was the day?")}</Label>
             <Textarea
               id="rd-text"
               rows={6}
@@ -225,7 +226,7 @@ function DayDialog({
               onChange={(e) => setText(e.target.value)}
             />
           </div>
-          <FormFooter submit="Save" disabled={save.isPending} />
+          <FormFooter submit={tr("Save")} disabled={save.isPending} />
         </form>
       </DialogContent>
     </Dialog>
@@ -247,14 +248,15 @@ function DatesDialog({ period, onClose }: { period: RamadanPeriod; onClose: () =
       <DialogContent>
         <form onSubmit={submit} className="grid gap-4">
           <DialogHeader>
-            <DialogTitle>Ramadan {period.year}: dates</DialogTitle>
+            <DialogTitle>{tr("Ramadan {0}: dates", period.year)}</DialogTitle>
             <DialogDescription>
-              Correct them once your muftiate announces the start. Diary entries stay on their
-              dates.
+              {tr(
+                "Correct them once your muftiate announces the start. Diary entries stay on their dates.",
+              )}
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-2">
-            <Label htmlFor="rp-start">First day of fasting</Label>
+            <Label htmlFor="rp-start">{tr("First day of fasting")}</Label>
             <Input
               id="rp-start"
               type="date"
@@ -267,11 +269,11 @@ function DatesDialog({ period, onClose }: { period: RamadanPeriod; onClose: () =
           <div className="flex gap-1.5">
             {([29, 30] as const).map((n) => (
               <Pill key={n} active={days === n} onClick={() => setDays(n)}>
-                {n} days
+                {tr("{0} days", n)}
               </Pill>
             ))}
           </div>
-          <FormFooter submit="Save" disabled={save.isPending || !start} />
+          <FormFooter submit={tr("Save")} disabled={save.isPending || !start} />
         </form>
       </DialogContent>
     </Dialog>

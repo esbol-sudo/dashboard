@@ -154,6 +154,16 @@ async def test_manual_add_start_interview_and_delete(client, deferred):
     assert (await client.delete(f"/applications/{a['id']}")).status_code == 404
 
 
+async def test_manual_add_with_interview_status(client, deferred):
+    body = {"company": "Straight Inc", "title": "SRE", "status": "interview"}
+    r = await client.post("/applications", json=body)
+    assert r.status_code == 201
+    a = r.json()
+    assert a["interview_id"] and deferred == [("brief", a["interview_id"])]
+    await client.delete(f"/interviews/{a['interview_id']}")
+    await client.delete(f"/applications/{a['id']}")
+
+
 async def test_import_rejects_other_csv(client):
     r = await client.post("/applications/import", json={"csv": "Name,Email\nA,b@c\n"})
     assert r.status_code == 422

@@ -1,6 +1,7 @@
 import { FlaskConical, Frown, NotebookPen, Stethoscope, Thermometer } from "lucide-react";
 
 import type { HealthRecordKind } from "@/api/client";
+import { tr } from "@/lib/i18n";
 
 /** `ends`: complaints and illnesses go on until marked as resolved. */
 export const RECORD_KINDS: {
@@ -10,23 +11,35 @@ export const RECORD_KINDS: {
   ends: boolean;
   placeholder: string;
 }[] = [
-  { value: "complaint", label: "Complaint", icon: Frown, ends: true, placeholder: "Headache" },
-  { value: "illness", label: "Illness", icon: Thermometer, ends: true, placeholder: "Flu" },
+  {
+    value: "complaint",
+    label: tr("Complaint"),
+    icon: Frown,
+    ends: true,
+    placeholder: tr("Headache"),
+  },
+  { value: "illness", label: tr("Illness"), icon: Thermometer, ends: true, placeholder: tr("Flu") },
   {
     value: "test",
-    label: "Test result",
+    label: tr("Test result"),
     icon: FlaskConical,
     ends: false,
-    placeholder: "Blood test",
+    placeholder: tr("Blood test"),
   },
   {
     value: "visit",
-    label: "Doctor visit",
+    label: tr("Doctor visit"),
     icon: Stethoscope,
     ends: false,
-    placeholder: "Dentist",
+    placeholder: tr("Dentist"),
   },
-  { value: "other", label: "Other", icon: NotebookPen, ends: false, placeholder: "Vaccination" },
+  {
+    value: "other",
+    label: tr("Other"),
+    icon: NotebookPen,
+    ends: false,
+    placeholder: tr("Vaccination"),
+  },
 ];
 
 export const recordKind = (k: HealthRecordKind) => RECORD_KINDS.find((x) => x.value === k)!;

@@ -4,7 +4,6 @@ import {
   differenceInCalendarDays,
   endOfISOWeek,
   endOfMonth,
-  format,
   formatDistanceToNowStrict,
   isSameMonth,
   parseISO,
@@ -52,6 +51,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { iso, todayISO, WEEKDAYS_SHORT } from "@/lib/dates";
 import { cn } from "@/lib/utils";
+import { format, tr } from "@/lib/i18n";
 
 type View = "day" | "week" | "month";
 const VIEW_KEY = "lifeos.calendar.view";
@@ -118,12 +118,14 @@ function SyncPill() {
         <Tooltip>
           <TooltipTrigger asChild>
             <span className="inline-flex items-center gap-1.5 px-2 text-sm text-muted-foreground">
-              <CloudOff className="size-4" /> <span className="hidden sm:inline">LifeOS only</span>
+              <CloudOff className="size-4" />{" "}
+              <span className="hidden sm:inline">{tr("LifeOS only")}</span>
             </span>
           </TooltipTrigger>
           <TooltipContent className="max-w-xs">
-            To sync with Google, set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in .env and restart
-            the api.
+            {tr(
+              "To sync with Google, set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in .env and restart the api.",
+            )}
           </TooltipContent>
         </Tooltip>
       );
@@ -131,19 +133,19 @@ function SyncPill() {
     return (
       <Button asChild variant="ghost" size="sm" className="text-muted-foreground">
         <a href={CALENDAR_CONNECT_URL}>
-          <CloudOff /> Connect Google
+          <CloudOff /> {tr("Connect Google")}
         </a>
       </Button>
     );
   }
   const busy = syncNow.isPending || s.pending > 0;
   const label = s.error
-    ? "Sync problem"
+    ? tr("Sync problem")
     : busy
-      ? "Syncing…"
+      ? tr("Syncing…")
       : s.last_synced_at
-        ? `Synced ${formatDistanceToNowStrict(parseISO(s.last_synced_at))} ago`
-        : "Not synced yet";
+        ? tr("Synced {0} ago", formatDistanceToNowStrict(parseISO(s.last_synced_at)))
+        : tr("Not synced yet");
   return (
     <Tooltip>
       <TooltipTrigger asChild>
@@ -159,7 +161,7 @@ function SyncPill() {
         </Button>
       </TooltipTrigger>
       <TooltipContent className="max-w-xs">
-        {s.error ?? "Two-way sync with Google Calendar. Click to sync now."}
+        {s.error ?? tr("Two-way sync with Google Calendar. Click to sync now.")}
       </TooltipContent>
     </Tooltip>
   );
@@ -176,12 +178,12 @@ function CalendarsPopover() {
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button variant="outline" size="icon" aria-label="Calendars">
+        <Button variant="outline" size="icon" aria-label={tr("Calendars")}>
           <Layers />
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-72">
-        <p className="mb-3 text-sm font-medium">Calendars</p>
+        <p className="mb-3 text-sm font-medium">{tr("Calendars")}</p>
         <div className="grid gap-2.5">
           {(cals.data ?? [])
             .filter((c) => !c.google)
@@ -189,7 +191,7 @@ function CalendarsPopover() {
               <div key={c.id} className="flex items-center gap-2 text-sm">
                 <span className="size-3.5 rounded" style={{ background: calColor(c.color) }} />
                 {c.name}
-                <span className="ml-auto text-xs text-muted-foreground">this app</span>
+                <span className="ml-auto text-xs text-muted-foreground">{tr("this app")}</span>
               </div>
             ))}
           {google.length > 0 && (
@@ -304,7 +306,7 @@ function MonthGrid({
                     className="px-1.5 text-left text-xs text-muted-foreground hover:text-foreground"
                     onClick={() => openDay(d)}
                   >
-                    +{list.length - MAX_IN_CELL} more
+                    {tr("+{0} more", list.length - MAX_IN_CELL)}
                   </button>
                 )}
               </section>
@@ -475,21 +477,27 @@ export function CalendarPage() {
               <TooltipTrigger asChild>
                 <span
                   className="hidden p-1 text-muted-foreground lg:inline-flex"
-                  aria-label="Shortcuts"
+                  aria-label={tr("Shortcuts")}
                 >
                   <Keyboard className="size-4" />
                 </span>
               </TooltipTrigger>
               <TooltipContent className="max-w-xs">
-                Drag on the grid to create, drag an event to move it, pull its bottom edge to
-                resize. Keys: ← → · T today · D / W / M · N new.
+                {tr(
+                  "Drag on the grid to create, drag an event to move it, pull its bottom edge to resize. Keys: ← → · T today · D / W / M · N new.",
+                )}
               </TooltipContent>
             </Tooltip>
             <SyncPill />
           </div>
         </div>
         <div className="flex items-center rounded-lg border bg-card shadow-xs">
-          <Button variant="ghost" size="icon-sm" aria-label="Previous" onClick={() => step(-1)}>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label={tr("Previous")}
+            onClick={() => step(-1)}
+          >
             <ChevronLeft />
           </Button>
           <Button
@@ -498,9 +506,9 @@ export function CalendarPage() {
             className="px-2.5"
             onClick={() => setAnchor(startOfDay(new Date()))}
           >
-            Today
+            {tr("Today")}
           </Button>
-          <Button variant="ghost" size="icon-sm" aria-label="Next" onClick={() => step(1)}>
+          <Button variant="ghost" size="icon-sm" aria-label={tr("Next")} onClick={() => step(1)}>
             <ChevronRight />
           </Button>
         </div>
@@ -512,25 +520,25 @@ export function CalendarPage() {
           className="bg-card"
         >
           <ToggleGroupItem value="day" className="px-2.5 sm:px-3">
-            Day
+            {tr("Day")}
           </ToggleGroupItem>
           <ToggleGroupItem value="week" className="px-2.5 sm:px-3">
-            Week
+            {tr("Week")}
           </ToggleGroupItem>
           <ToggleGroupItem value="month" className="px-2.5 sm:px-3">
-            Month
+            {tr("Month")}
           </ToggleGroupItem>
         </ToggleGroup>
         <CalendarsPopover />
         <Button variant="outline" className="max-sm:px-2.5" onClick={() => openAvail("share")}>
-          <CalendarCheck /> <span className="hidden sm:inline">Availability</span>
+          <CalendarCheck /> <span className="hidden sm:inline">{tr("Availability")}</span>
         </Button>
         <Button
           className="max-sm:px-2.5"
           onClick={() => newAt(view === "day" ? anchor : new Date())}
           disabled={!cals.data}
         >
-          <Plus /> <span className="hidden sm:inline">New</span>
+          <Plus /> <span className="hidden sm:inline">{tr("New")}</span>
         </Button>
       </div>
 
@@ -539,9 +547,11 @@ export function CalendarPage() {
           role="alert"
           className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-destructive/40 bg-destructive/5 p-3 text-sm"
         >
-          <span className="min-w-0 break-words">Couldn't load events: {events.error.message}</span>
+          <span className="min-w-0 break-words">
+            {tr("Couldn't load events: {0}", events.error.message)}
+          </span>
           <Button size="sm" variant="outline" onClick={() => void events.refetch()}>
-            Retry
+            {tr("Retry")}
           </Button>
         </div>
       )}

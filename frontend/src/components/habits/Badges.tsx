@@ -5,6 +5,7 @@ import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/componen
 import { cn } from "@/lib/utils";
 
 import { BADGE_ICONS } from "./gamify";
+import { tr, trData } from "@/lib/i18n";
 
 /** Earned badges glow; locked ones show how far along you are. */
 export function Badges({ badges }: { badges: Badge[] }) {
@@ -12,7 +13,7 @@ export function Badges({ badges }: { badges: Badge[] }) {
   return (
     <Card className="gap-4">
       <CardHeader>
-        <CardTitle className="text-base">Badges</CardTitle>
+        <CardTitle className="text-base">{tr("Badges")}</CardTitle>
         <CardAction className="text-sm text-muted-foreground tabular-nums">
           {earned}/{badges.length}
         </CardAction>
@@ -26,7 +27,7 @@ export function Badges({ badges }: { badges: Badge[] }) {
                 key={b.id}
                 className="animate-fade-up flex flex-col items-center gap-1 text-center"
                 style={{ animationDelay: `${i * 30}ms` }}
-                title={`${b.name}: ${b.description}${b.earned ? "" : ` (${b.progress}/${b.goal})`}`}
+                title={`${trData(b.name)}: ${trData(b.description)}${b.earned ? "" : ` (${b.progress}/${b.goal})`}`}
               >
                 <span
                   className={cn(
@@ -67,7 +68,7 @@ export function Badges({ badges }: { badges: Badge[] }) {
                     b.earned ? "font-medium" : "text-muted-foreground",
                   )}
                 >
-                  {b.name}
+                  {trData(b.name)}
                 </span>
                 {!b.earned && (
                   <span className="text-[10px] text-muted-foreground tabular-nums">

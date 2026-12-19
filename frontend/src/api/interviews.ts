@@ -10,6 +10,7 @@ import {
   type InterviewRoundIn,
   type InterviewRoundPatch,
 } from "./client";
+import { tr } from "@/lib/i18n";
 
 const ik = {
   list: ["interviews", "list"] as const,
@@ -47,7 +48,7 @@ export function useCreateInterview() {
       unwrap(await api.POST("/interviews", { body, params: { query: { research } } })),
     onSuccess: (p) => {
       put(p);
-      toast.success(`${p.company} added`);
+      toast.success(tr("{0} added", p.company));
     },
   });
 }
@@ -142,7 +143,7 @@ export function useSaveProfile() {
       unwrap(await api.PUT("/interviews/profile", { body: { background } })),
     onSuccess: (d) => {
       qc.setQueryData(ik.profile, d);
-      toast.success("Background saved");
+      toast.success(tr("Background saved"));
     },
   });
 }

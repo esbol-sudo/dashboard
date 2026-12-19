@@ -1,5 +1,7 @@
 import type { Currency } from "@/api/client";
 
+import { LOCALE } from "./i18n";
+
 export const CURRENCIES: { value: Currency; label: string }[] = [
   { value: "KZT", label: "₸ KZT" },
   { value: "USD", label: "$ USD" },
@@ -8,7 +10,7 @@ export const CURRENCIES: { value: Currency; label: string }[] = [
 ];
 
 export const fmtMoney = (v: number, currency: Currency, compact = false) =>
-  new Intl.NumberFormat("en-US", {
+  new Intl.NumberFormat(LOCALE, {
     style: "currency",
     currency,
     currencyDisplay: "narrowSymbol",

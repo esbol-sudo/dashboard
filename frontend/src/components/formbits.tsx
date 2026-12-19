@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { DialogFooter } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
+import { tr } from "@/lib/i18n";
 
 /** Pill used for single-choice pickers and filters. */
 export function Pill({
@@ -44,7 +45,7 @@ export function FormFooter({
     <DialogFooter className="gap-2 sm:justify-between">
       {onDelete ? (
         <Button type="button" variant="ghost" className="text-destructive" onClick={onDelete}>
-          <Trash2 /> Delete
+          <Trash2 /> {tr("Delete")}
         </Button>
       ) : (
         <span />

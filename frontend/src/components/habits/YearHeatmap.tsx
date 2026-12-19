@@ -2,17 +2,16 @@ import {
   addDays,
   differenceInCalendarDays,
   endOfMonth,
-  format,
   getISODay,
   parseISO,
   startOfISOWeek,
 } from "date-fns";
-import { enUS } from "date-fns/locale";
 import { useEffect, useMemo, useRef } from "react";
 
 import type { Habit } from "@/api/client";
 import { seriesVar } from "@/lib/colors";
 import { fmtDay, iso, WEEKDAYS_SHORT } from "@/lib/dates";
+import { format, tr } from "@/lib/i18n";
 
 const CELL = 11;
 const GAP = 2;
@@ -61,7 +60,7 @@ export function YearHeatmap({
       const dow = getISODay(d); // 1..7
       if (d.getDate() === 1 && d.getMonth() !== lastMonth) {
         lastMonth = d.getMonth();
-        months.push({ x: LEFT + week * STEP, label: format(d, "LLL", { locale: enUS }) });
+        months.push({ x: LEFT + week * STEP, label: format(d, "LLL") });
       }
       const scheduled = habit.days_of_week.includes(dow);
       cells.push({
@@ -84,9 +83,9 @@ export function YearHeatmap({
   const height = TOP + 7 * STEP;
   const color = seriesVar(habit.color);
   const stateLabel = {
-    done: "done",
-    missed: "missed",
-    off: "not scheduled",
+    done: tr("done"),
+    missed: tr("missed"),
+    off: tr("not scheduled"),
     future: "",
   };
 
@@ -97,7 +96,7 @@ export function YearHeatmap({
           width={width}
           height={height}
           role="img"
-          aria-label={`Activity: ${habit.name}`}
+          aria-label={tr("Activity: {0}", habit.name)}
           className="block"
         >
           {months.map((m, i) =>
@@ -152,13 +151,14 @@ export function YearHeatmap({
       </div>
       <div className="mt-2 flex items-center gap-3 text-xs text-muted-foreground">
         <span className="flex items-center gap-1">
-          <span className="size-2.5 rounded-[2px]" style={{ background: color }} /> done
+          <span className="size-2.5 rounded-[2px]" style={{ background: color }} /> {tr("done")}
         </span>
         <span className="flex items-center gap-1">
-          <span className="size-2.5 rounded-[2px] bg-[var(--viz-empty)]" /> missed
+          <span className="size-2.5 rounded-[2px] bg-[var(--viz-empty)]" /> {tr("missed")}
         </span>
         <span className="flex items-center gap-1">
-          <span className="size-2.5 rounded-[2px] border border-[var(--viz-grid)]" /> day off
+          <span className="size-2.5 rounded-[2px] border border-[var(--viz-grid)]" />{" "}
+          {tr("day off")}
         </span>
       </div>
     </div>

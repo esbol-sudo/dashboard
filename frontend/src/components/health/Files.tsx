@@ -5,6 +5,7 @@ import type { HealthFile } from "@/api/client";
 import { fileUrl, useDeleteHealthFile } from "@/api/health";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { tr } from "@/lib/i18n";
 
 const SHOWN = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
 const MAX_MB = 20;
@@ -82,7 +83,7 @@ export function FilePicker({
     const all = [...(e.target.files ?? [])];
     e.target.value = ""; // the same file can be picked again
     const ok = all.filter((f) => f.size <= MAX_MB * 1024 * 1024);
-    if (ok.length < all.length) alert(`Files over ${MAX_MB} MB can't be attached.`);
+    if (ok.length < all.length) alert(tr("Files over {0} MB can't be attached.", MAX_MB));
     onPick([...picked, ...ok]);
   };
 
@@ -94,9 +95,9 @@ export function FilePicker({
             <div key={f.id} className="relative">
               <FileStrip files={[f]} />
               <RemoveButton
-                label={`Delete ${f.filename}`}
+                label={tr("Delete {0}", f.filename)}
                 onClick={() => {
-                  if (confirm(`Delete “${f.filename}”?`)) del.mutate(f.id);
+                  if (confirm(tr("Delete “{0}”?", f.filename))) del.mutate(f.id);
                 }}
               />
             </div>
@@ -105,7 +106,7 @@ export function FilePicker({
             <div key={i} className="relative">
               <Tile name={f.name} src={previews[i]} className="border-dashed border-primary" />
               <RemoveButton
-                label={`Remove ${f.name}`}
+                label={tr("Remove {0}", f.name)}
                 onClick={() => onPick(picked.filter((_, j) => j !== i))}
               />
             </div>

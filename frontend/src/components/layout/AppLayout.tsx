@@ -25,7 +25,9 @@ import { ProjectDock } from "@/components/layout/ProjectDock";
 import { useDockHidden } from "@/lib/useDockHidden";
 import { LoginPage } from "@/pages/LoginPage";
 
+import { LanguageSwitch } from "./LanguageSwitch";
 import { NAV_GROUPS } from "./nav";
+import { tr } from "@/lib/i18n";
 
 function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
   return (
@@ -98,7 +100,7 @@ export function AppLayout() {
   if (me.isError) {
     return (
       <div className="flex min-h-svh items-center justify-center p-4 text-muted-foreground">
-        The API is unreachable. Check that the api container is running.
+        {tr("The API is unreachable. Check that the api container is running.")}
       </div>
     );
   }
@@ -118,7 +120,7 @@ export function AppLayout() {
           <header className="sticky top-0 z-30 flex h-[calc(3.5rem+env(safe-area-inset-top))] items-center gap-2 border-b border-border/60 bg-background/80 px-4 pt-[env(safe-area-inset-top)] backdrop-blur-xl md:px-8">
             <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
               <SheetTrigger asChild>
-                <Button variant="ghost" size="icon" className="md:hidden" aria-label="Menu">
+                <Button variant="ghost" size="icon" className="md:hidden" aria-label={tr("Menu")}>
                   <Menu />
                 </Button>
               </SheetTrigger>
@@ -138,9 +140,15 @@ export function AppLayout() {
 
             <div className="ml-auto flex items-center gap-1">
               <TimerPill />
+              <LanguageSwitch />
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="icon" className="rounded-full" aria-label="Account">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="rounded-full"
+                    aria-label={tr("Account")}
+                  >
                     <Avatar className="size-8">
                       {user.picture_url && <AvatarImage src={user.picture_url} alt="" />}
                       <AvatarFallback>{initials}</AvatarFallback>
@@ -154,13 +162,13 @@ export function AppLayout() {
                   </DropdownMenuLabel>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem onSelect={() => setNotifOpen(true)}>
-                    <Bell /> Notifications
+                    <Bell /> {tr("Notifications")}
                   </DropdownMenuItem>
                   <DropdownMenuItem onSelect={() => setClaudeOpen(true)}>
-                    <Bot /> Claude connector
+                    <Bot /> {tr("Claude connector")}
                   </DropdownMenuItem>
                   <DropdownMenuItem onSelect={() => logout.mutate()}>
-                    <LogOut /> Sign out
+                    <LogOut /> {tr("Sign out")}
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>

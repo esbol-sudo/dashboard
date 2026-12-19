@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 
 import { kindOf, progressLabel } from "./kinds";
 import { ProgressUpdate } from "./ProgressUpdate";
+import { tr } from "@/lib/i18n";
 
 export function ProgressBar({ r, className }: { r: LearningResource; className?: string }) {
   const pct = r.percent ?? 0;
@@ -17,7 +18,7 @@ export function ProgressBar({ r, className }: { r: LearningResource; className?:
     <div
       className={cn("h-1.5 overflow-hidden rounded-full bg-[var(--viz-empty)]", className)}
       role="progressbar"
-      aria-label={`${r.title} progress`}
+      aria-label={tr("{0} progress", r.title)}
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={Math.round(pct)}
@@ -68,8 +69,8 @@ export function ResourceCardBody({
             onPointerDown={(e) => e.stopPropagation()}
             onClick={(e) => e.stopPropagation()}
             className="rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
-            aria-label={`Open ${r.title}`}
-            title="Open"
+            aria-label={tr("Open {0}", r.title)}
+            title={tr("Open")}
           >
             <ExternalLink className="size-3.5" />
           </a>
@@ -83,7 +84,7 @@ export function ResourceCardBody({
             <span>{progressLabel(r)}</span>
             {done ? (
               <span className="inline-flex items-center gap-1 font-medium text-[var(--series-green)]">
-                <CheckCircle2 className="size-3" /> Done
+                <CheckCircle2 className="size-3" /> {tr("Done")}
               </span>
             ) : (
               r.percent !== null && r.unit !== "%" && <span>{Math.round(r.percent)}%</span>

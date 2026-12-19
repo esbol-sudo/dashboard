@@ -26,16 +26,17 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
+import { tr } from "@/lib/i18n";
 
 const CATEGORIES: { id: ScriptCategory; label: string; group: "Write" | "Interview" }[] = [
-  { id: "recruiter", label: "Recruiter messages", group: "Write" },
-  { id: "application", label: "Application answers", group: "Write" },
-  { id: "screening", label: "1 · Recruiter screen", group: "Interview" },
-  { id: "hiring_manager", label: "2 · Hiring manager", group: "Interview" },
-  { id: "technical", label: "3 · Technical", group: "Interview" },
-  { id: "behavioral", label: "4 · Behavioral", group: "Interview" },
-  { id: "final", label: "5 · Final round", group: "Interview" },
-  { id: "offer", label: "6 · Offer", group: "Interview" },
+  { id: "recruiter", label: tr("Recruiter messages"), group: "Write" },
+  { id: "application", label: tr("Application answers"), group: "Write" },
+  { id: "screening", label: `1 · ${tr("Recruiter screen")}`, group: "Interview" },
+  { id: "hiring_manager", label: `2 · ${tr("Hiring manager")}`, group: "Interview" },
+  { id: "technical", label: `3 · ${tr("Technical")}`, group: "Interview" },
+  { id: "behavioral", label: `4 · ${tr("Behavioral")}`, group: "Interview" },
+  { id: "final", label: `5 · ${tr("Final round")}`, group: "Interview" },
+  { id: "offer", label: `6 · ${tr("Offer")}`, group: "Interview" },
 ];
 
 const PH = /\{\{(\w+)\}\}/g;
@@ -55,7 +56,7 @@ function loadManual(): Record<string, string> {
   }
 }
 
-function CopyButton({ text, label = "Copy" }: { text: string; label?: string }) {
+function CopyButton({ text, label = tr("Copy") }: { text: string; label?: string }) {
   const [done, setDone] = useState(false);
   return (
     <Button
@@ -63,7 +64,7 @@ function CopyButton({ text, label = "Copy" }: { text: string; label?: string }) 
       onClick={async () => {
         await navigator.clipboard.writeText(text);
         setDone(true);
-        toast.success("Copied");
+        toast.success(tr("Copied"));
         setTimeout(() => setDone(false), 1500);
       }}
     >
@@ -103,15 +104,16 @@ function ScriptDialog({
           }}
         >
           <DialogHeader>
-            <DialogTitle>{script ? "Edit script" : "New script"}</DialogTitle>
+            <DialogTitle>{script ? tr("Edit script") : tr("New script")}</DialogTitle>
             <DialogDescription>
-              Use {"{{placeholders}}"} such as {"{{company}}"}, {"{{role}}"}, {"{{first_name}}"},{" "}
-              {"{{target_salary}}"}; [brackets] are notes to replace by hand.
+              {tr(
+                "Use {{placeholders}} such as {{company}}, {{role}}, {{first_name}}, {{target_salary}}; [brackets] are notes to replace by hand.",
+              )}
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-2 sm:grid-cols-[1fr_200px]">
             <div className="grid gap-2">
-              <Label htmlFor="s-title">Title</Label>
+              <Label htmlFor="s-title">{tr("Title")}</Label>
               <Input
                 id="s-title"
                 required
@@ -121,7 +123,7 @@ function ScriptDialog({
               />
             </div>
             <div className="grid gap-2">
-              <Label>Category</Label>
+              <Label>{tr("Category")}</Label>
               <Select value={cat} onValueChange={(v) => setCat(v as ScriptCategory)}>
                 <SelectTrigger className="w-full">
                   <SelectValue />
@@ -137,7 +139,7 @@ function ScriptDialog({
             </div>
           </div>
           <div className="grid gap-2">
-            <Label htmlFor="s-body">Text</Label>
+            <Label htmlFor="s-body">{tr("Text")}</Label>
             <Textarea
               id="s-body"
               required
@@ -154,18 +156,18 @@ function ScriptDialog({
                 variant="ghost"
                 className="text-destructive"
                 onClick={() => {
-                  if (confirm(`Delete “${script.title}”?`)) {
+                  if (confirm(tr("Delete “{0}”?", script.title))) {
                     del.mutate(script.id, { onSuccess: () => onOpenChange(false) });
                   }
                 }}
               >
-                Delete
+                {tr("Delete")}
               </Button>
             ) : (
               <span />
             )}
             <Button type="submit" disabled={save.isPending}>
-              Save
+              {tr("Save")}
             </Button>
           </DialogFooter>
         </form>
@@ -210,8 +212,10 @@ export function ScriptsPage() {
   return (
     <div className="grid gap-6">
       <PageHeader
-        title="Scripts"
-        description="Ready-to-send messages and talk tracks for every interview stage: recruiter screen, hiring manager, technical, behavioral, final round and offer. Fill a placeholder once and it is remembered."
+        title={tr("Scripts")}
+        description={tr(
+          "Ready-to-send messages and talk tracks for every interview stage: recruiter screen, hiring manager, technical, behavioral, final round and offer. Fill a placeholder once and it is remembered.",
+        )}
         actions={
           <Button
             onClick={() => {
@@ -219,7 +223,7 @@ export function ScriptsPage() {
               setDialogOpen(true);
             }}
           >
-            <Plus /> Script
+            <Plus /> {tr("Script")}
           </Button>
         }
       />
@@ -229,7 +233,7 @@ export function ScriptsPage() {
           {(["Interview", "Write"] as const).map((g) => (
             <div key={g} className="flex flex-wrap items-center gap-1.5">
               <span className="w-20 text-xs font-medium text-muted-foreground uppercase">
-                {g === "Interview" ? "Stages" : "Messages"}
+                {g === "Interview" ? tr("Stages") : tr("Messages")}
               </span>
               {CATEGORIES.filter((c) => c.group === g).map((c) => (
                 <Button
@@ -249,7 +253,7 @@ export function ScriptsPage() {
           <Search className="absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             className="pl-8"
-            placeholder="Search scripts"
+            placeholder={tr("Search scripts")}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
@@ -259,7 +263,9 @@ export function ScriptsPage() {
       {scripts.isLoading ? (
         <Skeleton className="h-96" />
       ) : list.length === 0 ? (
-        <EmptyState>No scripts here{query ? " match your search" : ""}.</EmptyState>
+        <EmptyState>
+          {query ? tr("No scripts match your search.") : tr("No scripts here.")}
+        </EmptyState>
       ) : (
         <div className="grid gap-4 lg:grid-cols-[minmax(240px,320px)_1fr]">
           <ul className="grid content-start gap-1">
@@ -292,7 +298,7 @@ export function ScriptsPage() {
                       setDialogOpen(true);
                     }}
                   >
-                    <Pencil /> Edit
+                    <Pencil /> {tr("Edit")}
                   </Button>
                   <CopyButton text={filled} />
                 </div>

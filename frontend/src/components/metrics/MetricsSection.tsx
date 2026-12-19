@@ -15,6 +15,7 @@ import { fmtValue } from "@/lib/format";
 import { MetricChart } from "./MetricChart";
 import { MetricDialog } from "./MetricDialog";
 import { MetricQuickInput } from "./MetricQuickInput";
+import { tr } from "@/lib/i18n";
 
 const RANGES = [7, 30, 90] as const;
 
@@ -25,12 +26,12 @@ function hits(m: Metric, v: number) {
 
 function summary(m: Metric, entries: Entry[], days: number) {
   const vals = entries.map((e) => e.value);
-  if (m.kind === "bool") return `${vals.filter((v) => v > 0).length} of ${days} days`;
-  if (!entries.length) return "no entries";
+  if (m.kind === "bool") return tr("{0} of {1} days", vals.filter((v) => v > 0).length, days);
+  if (!entries.length) return tr("no entries");
   const avg = vals.reduce((a, b) => a + b, 0) / vals.length;
   const onTarget =
-    m.target !== null ? ` · on target ${vals.filter((v) => hits(m, v)).length}×` : "";
-  return `average ${fmtValue(m, avg)}${onTarget}`;
+    m.target !== null ? ` ${tr("· on target {0}×", vals.filter((v) => hits(m, v)).length)}` : "";
+  return tr("average {0}{1}", fmtValue(m, avg), onTarget);
 }
 
 /** Daily numbers with trend charts; a metric linked to a habit ticks it off. */
@@ -52,9 +53,9 @@ export function MetricsSection({ today, habits }: { today: string; habits: Habit
     <section className="grid gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="text-lg font-semibold">Metrics</h2>
+          <h2 className="text-lg font-semibold">{tr("Metrics")}</h2>
           <p className="text-sm text-muted-foreground">
-            Link a metric to a habit and hitting the target checks the habit off.
+            {tr("Link a metric to a habit and hitting the target checks the habit off.")}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -67,12 +68,12 @@ export function MetricsSection({ today, habits }: { today: string; habits: Habit
           >
             {RANGES.map((r) => (
               <ToggleGroupItem key={r} value={String(r)} className="px-3">
-                {r}d
+                {tr("{0}d", r)}
               </ToggleGroupItem>
             ))}
           </ToggleGroup>
           <Button size="sm" variant="outline" onClick={() => setEditing("new")}>
-            <Plus /> Metric
+            <Plus /> {tr("Metric")}
           </Button>
         </div>
       </div>
@@ -81,7 +82,9 @@ export function MetricsSection({ today, habits }: { today: string; habits: Habit
         <Skeleton className="h-64 w-full" />
       ) : !metrics.data?.length ? (
         <EmptyState>
-          No metrics yet. Add one, e.g. “Sleep, h” with a target of 8, linked to a “Sleep 8h” habit.
+          {tr(
+            "No metrics yet. Add one, e.g. “Sleep, h” with a target of 8, linked to a “Sleep 8h” habit.",
+          )}
         </EmptyState>
       ) : (
         <div className="grid gap-4 xl:grid-cols-2">
@@ -114,7 +117,7 @@ export function MetricsSection({ today, habits }: { today: string; habits: Habit
                     <Button
                       variant="ghost"
                       size="icon"
-                      aria-label={`Edit ${m.name}`}
+                      aria-label={tr("Edit {0}", m.name)}
                       onClick={() => setEditing(m)}
                     >
                       <Pencil />

@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { seriesVar } from "@/lib/colors";
 import { cn } from "@/lib/utils";
+import { tr, trData } from "@/lib/i18n";
 
 // ------------------------------------------------------------------ to-do panel
 
@@ -47,7 +48,9 @@ function TodoPanel({ onClose }: { onClose: () => void }) {
         type="checkbox"
         checked={t.done}
         onChange={() => toggle.mutate({ id: t.id, done: !t.done })}
-        aria-label={t.done ? `Mark “${t.title}” as not done` : `Mark “${t.title}” as done`}
+        aria-label={
+          t.done ? tr("Mark “{0}” as not done", t.title) : tr("Mark “{0}” as done", t.title)
+        }
         className="size-4 shrink-0 cursor-pointer accent-[var(--series-green)]"
       />
       <span
@@ -60,7 +63,7 @@ function TodoPanel({ onClose }: { onClose: () => void }) {
       </span>
       <button
         type="button"
-        aria-label={`Delete “${t.title}”`}
+        aria-label={tr("Delete “{0}”", t.title)}
         onClick={() => del.mutate(t.id)}
         className="shrink-0 text-muted-foreground opacity-0 transition group-hover:opacity-100 hover:text-destructive focus-visible:opacity-100"
       >
@@ -78,9 +81,10 @@ function TodoPanel({ onClose }: { onClose: () => void }) {
     >
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-sm font-semibold">
-          To-do <span className="font-normal text-muted-foreground">{open.length || ""}</span>
+          {tr("To-do")}{" "}
+          <span className="font-normal text-muted-foreground">{open.length || ""}</span>
         </h2>
-        <Button variant="ghost" size="icon-xs" aria-label="Close to-do" onClick={onClose}>
+        <Button variant="ghost" size="icon-xs" aria-label={tr("Close to-do")} onClick={onClose}>
           <X />
         </Button>
       </div>
@@ -90,18 +94,18 @@ function TodoPanel({ onClose }: { onClose: () => void }) {
           value={title}
           maxLength={300}
           onChange={(e) => setTitle(e.target.value)}
-          placeholder="Quick task, Enter to add"
-          aria-label="New to-do"
+          placeholder={tr("Quick task, Enter to add")}
+          aria-label={tr("New to-do")}
           className="h-8"
         />
-        <Button type="submit" size="sm" disabled={!title.trim()} aria-label="Add to-do">
+        <Button type="submit" size="sm" disabled={!title.trim()} aria-label={tr("Add to-do")}>
           <Plus />
         </Button>
       </form>
       <div className="-mx-1.5 min-h-0 overflow-y-auto">
         {todos.isPending ? null : !list.length ? (
           <p className="px-1.5 py-4 text-center text-xs text-muted-foreground">
-            Nothing here. Things too small for a project board go here.
+            {tr("Nothing here. Things too small for a project board go here.")}
           </p>
         ) : (
           <>
@@ -120,14 +124,14 @@ function TodoPanel({ onClose }: { onClose: () => void }) {
                     ) : (
                       <ChevronUp className="size-3.5" />
                     )}
-                    Done ({done.length})
+                    {tr("Done ({0})", done.length)}
                   </button>
                   <button
                     type="button"
                     onClick={() => clear.mutate()}
                     className="text-xs text-muted-foreground hover:text-destructive"
                   >
-                    Clear
+                    {tr("Clear")}
                   </button>
                 </div>
                 {showDone && <ul>{done.map(row)}</ul>}
@@ -161,9 +165,9 @@ export function ProjectDock({ hidden, onHide }: { hidden: boolean; onHide: (v: b
         type="button"
         onClick={() => onHide(false)}
         className="fixed right-4 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-40 inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-card/90 px-3 py-1.5 text-xs font-medium text-muted-foreground shadow-soft backdrop-blur-xl transition hover:text-foreground"
-        aria-label="Show the projects dock"
+        aria-label={tr("Show the projects dock")}
       >
-        <ChevronUp className="size-3.5" /> Projects
+        <ChevronUp className="size-3.5" /> {tr("Projects")}
       </button>
     );
   }
@@ -172,7 +176,7 @@ export function ProjectDock({ hidden, onHide }: { hidden: boolean; onHide: (v: b
     <div className={position}>
       {todoOpen && <TodoPanel onClose={() => setTodoOpen(false)} />}
       <nav
-        aria-label="Projects dock"
+        aria-label={tr("Projects dock")}
         className="flex max-w-[calc(100vw-1.5rem)] items-center gap-1 rounded-2xl border border-border/70 bg-card/85 p-1.5 shadow-lift backdrop-blur-xl md:max-w-[calc(100vw-17rem)]"
       >
         <button
@@ -185,7 +189,7 @@ export function ProjectDock({ hidden, onHide }: { hidden: boolean; onHide: (v: b
           )}
         >
           <ListChecks className="size-4" />
-          To-do
+          {tr("To-do")}
           {openTodos > 0 && (
             <span
               className={cn(
@@ -206,7 +210,7 @@ export function ProjectDock({ hidden, onHide }: { hidden: boolean; onHide: (v: b
                 key={p.id}
                 to="/tasks/$boardId"
                 params={{ boardId: String(p.id) }}
-                title={`${p.name}: ${p.open_tasks} open`}
+                title={tr("{0}: {1} open", trData(p.name), p.open_tasks)}
                 className={cn(
                   "inline-flex shrink-0 items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium transition",
                   active ? "bg-accent text-accent-foreground" : "hover:bg-muted",
@@ -216,7 +220,7 @@ export function ProjectDock({ hidden, onHide }: { hidden: boolean; onHide: (v: b
                   className="size-2.5 shrink-0 rounded-full"
                   style={{ background: seriesVar(p.color) }}
                 />
-                <span className="max-w-36 truncate">{p.name}</span>
+                <span className="max-w-36 truncate">{trData(p.name)}</span>
                 {p.open_tasks > 0 && (
                   <span className="text-xs text-muted-foreground tabular-nums">{p.open_tasks}</span>
                 )}
@@ -228,8 +232,8 @@ export function ProjectDock({ hidden, onHide }: { hidden: boolean; onHide: (v: b
           variant="ghost"
           size="icon-sm"
           className="shrink-0 rounded-xl"
-          aria-label="New project"
-          title="New project"
+          aria-label={tr("New project")}
+          title={tr("New project")}
           onClick={() => setCreating(true)}
         >
           <Plus />
@@ -238,8 +242,8 @@ export function ProjectDock({ hidden, onHide }: { hidden: boolean; onHide: (v: b
           variant="ghost"
           size="icon-sm"
           className="shrink-0 rounded-xl text-muted-foreground"
-          aria-label="Hide the dock"
-          title="Hide"
+          aria-label={tr("Hide the dock")}
+          title={tr("Hide")}
           onClick={() => {
             setTodoOpen(false);
             onHide(true);

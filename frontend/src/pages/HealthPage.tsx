@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { daysAgoISO, fmtDate, fmtDay, todayISO } from "@/lib/dates";
+import { tr, trData } from "@/lib/i18n";
 
 type Editing =
   | { what: "weight"; day?: string }
@@ -22,7 +23,8 @@ type Editing =
   | null;
 
 const SHORT = 6;
-const signed = (n: number) => `${n > 0 ? "+" : n < 0 ? "−" : "±"}${Math.abs(n).toFixed(1)} kg`;
+const signed = (n: number) =>
+  tr("{0}{1} kg", n > 0 ? "+" : n < 0 ? "−" : "±", Math.abs(n).toFixed(1));
 const isOngoing = (r: HealthRecord) =>
   recordKind(r.kind).ends && (!r.resolved_on || r.resolved_on > todayISO());
 
@@ -38,7 +40,7 @@ function MoreButton({
   if (total <= SHORT) return null;
   return (
     <Button variant="ghost" size="sm" className="mt-2 w-fit" onClick={onClick}>
-      {open ? "Show less" : `Show all ${total}`}
+      {open ? tr("Show less") : tr("Show all {0}", total)}
     </Button>
   );
 }
@@ -54,18 +56,18 @@ export function HealthPage() {
 
   const header = (
     <PageHeader
-      title="Sport & health"
-      description="Weight with photos, workouts, complaints, illnesses and test results."
+      title={tr("Sport & health")}
+      description={tr("Weight with photos, workouts, complaints, illnesses and test results.")}
       actions={
         <>
           <Button variant="outline" onClick={() => setEditing({ what: "weight" })}>
-            <Scale /> Weight
+            <Scale /> {tr("Weight")}
           </Button>
           <Button variant="outline" onClick={() => setEditing({ what: "workout" })}>
-            <Dumbbell /> Workout
+            <Dumbbell /> {tr("Workout")}
           </Button>
           <Button onClick={() => setEditing({ what: "record" })}>
-            <Plus /> Health record
+            <Plus /> {tr("Health record")}
           </Button>
         </>
       }
@@ -76,7 +78,7 @@ export function HealthPage() {
     return (
       <div className="flex flex-col gap-6">
         {header}
-        <EmptyState>Couldn't load your data. Reload the page to try again.</EmptyState>
+        <EmptyState>{tr("Couldn't load your data. Reload the page to try again.")}</EmptyState>
       </div>
     );
   if (!weight.data || !workouts.data || !records.data)
@@ -106,36 +108,36 @@ export function HealthPage() {
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile
-          label="Weight"
-          value={w[0] ? `${w[0].weight_kg} kg` : "—"}
-          hint={w[0] ? fmtDate(w[0].day) : "not logged yet"}
+          label={tr("Weight")}
+          value={w[0] ? tr("{0} kg", w[0].weight_kg) : "—"}
+          hint={w[0] ? fmtDate(w[0].day) : tr("not logged yet")}
         />
         <StatTile
-          label="Change"
+          label={tr("Change")}
           value={w.length > 1 && base ? signed(w[0].weight_kg - base.weight_kg) : "—"}
-          hint={w.length > 1 && base ? `since ${fmtDate(base.day)}` : "needs two entries"}
+          hint={w.length > 1 && base ? tr("since {0}", fmtDate(base.day)) : tr("needs two entries")}
         />
         <StatTile
-          label="Workouts, 30 days"
+          label={tr("Workouts, 30 days")}
           value={recent.length}
-          hint={minutes ? `${minutes} min in total` : undefined}
+          hint={minutes ? tr("{0} min in total", minutes) : undefined}
         />
         <StatTile
-          label="Ongoing issues"
+          label={tr("Ongoing issues")}
           value={ongoing.length}
-          hint={ongoing.map((r) => r.title).join(", ") || "complaints and illnesses"}
+          hint={ongoing.map((r) => r.title).join(", ") || tr("complaints and illnesses")}
         />
       </div>
 
       <div className="grid items-start gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle>Weight</CardTitle>
+            <CardTitle>{tr("Weight")}</CardTitle>
             <CardAction>
               <Button
                 size="icon"
                 variant="ghost"
-                aria-label="Log weight"
+                aria-label={tr("Log weight")}
                 onClick={() => setEditing({ what: "weight" })}
               >
                 <Plus />
@@ -144,7 +146,7 @@ export function HealthPage() {
           </CardHeader>
           <CardContent>
             {w.length > 1 && <WeightChart entries={w} />}
-            {!w.length && <EmptyState>Log your weight to start the chart.</EmptyState>}
+            {!w.length && <EmptyState>{tr("Log your weight to start the chart.")}</EmptyState>}
             <ul className="divide-y">
               {(allWeight ? w : w.slice(0, SHORT)).map((e) => (
                 <li key={e.id} className="flex items-center gap-3 py-2.5">
@@ -153,7 +155,7 @@ export function HealthPage() {
                     className="min-w-0 flex-1 text-left text-sm hover:text-primary"
                     onClick={() => setEditing({ what: "weight", day: e.day })}
                   >
-                    <span className="font-medium tabular-nums">{e.weight_kg} kg</span>
+                    <span className="font-medium tabular-nums">{tr("{0} kg", e.weight_kg)}</span>
                     <span className="ml-2 text-xs text-muted-foreground">{fmtDate(e.day)}</span>
                     {e.note && (
                       <span className="block truncate text-xs text-muted-foreground">{e.note}</span>
@@ -173,12 +175,12 @@ export function HealthPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Workouts</CardTitle>
+            <CardTitle>{tr("Workouts")}</CardTitle>
             <CardAction>
               <Button
                 size="icon"
                 variant="ghost"
-                aria-label="Add workout"
+                aria-label={tr("Add workout")}
                 onClick={() => setEditing({ what: "workout" })}
               >
                 <Plus />
@@ -186,7 +188,7 @@ export function HealthPage() {
             </CardAction>
           </CardHeader>
           <CardContent>
-            {!workouts.data.length && <EmptyState>No workouts yet.</EmptyState>}
+            {!workouts.data.length && <EmptyState>{tr("No workouts yet.")}</EmptyState>}
             <ul className="divide-y">
               {(allWorkouts ? workouts.data : workouts.data.slice(0, SHORT)).map((x) => (
                 <li key={x.id}>
@@ -196,10 +198,13 @@ export function HealthPage() {
                     onClick={() => setEditing({ what: "workout", item: x })}
                   >
                     <span className="flex items-baseline gap-2">
-                      <span className="font-medium">{x.activity}</span>
+                      <span className="font-medium">{trData(x.activity)}</span>
                       <span className="text-xs text-muted-foreground">{fmtDate(x.day)}</span>
                       <span className="ml-auto text-xs text-muted-foreground tabular-nums">
-                        {[x.minutes && `${x.minutes} min`, x.distance_km && `${x.distance_km} km`]
+                        {[
+                          x.minutes && tr("{0} min", x.minutes),
+                          x.distance_km && tr("{0} km", x.distance_km),
+                        ]
                           .filter(Boolean)
                           .join(" · ")}
                       </span>
@@ -221,11 +226,11 @@ export function HealthPage() {
       </div>
 
       <section className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold">Health records</h2>
+        <h2 className="text-lg font-semibold">{tr("Health records")}</h2>
         {records.data.length > 0 && (
           <div className="flex flex-wrap gap-1.5">
             <Pill active={!filter} onClick={() => setFilter(null)}>
-              All
+              {tr("All")}
             </Pill>
             {RECORD_KINDS.map((k) => (
               <Pill
@@ -241,8 +246,8 @@ export function HealthPage() {
         {!shown.length && (
           <EmptyState>
             {filter
-              ? "Nothing of this type."
-              : "Write down a complaint or an illness, or attach test results."}
+              ? tr("Nothing of this type.")
+              : tr("Write down a complaint or an illness, or attach test results.")}
           </EmptyState>
         )}
         <div className="grid gap-3 md:grid-cols-2">
@@ -259,7 +264,7 @@ export function HealthPage() {
                     <k.icon className="size-3.5" /> {k.label} · {fmtDate(r.day)}
                     {k.ends && (
                       <Badge variant={isOngoing(r) ? "default" : "outline"} className="ml-auto">
-                        {isOngoing(r) ? "Ongoing" : `Resolved ${fmtDay(r.resolved_on!)}`}
+                        {isOngoing(r) ? tr("Ongoing") : tr("Resolved {0}", fmtDay(r.resolved_on!))}
                       </Badge>
                     )}
                   </span>

@@ -10,6 +10,7 @@ import {
 
 import type { WeightEntry } from "@/api/client";
 import { fmtDate, fmtDay, fromISO, iso } from "@/lib/dates";
+import { tr } from "@/lib/i18n";
 
 /** Weight over time, on a real time axis: gaps between weigh-ins keep their length. */
 export function WeightChart({ entries }: { entries: WeightEntry[] }) {
@@ -49,7 +50,7 @@ export function WeightChart({ entries }: { entries: WeightEntry[] }) {
               return (
                 <div className="rounded-md border bg-popover px-3 py-2 text-xs shadow-md">
                   <div className="text-muted-foreground">{fmtDate(p.day)}</div>
-                  <div className="mt-0.5 font-medium tabular-nums">{p.kg} kg</div>
+                  <div className="mt-0.5 font-medium tabular-nums">{tr("{0} kg", p.kg)}</div>
                 </div>
               );
             }}

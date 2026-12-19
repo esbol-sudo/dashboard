@@ -9,6 +9,7 @@ import { fmtDay, todayISO } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 
 import { PRIORITIES } from "./priorities";
+import { tr } from "@/lib/i18n";
 
 const PRIORITY_COLOR = ["", "blue", "orange", "red"] as const;
 
@@ -31,8 +32,8 @@ export function TaskCardBody({
         {onComplete && (
           <button
             type="button"
-            aria-label={done ? "Done" : "Mark as done"}
-            title={done ? "Done" : "Mark as done"}
+            aria-label={done ? tr("Done") : tr("Mark as done")}
+            title={done ? tr("Done") : tr("Mark as done")}
             disabled={done}
             onPointerDown={(e) => e.stopPropagation()}
             onClick={(e) => {
@@ -64,7 +65,7 @@ export function TaskCardBody({
             <span
               className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-medium"
               style={{ background: `color-mix(in oklab, ${pc} 14%, transparent)`, color: pc }}
-              title={`Priority: ${PRIORITIES[task.priority].label}`}
+              title={tr("Priority: {0}", PRIORITIES[task.priority].label)}
             >
               <Flag className="size-3" />
               {PRIORITIES[task.priority].label}
@@ -82,11 +83,14 @@ export function TaskCardBody({
               )}
             >
               <CalendarDays className="size-3" />
-              {dueToday ? "Today" : fmtDay(task.due_date)}
+              {dueToday ? tr("Today") : fmtDay(task.due_date)}
             </span>
           )}
           {task.description && (
-            <AlignLeft className="size-3.5 text-muted-foreground" aria-label="Has description" />
+            <AlignLeft
+              className="size-3.5 text-muted-foreground"
+              aria-label={tr("Has description")}
+            />
           )}
         </div>
       )}

@@ -1,4 +1,3 @@
-import { format } from "date-fns";
 import { Plus } from "lucide-react";
 import { useMemo, useState } from "react";
 
@@ -21,6 +20,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { nextColor } from "@/lib/colors";
 import { daysAgoISO, fromISO, todayISO } from "@/lib/dates";
 import { habitStart } from "@/lib/habits";
+import { format, tr } from "@/lib/i18n";
 
 /** Habits, the metrics that drive them, XP and badges, with the focus timer on the side. */
 export function HabitsPage() {
@@ -59,11 +59,13 @@ export function HabitsPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="Habits & metrics"
-        description="Keep streaks alive, earn XP and level up. Metrics can check habits off for you."
+        title={tr("Habits & metrics")}
+        description={tr(
+          "Keep streaks alive, earn XP and level up. Metrics can check habits off for you.",
+        )}
         actions={
           <Button onClick={() => setEditing("new")}>
-            <Plus /> Habit
+            <Plus /> {tr("Habit")}
           </Button>
         }
       />
@@ -80,7 +82,7 @@ export function HabitsPage() {
             <Skeleton className="h-48 w-full" />
           ) : !list.length ? (
             <EmptyState>
-              No habits yet. Add one, e.g. “Workout” on weekdays, and start earning XP.
+              {tr("No habits yet. Add one, e.g. “Workout” on weekdays, and start earning XP.")}
             </EmptyState>
           ) : (
             <>
@@ -103,12 +105,18 @@ export function HabitsPage() {
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-base">
                   <ColorDot token={focus.color} />
-                  {focus.name}: since{" "}
-                  {format(fromISO(habitStart(focus, byHabit.get(focus.id))), "MMMM yyyy")}
+                  {tr(
+                    "{0}: since {1}",
+                    focus.name,
+                    format(fromISO(habitStart(focus, byHabit.get(focus.id))), "MMMM yyyy"),
+                  )}
                 </CardTitle>
                 <p className="text-sm text-muted-foreground">
-                  Total check-ins: {focus.total_checks}, best streak {focus.best_streak}. Click a
-                  row in the week table to pick another habit.
+                  {tr(
+                    "Total check-ins: {0}, best streak {1}. Click a row in the week table to pick another habit.",
+                    focus.total_checks,
+                    focus.best_streak,
+                  )}
                 </p>
               </CardHeader>
               <CardContent>

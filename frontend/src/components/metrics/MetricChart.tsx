@@ -16,6 +16,7 @@ import { seriesVar } from "@/lib/colors";
 import { dateRange, fmtDay } from "@/lib/dates";
 import { fmtValue } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { tr } from "@/lib/i18n";
 
 type Point = { date: string; value: number | null };
 
@@ -26,7 +27,7 @@ function ChartTooltip({ active, payload, metric }: TooltipContentProps & { metri
     <div className="rounded-md border bg-popover px-3 py-2 text-xs shadow-md">
       <div className="text-muted-foreground">{fmtDay(p.date)}</div>
       <div className="mt-0.5 font-medium text-popover-foreground tabular-nums">
-        {p.value === null ? "no entry" : fmtValue(metric, p.value)}
+        {p.value === null ? tr("no entry") : fmtValue(metric, p.value)}
       </div>
     </div>
   );
@@ -88,7 +89,7 @@ export function MetricChart({
               strokeDasharray="4 4"
               ifOverflow="extendDomain"
               label={{
-                value: `target ${metric.target}`,
+                value: tr("target {0}", metric.target),
                 position: "insideTopRight",
                 fill: "var(--muted-foreground)",
                 fontSize: 11,
@@ -123,7 +124,7 @@ function BoolStrip({ metric, data }: { metric: Metric; data: Point[] }) {
       <div className="flex flex-wrap gap-1">
         {data.map((p) => {
           const yes = p.value !== null && p.value > 0;
-          const label = `${fmtDay(p.date)}: ${p.value === null ? "no entry" : yes ? "yes" : "no"}`;
+          const label = `${fmtDay(p.date)}: ${p.value === null ? tr("no entry") : yes ? tr("yes") : tr("no")}`;
           return (
             <span
               key={p.date}

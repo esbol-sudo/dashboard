@@ -1,4 +1,4 @@
-import { addDays, endOfISOWeek, format, startOfISOWeek } from "date-fns";
+import { addDays, endOfISOWeek, startOfISOWeek } from "date-fns";
 import { Check, Copy, Pencil, Plus, Trash2 } from "lucide-react";
 import { useMemo, useState, type FormEvent } from "react";
 
@@ -36,15 +36,16 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { iso, WEEKDAYS_SHORT } from "@/lib/dates";
+import { format, tr } from "@/lib/i18n";
 
 export type AvailabilityTab = "share" | "hours" | "routines";
 
 type Range = "7d" | "this" | "next" | "14d";
 const RANGES: { id: Range; label: string }[] = [
-  { id: "7d", label: "Next 7 days" },
-  { id: "this", label: "This week" },
-  { id: "next", label: "Next week" },
-  { id: "14d", label: "Next 2 weeks" },
+  { id: "7d", label: tr("Next 7 days") },
+  { id: "this", label: tr("This week") },
+  { id: "next", label: tr("Next week") },
+  { id: "14d", label: tr("Next 2 weeks") },
 ];
 
 function rangeDates(r: Range): [string, string] {
@@ -68,9 +69,9 @@ function clock(t: string) {
 
 const daysLabel = (days: number[]) => {
   const s = [...days].sort().join(",");
-  if (s === "1,2,3,4,5") return "Weekdays";
-  if (s === "6,7") return "Weekends";
-  if (s === "1,2,3,4,5,6,7") return "Every day";
+  if (s === "1,2,3,4,5") return tr("Weekdays");
+  if (s === "6,7") return tr("Weekends");
+  if (s === "1,2,3,4,5,6,7") return tr("Every day");
   return days
     .slice()
     .sort()
@@ -141,16 +142,17 @@ function ShareTab({ open }: { open: boolean }) {
           onChange={(e) => setEdit({ src, text: e.target.value })}
           rows={Math.min(14, Math.max(5, text.split("\n").length + 1))}
           className="font-mono text-[13px] leading-relaxed"
-          aria-label="Availability text"
+          aria-label={tr("Availability text")}
         />
       )}
       <div className="flex items-center gap-2">
         <p className="mr-auto text-xs text-muted-foreground">
-          Working hours minus events and routines. All-day events don't block time. Edit the text
-          before copying if you like.
+          {tr(
+            "Working hours minus events and routines. All-day events don't block time. Edit the text before copying if you like.",
+          )}
         </p>
         <Button onClick={copy} disabled={!text}>
-          {copied ? <Check /> : <Copy />} {copied ? "Copied" : "Copy"}
+          {copied ? <Check /> : <Copy />} {copied ? tr("Copied") : tr("Copy")}
         </Button>
       </div>
     </div>
@@ -175,7 +177,7 @@ function HoursForm({ prefs }: { prefs: AvailabilityPrefs }) {
     <form onSubmit={submit} className="grid gap-4">
       <div className="grid grid-cols-2 gap-3">
         <div className="grid gap-1.5">
-          <Label htmlFor="ws">Earliest</Label>
+          <Label htmlFor="ws">{tr("Earliest")}</Label>
           <Input
             id="ws"
             type="time"
@@ -185,7 +187,7 @@ function HoursForm({ prefs }: { prefs: AvailabilityPrefs }) {
           />
         </div>
         <div className="grid gap-1.5">
-          <Label htmlFor="we">Latest</Label>
+          <Label htmlFor="we">{tr("Latest")}</Label>
           <Input
             id="we"
             type="time"
@@ -196,12 +198,12 @@ function HoursForm({ prefs }: { prefs: AvailabilityPrefs }) {
         </div>
       </div>
       <div className="grid gap-1.5">
-        <Label>Days</Label>
+        <Label>{tr("Days")}</Label>
         <DayPicker value={f.work_days ?? []} onChange={(v) => setF({ ...f, work_days: v })} />
       </div>
       <div className="grid grid-cols-2 gap-3">
         <div className="grid gap-1.5">
-          <Label>Shortest slot</Label>
+          <Label>{tr("Shortest slot")}</Label>
           <Select
             value={String(f.min_slot_min)}
             onValueChange={(v) => setF({ ...f, min_slot_min: Number(v) })}
@@ -212,14 +214,14 @@ function HoursForm({ prefs }: { prefs: AvailabilityPrefs }) {
             <SelectContent>
               {[30, 45, 60, 90].map((m) => (
                 <SelectItem key={m} value={String(m)}>
-                  {m} min
+                  {tr("{0} min", m)}
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
         </div>
         <div className="grid gap-1.5">
-          <Label>Buffer around events</Label>
+          <Label>{tr("Buffer around events")}</Label>
           <Select
             value={String(f.buffer_min)}
             onValueChange={(v) => setF({ ...f, buffer_min: Number(v) })}
@@ -230,7 +232,7 @@ function HoursForm({ prefs }: { prefs: AvailabilityPrefs }) {
             <SelectContent>
               {[0, 15, 30].map((m) => (
                 <SelectItem key={m} value={String(m)}>
-                  {m ? `${m} min` : "None"}
+                  {m ? tr("{0} min", m) : tr("None")}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -238,9 +240,11 @@ function HoursForm({ prefs }: { prefs: AvailabilityPrefs }) {
         </div>
       </div>
       <div className="flex items-center gap-2">
-        <p className="mr-auto text-xs text-muted-foreground">Time zone: {tz} (this device)</p>
+        <p className="mr-auto text-xs text-muted-foreground">
+          {tr("Time zone: {0} (this device)", tz)}
+        </p>
         <Button type="submit" disabled={save.isPending || !f.work_days?.length}>
-          Save
+          {tr("Save")}
         </Button>
       </div>
     </form>
@@ -280,11 +284,11 @@ function RoutineForm({ routine, onDone }: { routine: Routine | null; onDone: () 
     <form onSubmit={submit} className="grid gap-3 rounded-lg border p-3">
       <Input
         autoFocus
-        placeholder="e.g. School drop-off"
+        placeholder={tr("e.g. School drop-off")}
         value={f.title}
         maxLength={200}
         onChange={(e) => setF({ ...f, title: e.target.value })}
-        aria-label="Title"
+        aria-label={tr("Title")}
       />
       <DayPicker value={f.days} onChange={(v) => setF({ ...f, days: v })} />
       <div className="grid grid-cols-2 gap-3">
@@ -293,14 +297,14 @@ function RoutineForm({ routine, onDone }: { routine: Routine | null; onDone: () 
           step={900}
           value={f.start_time}
           onChange={(e) => setF({ ...f, start_time: e.target.value })}
-          aria-label="From"
+          aria-label={tr("From")}
         />
         <Input
           type="time"
           step={900}
           value={f.end_time}
           onChange={(e) => setF({ ...f, end_time: e.target.value })}
-          aria-label="To"
+          aria-label={tr("To")}
         />
       </div>
       <ColorPicker value={f.color ?? "orange"} onChange={(c) => setF({ ...f, color: c })} />
@@ -313,14 +317,14 @@ function RoutineForm({ routine, onDone }: { routine: Routine | null; onDone: () 
             className="text-destructive"
             onClick={() => del.mutate(routine.id, { onSuccess: onDone })}
           >
-            <Trash2 /> Delete
+            <Trash2 /> {tr("Delete")}
           </Button>
         )}
         <Button type="button" variant="ghost" size="sm" className="ml-auto" onClick={onDone}>
-          Cancel
+          {tr("Cancel")}
         </Button>
         <Button type="submit" size="sm" disabled={bad || save.isPending}>
-          {routine ? "Save" : "Add"}
+          {routine ? tr("Save") : tr("Add")}
         </Button>
       </div>
     </form>
@@ -334,8 +338,9 @@ function RoutinesTab({ editId }: { editId: number | null }) {
   return (
     <div className="grid gap-3">
       <p className="text-sm text-muted-foreground">
-        Weekly blocks like school runs. They show on the calendar and count as busy in your
-        availability. They stay in LifeOS (not synced to Google).
+        {tr(
+          "Weekly blocks like school runs. They show on the calendar and count as busy in your availability. They stay in LifeOS (not synced to Google).",
+        )}
       </p>
       {routines.isPending && <Skeleton className="h-16" />}
       {list.map((r) =>
@@ -366,7 +371,7 @@ function RoutinesTab({ editId }: { editId: number | null }) {
         <RoutineForm routine={null} onDone={() => setEditing(null)} />
       ) : (
         <Button variant="outline" onClick={() => setEditing("new")} className="justify-self-start">
-          <Plus /> Add routine
+          <Plus /> {tr("Add routine")}
         </Button>
       )}
     </div>
@@ -392,16 +397,16 @@ export function AvailabilityDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>My availability</DialogTitle>
+          <DialogTitle>{tr("My availability")}</DialogTitle>
           <DialogDescription>
-            Free time in your working hours, as text to send a recruiter.
+            {tr("Free time in your working hours, as text to send a recruiter.")}
           </DialogDescription>
         </DialogHeader>
         <Tabs value={tab} onValueChange={(v) => onTab(v as AvailabilityTab)}>
           <TabsList className="w-full">
-            <TabsTrigger value="share">Share</TabsTrigger>
-            <TabsTrigger value="hours">Working hours</TabsTrigger>
-            <TabsTrigger value="routines">Routines</TabsTrigger>
+            <TabsTrigger value="share">{tr("Share")}</TabsTrigger>
+            <TabsTrigger value="hours">{tr("Working hours")}</TabsTrigger>
+            <TabsTrigger value="routines">{tr("Routines")}</TabsTrigger>
           </TabsList>
           <TabsContent value="share" className="pt-2">
             <ShareTab open={open} />

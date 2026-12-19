@@ -16,6 +16,7 @@ import { Switch } from "@/components/ui/switch";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
 import { fmt, PRESETS, useTimer, type Preset } from "./timer";
+import { tr } from "@/lib/i18n";
 
 /** Header indicator while a block is running or paused mid-way. */
 export function TimerPill() {
@@ -24,8 +25,8 @@ export function TimerPill() {
   return (
     <Button asChild variant="ghost" size="sm" className="tabular-nums">
       <Link to="/habits" hash="focus">
-        <TimerIcon /> {st.phase === "focus" ? "Focus" : "Break"} {fmt(left)}
-        {!running && " (paused)"}
+        <TimerIcon /> {st.phase === "focus" ? tr("Focus") : tr("Break")} {fmt(left)}
+        {!running && ` ${tr("(paused)")}`}
       </Link>
     </Button>
   );
@@ -45,10 +46,10 @@ export function PomodoroWidget() {
     <Card id="focus" className="scroll-mt-20 gap-4">
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-base">
-          <TimerIcon className="size-4" /> Focus
+          <TimerIcon className="size-4" /> {tr("Focus")}
         </CardTitle>
         <CardAction className="text-sm text-muted-foreground tabular-nums">
-          {today.length} blocks · {Math.floor(focusToday / 60)}h {focusToday % 60}m
+          {tr("{0} blocks · {1}h {2}m", today.length, Math.floor(focusToday / 60), focusToday % 60)}
         </CardAction>
       </CardHeader>
       <CardContent className="grid gap-3">
@@ -71,7 +72,7 @@ export function PomodoroWidget() {
             </svg>
             <div className="absolute inset-0 flex flex-col items-center justify-center">
               <span className="text-[10px] tracking-wide text-muted-foreground uppercase">
-                {st.phase === "focus" ? "Focus" : "Break"}
+                {st.phase === "focus" ? tr("Focus") : tr("Break")}
               </span>
               <span className="text-lg font-semibold tabular-nums">{fmt(left)}</span>
             </div>
@@ -90,22 +91,22 @@ export function PomodoroWidget() {
               size="sm"
               value={String(st.preset)}
               onValueChange={(v) => v && choose(Number(v) as Preset)}
-              aria-label="Block length"
+              aria-label={tr("Block length")}
             >
               {(Object.keys(PRESETS) as unknown as Preset[]).map((p) => (
-                <ToggleGroupItem key={p} value={String(p)} className="px-2">
-                  {p}m
+                <ToggleGroupItem key={p} value={String(p)} className="px-1.5 text-xs">
+                  {tr("{0}m", p)}
                 </ToggleGroupItem>
               ))}
             </ToggleGroup>
             <div className="flex gap-1">
               {running ? (
                 <Button size="sm" onClick={pause}>
-                  <Pause /> Pause
+                  <Pause /> {tr("Pause")}
                 </Button>
               ) : (
                 <Button size="sm" onClick={start}>
-                  <Play /> {left < total ? "Resume" : "Start"}
+                  <Play /> {left < total ? tr("Resume") : tr("Start")}
                 </Button>
               )}
               <Button
@@ -113,7 +114,7 @@ export function PomodoroWidget() {
                 variant="outline"
                 className="size-8"
                 onClick={finish}
-                aria-label={st.phase === "focus" ? "Finish block" : "Skip break"}
+                aria-label={st.phase === "focus" ? tr("Finish block") : tr("Skip break")}
               >
                 <SkipForward />
               </Button>
@@ -122,7 +123,7 @@ export function PomodoroWidget() {
                 variant="ghost"
                 className="size-8"
                 onClick={reset}
-                aria-label="Reset"
+                aria-label={tr("Reset")}
               >
                 <RotateCcw />
               </Button>
@@ -130,20 +131,20 @@ export function PomodoroWidget() {
           </div>
         </div>
         <Input
-          aria-label="Outcome of this block"
+          aria-label={tr("Outcome of this block")}
           maxLength={120}
-          placeholder="Outcome of this block…"
+          placeholder={tr("Outcome of this block…")}
           value={st.label}
           onChange={(e) => update({ label: e.target.value })}
         />
         <div className="flex flex-wrap gap-4 text-sm">
           <label className="flex items-center gap-2">
             <Switch checked={st.autoBreak} onCheckedChange={(v) => update({ autoBreak: v })} />
-            Auto breaks
+            {tr("Auto breaks")}
           </label>
           <label className="flex items-center gap-2">
             <Switch checked={st.sound} onCheckedChange={(v) => update({ sound: v })} />
-            {st.sound ? <Bell className="size-4" /> : <BellOff className="size-4" />} Sound
+            {st.sound ? <Bell className="size-4" /> : <BellOff className="size-4" />} {tr("Sound")}
           </label>
         </div>
       </CardContent>

@@ -1,4 +1,4 @@
-import { addDays, addMinutes, format, isSameDay, isWeekend, parseISO } from "date-fns";
+import { addDays, addMinutes, isSameDay, isWeekend, parseISO } from "date-fns";
 import { CloudUpload } from "lucide-react";
 import { useLayoutEffect, useRef, useState, type PointerEvent } from "react";
 
@@ -17,6 +17,7 @@ import {
   snap,
   type Segment,
 } from "./eventUtils";
+import { format, tr } from "@/lib/i18n";
 
 const MIN_HOUR = 28; // px per hour below which the grid scrolls instead of shrinking
 const DAY_MIN = 24 * 60;
@@ -106,7 +107,7 @@ function EventBlock({
           {ev.title}
         </span>
         {ev.sync === "pending" && (
-          <CloudUpload className="mt-px size-3 shrink-0 opacity-60" aria-label="Syncing" />
+          <CloudUpload className="mt-px size-3 shrink-0 opacity-60" aria-label={tr("Syncing")} />
         )}
       </div>
       {height >= 30 && (
@@ -308,7 +309,7 @@ export function TimeGrid({
           style={{ gridTemplateColumns: cols }}
         >
           <div className="flex items-start justify-end pt-1.5 pr-2 text-[10px] text-muted-foreground uppercase">
-            all-day
+            {tr("all-day")}
           </div>
           {days.map((d, i) => (
             <div

@@ -12,6 +12,7 @@ import { dateRange, fmtDay, fromISO, iso, WEEKDAYS_SHORT } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 
 import { StreakFlame } from "./GameBits";
+import { tr } from "@/lib/i18n";
 
 /** Mon..Sun toggles for the shown week; future days are locked. */
 function WeekCells({
@@ -82,20 +83,20 @@ export function WeekTable({
   return (
     <Card className="gap-3">
       <CardHeader>
-        <CardTitle className="text-base">Week</CardTitle>
+        <CardTitle className="text-base">{tr("Week")}</CardTitle>
       </CardHeader>
       <CardContent className="overflow-x-auto">
         <table className="w-full min-w-[560px] text-sm">
           <thead>
             <tr className="text-xs text-muted-foreground">
-              <th className="pb-2 text-left font-normal">Habit</th>
+              <th className="pb-2 text-left font-normal">{tr("Habit")}</th>
               <th className="pb-2 font-normal">
                 <div className="flex items-center gap-1">
                   <Button
                     variant="ghost"
                     size="icon"
                     className="size-6"
-                    aria-label="Previous week"
+                    aria-label={tr("Previous week")}
                     onClick={() => setWeekOffset(weekOffset - 1)}
                   >
                     <ChevronLeft />
@@ -116,7 +117,7 @@ export function WeekTable({
                     variant="ghost"
                     size="icon"
                     className="size-6"
-                    aria-label="Next week"
+                    aria-label={tr("Next week")}
                     disabled={weekOffset >= 0}
                     onClick={() => setWeekOffset(weekOffset + 1)}
                   >
@@ -129,12 +130,12 @@ export function WeekTable({
                     className="mt-1 text-xs underline"
                     onClick={() => setWeekOffset(0)}
                   >
-                    {fmtDay(week[0])} – {fmtDay(week[6])} · back to this week
+                    {tr("{0} – {1} · back to this week", fmtDay(week[0]), fmtDay(week[6]))}
                   </button>
                 )}
               </th>
-              <th className="pb-2 text-right font-normal">Streak</th>
-              <th className="pb-2 text-right font-normal">Best</th>
+              <th className="pb-2 text-right font-normal">{tr("Streak")}</th>
+              <th className="pb-2 text-right font-normal">{tr("Best")}</th>
               <th />
             </tr>
           </thead>
@@ -174,7 +175,7 @@ export function WeekTable({
                   <Button
                     variant="ghost"
                     size="icon"
-                    aria-label={`Edit ${h.name}`}
+                    aria-label={tr("Edit {0}", h.name)}
                     onClick={(e) => {
                       e.stopPropagation();
                       onEdit(h);

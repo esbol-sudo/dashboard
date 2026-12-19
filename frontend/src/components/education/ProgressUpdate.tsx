@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { tr, trData } from "@/lib/i18n";
 
 /** Steps offered as one-tap buttons, by unit. */
 const STEPS: Record<string, number[]> = {
@@ -38,7 +39,11 @@ export function ProgressUpdate({ r, compact }: { r: LearningResource; compact?: 
   };
 
   const label =
-    r.unit === "%" ? "Percent done" : r.unit === "pages" ? "I'm on page" : `${r.unit} done`;
+    r.unit === "%"
+      ? tr("Percent done")
+      : r.unit === "pages"
+        ? tr("I'm on page")
+        : tr("{0} done", trData(r.unit));
 
   return (
     <Popover
@@ -55,9 +60,9 @@ export function ProgressUpdate({ r, compact }: { r: LearningResource; compact?: 
           className={compact ? "h-7 px-2 text-xs" : undefined}
           onPointerDown={(e) => e.stopPropagation()}
           onClick={(e) => e.stopPropagation()}
-          aria-label={`Update progress of ${r.title}`}
+          aria-label={tr("Update progress of {0}", r.title)}
         >
-          <TrendingUp /> Update
+          <TrendingUp /> {tr("Update")}
         </Button>
       </PopoverTrigger>
       <PopoverContent
@@ -91,7 +96,7 @@ export function ProgressUpdate({ r, compact }: { r: LearningResource; compact?: 
                 min={0}
                 max={100}
                 step={1}
-                aria-label="Percent done"
+                aria-label={tr("Percent done")}
                 value={Number(draft) || 0}
                 onChange={(e) => setDraft(e.target.value)}
                 className="w-full accent-[var(--series-violet)]"
@@ -120,12 +125,12 @@ export function ProgressUpdate({ r, compact }: { r: LearningResource; compact?: 
                 className="h-7 px-2 text-xs"
                 onClick={() => save(cap)}
               >
-                Finished
+                {tr("Finished")}
               </Button>
             ) : null}
           </div>
           <Button type="submit" size="sm" disabled={setProgress.isPending}>
-            Save
+            {tr("Save")}
           </Button>
         </form>
       </PopoverContent>

@@ -12,28 +12,29 @@ import {
   Sun,
   Wallet,
 } from "lucide-react";
+import { tr } from "@/lib/i18n";
 
 export const NAV_GROUPS = [
   {
-    label: "Personal",
+    label: tr("Personal"),
     items: [
-      { to: "/", label: "Today", icon: Sun },
-      { to: "/calendar", label: "Calendar", icon: CalendarDays },
-      { to: "/habits", label: "Habits & metrics", icon: Flame },
-      { to: "/tasks", label: "Projects", icon: ListTodo },
-      { to: "/education", label: "Education", icon: BookOpenCheck },
-      { to: "/health", label: "Sport & health", icon: HeartPulse },
-      { to: "/finance", label: "Finance", icon: Wallet },
-      { to: "/islam", label: "Islam", icon: MoonStar },
+      { to: "/", label: tr("Today"), icon: Sun },
+      { to: "/calendar", label: tr("Calendar"), icon: CalendarDays },
+      { to: "/habits", label: tr("Habits & metrics"), icon: Flame },
+      { to: "/tasks", label: tr("Projects"), icon: ListTodo },
+      { to: "/education", label: tr("Education"), icon: BookOpenCheck },
+      { to: "/health", label: tr("Sport & health"), icon: HeartPulse },
+      { to: "/finance", label: tr("Finance"), icon: Wallet },
+      { to: "/islam", label: tr("Islam"), icon: MoonStar },
     ],
   },
   {
-    label: "Career",
+    label: tr("Career"),
     items: [
-      { to: "/applications", label: "Applications", icon: ClipboardList },
-      { to: "/interviews", label: "Interviews", icon: Briefcase },
-      { to: "/scripts", label: "Scripts", icon: MessageSquareText },
-      { to: "/prep", label: "Interview prep", icon: GraduationCap },
+      { to: "/applications", label: tr("Applications"), icon: ClipboardList },
+      { to: "/interviews", label: tr("Interviews"), icon: Briefcase },
+      { to: "/scripts", label: tr("Scripts"), icon: MessageSquareText },
+      { to: "/prep", label: tr("Interview prep"), icon: GraduationCap },
     ],
   },
 ] as const;

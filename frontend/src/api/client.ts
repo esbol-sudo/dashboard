@@ -2,6 +2,7 @@ import createClient, { type Middleware } from "openapi-fetch";
 import { toast } from "sonner";
 
 import type { components, paths } from "./schema";
+import { tr, trData } from "@/lib/i18n";
 
 // Types are generated from the backend's OpenAPI: `npm run gen:api`
 export const api = createClient<paths>({ baseUrl: "/api", credentials: "include" });
@@ -25,7 +26,8 @@ const errors: Middleware = {
         .clone()
         .json()
         .catch(() => null);
-      const detail = typeof body?.detail === "string" ? body.detail : `Error ${response.status}`;
+      const detail =
+        typeof body?.detail === "string" ? trData(body.detail) : tr("Error {0}", response.status);
       toast.error(detail);
     }
   },
@@ -39,7 +41,7 @@ export function unwrap<T>(res: { data?: T; error?: unknown; response: Response }
     const detail = (res.error as { detail?: unknown } | undefined)?.detail;
     throw new ApiError(
       res.response.status,
-      typeof detail === "string" ? detail : `API ${res.response.status}`,
+      typeof detail === "string" ? trData(detail) : tr("API {0}", res.response.status),
     );
   }
   return res.data as T;

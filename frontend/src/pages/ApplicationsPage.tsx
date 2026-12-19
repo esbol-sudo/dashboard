@@ -44,21 +44,22 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { daysAgoISO, fmtDay, todayISO } from "@/lib/dates";
 import { cn } from "@/lib/utils";
+import { tr } from "@/lib/i18n";
 
 const STATUSES: { id: AppStatus; label: string; cls: string }[] = [
-  { id: "applied", label: "Applied", cls: "bg-muted text-muted-foreground" },
+  { id: "applied", label: tr("Applied"), cls: "bg-muted text-muted-foreground" },
   {
     id: "interview",
-    label: "Interview",
+    label: tr("Interview"),
     cls: "bg-sky-500/15 text-sky-700 dark:text-sky-400",
   },
   {
     id: "offer",
-    label: "Offer",
+    label: tr("Offer"),
     cls: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400",
   },
-  { id: "rejected", label: "Rejected", cls: "bg-red-500/15 text-red-700 dark:text-red-400" },
-  { id: "withdrawn", label: "Withdrawn", cls: "bg-muted text-muted-foreground line-through" },
+  { id: "rejected", label: tr("Rejected"), cls: "bg-red-500/15 text-red-700 dark:text-red-400" },
+  { id: "withdrawn", label: tr("Withdrawn"), cls: "bg-muted text-muted-foreground line-through" },
 ];
 const STATUS = Object.fromEntries(STATUSES.map((s) => [s.id, s])) as Record<
   AppStatus,
@@ -107,15 +108,16 @@ function AddDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v: bo
           }}
         >
           <DialogHeader>
-            <DialogTitle>Add application</DialogTitle>
+            <DialogTitle>{tr("Add application")}</DialogTitle>
             <DialogDescription>
-              For applications outside Jobright. Status Interview or Offer also creates a prep card
-              in Interviews.
+              {tr(
+                "For applications outside Jobright. Status Interview or Offer also creates a prep card in Interviews.",
+              )}
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="grid gap-1.5">
-              <Label htmlFor="a-company">Company</Label>
+              <Label htmlFor="a-company">{tr("Company")}</Label>
               <Input
                 id="a-company"
                 required
@@ -125,7 +127,7 @@ function AddDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v: bo
               />
             </div>
             <div className="grid gap-1.5">
-              <Label htmlFor="a-title">Job title</Label>
+              <Label htmlFor="a-title">{tr("Job title")}</Label>
               <Input
                 id="a-title"
                 required
@@ -135,23 +137,23 @@ function AddDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v: bo
               />
             </div>
             <div className="grid gap-1.5 sm:col-span-2">
-              <Label htmlFor="a-url">Posting URL</Label>
+              <Label htmlFor="a-url">{tr("Posting URL")}</Label>
               <Input id="a-url" type="url" maxLength={1000} value={f.url} onChange={set("url")} />
             </div>
             <div className="grid gap-1.5">
-              <Label htmlFor="a-loc">Location</Label>
+              <Label htmlFor="a-loc">{tr("Location")}</Label>
               <Input id="a-loc" value={f.location} onChange={set("location")} />
             </div>
             <div className="grid gap-1.5">
-              <Label htmlFor="a-sal">Salary</Label>
+              <Label htmlFor="a-sal">{tr("Salary")}</Label>
               <Input id="a-sal" value={f.salary} onChange={set("salary")} />
             </div>
             <div className="grid gap-1.5">
-              <Label htmlFor="a-date">Applied</Label>
+              <Label htmlFor="a-date">{tr("Applied on")}</Label>
               <Input id="a-date" type="date" value={f.applied_on} onChange={set("applied_on")} />
             </div>
             <div className="grid gap-1.5">
-              <Label>Status</Label>
+              <Label>{tr("Status")}</Label>
               <Select
                 value={f.status}
                 onValueChange={(v) => setF({ ...f, status: v as AppStatus })}
@@ -171,7 +173,7 @@ function AddDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v: bo
           </div>
           <DialogFooter>
             <Button type="submit" disabled={create.isPending}>
-              Add
+              {tr("Add")}
             </Button>
           </DialogFooter>
         </form>
@@ -189,7 +191,7 @@ function PrepButton({ a }: { a: Application }) {
     return (
       <Button asChild size="sm" variant="secondary">
         <Link to="/interviews" search={{ open: a.interview_id }}>
-          <Sparkles /> Prep
+          <Sparkles /> {tr("Prep")}
         </Link>
       </Button>
     );
@@ -199,7 +201,7 @@ function PrepButton({ a }: { a: Application }) {
       size="sm"
       variant="ghost"
       disabled={start.isPending}
-      title="Create an interview card with an AI company brief and round prep"
+      title={tr("Create an interview card with an AI company brief and round prep")}
       onClick={() =>
         start.mutate(a.id, {
           onSuccess: (x) =>
@@ -207,7 +209,7 @@ function PrepButton({ a }: { a: Application }) {
         })
       }
     >
-      {start.isPending ? <Loader2 className="animate-spin" /> : <Sparkles />} Prep
+      {start.isPending ? <Loader2 className="animate-spin" /> : <Sparkles />} {tr("Prep")}
     </Button>
   );
 }
@@ -242,7 +244,7 @@ function Row({ a }: { a: Application }) {
           {a.work_model && <span>{a.work_model}</span>}
           {a.job_closed && (
             <Badge variant="outline" className="h-4 px-1 text-[10px]">
-              closed
+              {tr("closed")}
             </Badge>
           )}
         </div>
@@ -258,7 +260,7 @@ function Row({ a }: { a: Application }) {
           value={a.status}
           onValueChange={(v) => update.mutate({ id: a.id, body: { status: v as AppStatus } })}
         >
-          <SelectTrigger size="sm" className={cn("h-7 w-28 border-0 text-xs", st.cls)}>
+          <SelectTrigger size="sm" className={cn("h-7 w-36 border-0 text-xs", st.cls)}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -277,8 +279,8 @@ function Row({ a }: { a: Application }) {
             size="icon"
             variant="ghost"
             className="size-8"
-            aria-label={a.archived ? "Unarchive" : "Archive"}
-            title={a.archived ? "Unarchive" : "Archive"}
+            aria-label={a.archived ? tr("Unarchive") : tr("Archive")}
+            title={a.archived ? tr("Unarchive") : tr("Archive")}
             onClick={() => update.mutate({ id: a.id, body: { archived: !a.archived } })}
           >
             {a.archived ? <ArchiveRestore /> : <Archive />}
@@ -287,10 +289,10 @@ function Row({ a }: { a: Application }) {
             size="icon"
             variant="ghost"
             className="size-8 text-muted-foreground hover:text-destructive"
-            aria-label="Delete"
-            title="Delete"
+            aria-label={tr("Delete")}
+            title={tr("Delete")}
             onClick={() => {
-              if (confirm(`Delete ${a.company} · ${a.title}?`)) del.mutate(a.id);
+              if (confirm(tr("Delete {0} · {1}?", a.company, a.title))) del.mutate(a.id);
             }}
           >
             <Trash2 />
@@ -305,9 +307,9 @@ function Row({ a }: { a: Application }) {
 
 type Period = "today" | "week" | "month";
 const PERIODS: Record<Period, { label: string; days: number }> = {
-  today: { label: "Today", days: 1 },
-  week: { label: "7 days", days: 7 },
-  month: { label: "30 days", days: 30 },
+  today: { label: tr("Today"), days: 1 },
+  week: { label: tr("7 days"), days: 7 },
+  month: { label: tr("30 days"), days: 30 },
 };
 
 export function ApplicationsPage() {
@@ -345,9 +347,9 @@ export function ApplicationsPage() {
   }, [all, filter, q]);
 
   const filters: { id: Filter; label: string; n: number }[] = [
-    { id: "all", label: "All", n: live.length },
+    { id: "all", label: tr("All"), n: live.length },
     ...STATUSES.map((s) => ({ id: s.id as Filter, label: s.label, n: count(s.id) })),
-    { id: "archived", label: "Archived", n: all.length - live.length },
+    { id: "archived", label: tr("Archived"), n: all.length - live.length },
   ];
 
   const onFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -359,8 +361,10 @@ export function ApplicationsPage() {
   return (
     <div className="grid gap-6">
       <PageHeader
-        title="Applications"
-        description="Import your Jobright export (safe to repeat: rows are matched by link). Set a status to Interview and a prep card with an AI company brief appears in Interviews."
+        title={tr("Applications")}
+        description={tr(
+          "Import your Jobright export (safe to repeat: rows are matched by link). Set a status to Interview and a prep card with an AI company brief appears in Interviews.",
+        )}
         actions={
           <>
             <input
@@ -375,11 +379,11 @@ export function ApplicationsPage() {
               disabled={importCsv.isPending}
               onClick={() => fileRef.current?.click()}
             >
-              {importCsv.isPending ? <Loader2 className="animate-spin" /> : <Upload />} Import
-              Jobright CSV
+              {importCsv.isPending ? <Loader2 className="animate-spin" /> : <Upload />}{" "}
+              {tr("Import Jobright CSV")}
             </Button>
             <Button onClick={() => setAddOpen(true)}>
-              <Plus /> Add
+              <Plus /> {tr("Add")}
             </Button>
           </>
         }
@@ -389,13 +393,14 @@ export function ApplicationsPage() {
         <Skeleton className="h-96" />
       ) : all.length === 0 ? (
         <EmptyState>
-          No applications yet. In Jobright open your applied jobs, export them as CSV, then click
-          “Import Jobright CSV”.
+          {tr(
+            "No applications yet. In Jobright open your applied jobs, export them as CSV, then click “Import Jobright CSV”.",
+          )}
         </EmptyState>
       ) : (
         <>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <StatTile label="Applied" value={live.length} hint="not archived" />
+            <StatTile label={tr("Applications")} value={live.length} hint={tr("not archived")} />
             <StatTile
               label={
                 <span className="flex items-center gap-1">
@@ -418,15 +423,19 @@ export function ApplicationsPage() {
               value={inPeriod.length}
               hint={
                 period === "today"
-                  ? "applied today"
-                  : `applied in the last ${PERIODS[period].days} days`
+                  ? tr("applied today")
+                  : tr("applied in the last {0} days", PERIODS[period].days)
               }
             />
-            <StatTile label="Interviews" value={interviewing} hint="interview + offer" />
             <StatTile
-              label="Response rate"
+              label={tr("Interviews")}
+              value={interviewing}
+              hint={tr("interview + offer")}
+            />
+            <StatTile
+              label={tr("Response rate")}
               value={live.length ? `${Math.round((answered / live.length) * 100)}%` : "—"}
-              hint={`${answered} answered, ${count("rejected")} rejected`}
+              hint={tr("{0} answered, {1} rejected", answered, count("rejected"))}
             />
           </div>
 
@@ -448,7 +457,7 @@ export function ApplicationsPage() {
               <Search className="absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 className="pl-8"
-                placeholder="Company, title, location"
+                placeholder={tr("Company, title, location")}
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
               />
@@ -456,17 +465,17 @@ export function ApplicationsPage() {
           </div>
 
           {shown.length === 0 ? (
-            <EmptyState>Nothing matches.</EmptyState>
+            <EmptyState>{tr("Nothing matches.")}</EmptyState>
           ) : (
             <div className="overflow-x-auto rounded-xl border bg-card px-3">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b text-left text-xs text-muted-foreground">
-                    <th className="py-2 pr-3 font-medium">Company · role</th>
-                    <th className="hidden py-2 pr-3 font-medium md:table-cell">Location</th>
-                    <th className="hidden py-2 pr-3 font-medium lg:table-cell">Salary</th>
-                    <th className="py-2 pr-3 font-medium">Applied</th>
-                    <th className="py-2 pr-2 font-medium">Status</th>
+                    <th className="py-2 pr-3 font-medium">{tr("Company · role")}</th>
+                    <th className="hidden py-2 pr-3 font-medium md:table-cell">{tr("Location")}</th>
+                    <th className="hidden py-2 pr-3 font-medium lg:table-cell">{tr("Salary")}</th>
+                    <th className="py-2 pr-3 font-medium">{tr("Applied")}</th>
+                    <th className="py-2 pr-2 font-medium">{tr("Status")}</th>
                     <th className="py-2" />
                   </tr>
                 </thead>

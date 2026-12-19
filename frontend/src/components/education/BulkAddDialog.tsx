@@ -23,6 +23,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 
 import { KINDS, PLATFORMS } from "./kinds";
+import { tr } from "@/lib/i18n";
 
 /** Paste many titles (e.g. your Udemy library), one per line. */
 export function BulkAddDialog({
@@ -58,27 +59,29 @@ export function BulkAddDialog({
       <DialogContent className="grid-cols-[minmax(0,1fr)] sm:max-w-lg">
         <form onSubmit={submit} className="grid grid-cols-[minmax(0,1fr)] gap-4">
           <DialogHeader>
-            <DialogTitle>Paste a list</DialogTitle>
+            <DialogTitle>{tr("Paste a list")}</DialogTitle>
             <DialogDescription>
-              One title per line. Titles already on your list are skipped.
+              {tr("One title per line. Titles already on your list are skipped.")}
             </DialogDescription>
           </DialogHeader>
 
           <Textarea
             autoFocus
             rows={9}
-            aria-label="Titles, one per line"
+            aria-label={tr("Titles, one per line")}
             value={text}
-            placeholder={"Docker Mastery\nHelm Kubernetes Packaging\nLinux Administration Bootcamp"}
+            placeholder={tr(
+              "Docker Mastery\nHelm Kubernetes Packaging\nLinux Administration Bootcamp",
+            )}
             onChange={(e) => setText(e.target.value)}
             className="font-mono text-sm"
           />
 
           <div className="grid grid-cols-2 gap-3">
             <div className="grid gap-2">
-              <Label>Type</Label>
+              <Label>{tr("Type")}</Label>
               <Select value={kind} onValueChange={(v) => setKind(v as LearningKind)}>
-                <SelectTrigger className="w-full" aria-label="Type">
+                <SelectTrigger className="w-full" aria-label={tr("Type")}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -91,19 +94,19 @@ export function BulkAddDialog({
               </Select>
             </div>
             <div className="grid gap-2">
-              <Label>Put into</Label>
+              <Label>{tr("Put into")}</Label>
               <Select value={status} onValueChange={(v) => setStatus(v as LearningStatus)}>
-                <SelectTrigger className="w-full" aria-label="Put into">
+                <SelectTrigger className="w-full" aria-label={tr("Put into")}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="shelf">Library (hidden)</SelectItem>
-                  <SelectItem value="backlog">To learn</SelectItem>
+                  <SelectItem value="shelf">{tr("Library (hidden)")}</SelectItem>
+                  <SelectItem value="backlog">{tr("To learn")}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="b-plat">Platform</Label>
+              <Label htmlFor="b-plat">{tr("Platform")}</Label>
               <Input
                 id="b-plat"
                 list="bulk-platforms"
@@ -119,13 +122,13 @@ export function BulkAddDialog({
               </datalist>
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="b-cat">Category</Label>
+              <Label htmlFor="b-cat">{tr("Category")}</Label>
               <Input
                 id="b-cat"
                 list="bulk-categories"
                 maxLength={60}
                 value={category}
-                placeholder="optional"
+                placeholder={tr("optional")}
                 onChange={(e) => setCategory(e.target.value)}
               />
               <datalist id="bulk-categories">
@@ -138,7 +141,7 @@ export function BulkAddDialog({
 
           <DialogFooter>
             <Button type="submit" disabled={!titles.length || add.isPending}>
-              Add {titles.length || ""} {titles.length === 1 ? "item" : "items"}
+              {titles.length ? tr("Add {0} {0|item|items}", titles.length) : tr("Add")}
             </Button>
           </DialogFooter>
         </form>

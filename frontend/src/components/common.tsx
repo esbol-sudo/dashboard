@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
 import { PALETTE, seriesVar } from "@/lib/colors";
+import { tr } from "@/lib/i18n";
 
 export function PageHeader({
   title,
@@ -31,7 +32,7 @@ export function ColorPicker({
   onChange: (token: string) => void;
 }) {
   return (
-    <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Color">
+    <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={tr("Color")}>
       {PALETTE.map((p) => (
         <button
           key={p.token}

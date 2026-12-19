@@ -28,9 +28,11 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { fmtDate } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 
 import { ALL_COLUMNS, KINDS, PLATFORMS, UNITS } from "./kinds";
+import { tr } from "@/lib/i18n";
 
 type Form = {
   title: string;
@@ -112,15 +114,17 @@ export function ResourceDialog({
       <DialogContent className="grid-cols-[minmax(0,1fr)] sm:max-w-lg">
         <form onSubmit={submit} className="grid grid-cols-[minmax(0,1fr)] gap-4">
           <DialogHeader>
-            <DialogTitle>{resource ? "Edit resource" : "New learning resource"}</DialogTitle>
+            <DialogTitle>
+              {resource ? tr("Edit resource") : tr("New learning resource")}
+            </DialogTitle>
             <DialogDescription>
-              A course, book, video or anything else you want to learn from.
+              {tr("A course, book, video or anything else you want to learn from.")}
             </DialogDescription>
           </DialogHeader>
 
           <div className="grid gap-2">
-            <Label>Type</Label>
-            <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Type">
+            <Label>{tr("Type")}</Label>
+            <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={tr("Type")}>
               {KINDS.map((k) => (
                 <button
                   key={k.value}
@@ -142,7 +146,7 @@ export function ResourceDialog({
           </div>
 
           <div className="grid gap-2">
-            <Label htmlFor="r-title">Title</Label>
+            <Label htmlFor="r-title">{tr("Title")}</Label>
             <Input
               id="r-title"
               required
@@ -151,8 +155,8 @@ export function ResourceDialog({
               value={form.title}
               placeholder={
                 form.kind === "book"
-                  ? "Designing Data-Intensive Applications"
-                  : "CKA with practice tests"
+                  ? tr("Designing Data-Intensive Applications")
+                  : tr("CKA with practice tests")
               }
               onChange={(e) => set("title", e.target.value)}
             />
@@ -160,7 +164,7 @@ export function ResourceDialog({
 
           <div className="grid grid-cols-2 gap-3">
             <div className="grid gap-2">
-              <Label htmlFor="r-cat">Category</Label>
+              <Label htmlFor="r-cat">{tr("Category")}</Label>
               <Input
                 id="r-cat"
                 list="edu-categories"
@@ -176,7 +180,9 @@ export function ResourceDialog({
               </datalist>
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="r-plat">{form.kind === "book" ? "Format / store" : "Platform"}</Label>
+              <Label htmlFor="r-plat">
+                {form.kind === "book" ? tr("Format / store") : tr("Platform")}
+              </Label>
               <Input
                 id="r-plat"
                 list="edu-platforms"
@@ -195,7 +201,7 @@ export function ResourceDialog({
 
           {(form.kind === "book" || form.author) && (
             <div className="grid gap-2">
-              <Label htmlFor="r-author">Author</Label>
+              <Label htmlFor="r-author">{tr("Author")}</Label>
               <Input
                 id="r-author"
                 maxLength={200}
@@ -206,7 +212,7 @@ export function ResourceDialog({
           )}
 
           <div className="grid gap-2">
-            <Label htmlFor="r-url">Link</Label>
+            <Label htmlFor="r-url">{tr("Link")}</Label>
             <div className="flex gap-2">
               <Input
                 id="r-url"
@@ -217,7 +223,7 @@ export function ResourceDialog({
                 onChange={(e) => set("url", e.target.value)}
               />
               {resource?.url && (
-                <Button asChild variant="outline" size="icon" aria-label="Open link">
+                <Button asChild variant="outline" size="icon" aria-label={tr("Open link")}>
                   <a href={resource.url} target="_blank" rel="noreferrer">
                     <ExternalLink />
                   </a>
@@ -228,9 +234,9 @@ export function ResourceDialog({
 
           <div className="grid grid-cols-3 gap-3">
             <div className="grid gap-2">
-              <Label>Track by</Label>
+              <Label>{tr("Track by")}</Label>
               <Select value={form.unit} onValueChange={(v) => set("unit", v as LearningUnit)}>
-                <SelectTrigger className="w-full" aria-label="Track by">
+                <SelectTrigger className="w-full" aria-label={tr("Track by")}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -243,7 +249,7 @@ export function ResourceDialog({
               </Select>
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="r-total">Total</Label>
+              <Label htmlFor="r-total">{tr("Total")}</Label>
               <Input
                 id="r-total"
                 inputMode="decimal"
@@ -255,7 +261,9 @@ export function ResourceDialog({
             </div>
             {!resource ? (
               <div className="grid gap-2">
-                <Label htmlFor="r-prog">{form.unit === "pages" ? "On page" : "Done so far"}</Label>
+                <Label htmlFor="r-prog">
+                  {form.unit === "pages" ? tr("On page") : tr("Done so far")}
+                </Label>
                 <Input
                   id="r-prog"
                   inputMode="decimal"
@@ -266,12 +274,12 @@ export function ResourceDialog({
               </div>
             ) : (
               <div className="grid gap-2">
-                <Label>Column</Label>
+                <Label>{tr("Column")}</Label>
                 <Select
                   value={form.status}
                   onValueChange={(v) => set("status", v as LearningStatus)}
                 >
-                  <SelectTrigger className="w-full" aria-label="Column">
+                  <SelectTrigger className="w-full" aria-label={tr("Column")}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -287,20 +295,20 @@ export function ResourceDialog({
           </div>
 
           <div className="grid gap-2">
-            <Label htmlFor="r-notes">Notes</Label>
+            <Label htmlFor="r-notes">{tr("Notes")}</Label>
             <Textarea
               id="r-notes"
               rows={3}
               value={form.notes}
-              placeholder="Why it's worth it, what to focus on, key takeaways…"
+              placeholder={tr("Why it's worth it, what to focus on, key takeaways…")}
               onChange={(e) => set("notes", e.target.value)}
             />
           </div>
 
           {resource && (resource.started_on || resource.finished_on) && (
             <p className="text-xs text-muted-foreground">
-              {resource.started_on && `Started ${resource.started_on}`}
-              {resource.finished_on && ` · finished ${resource.finished_on}`}
+              {resource.started_on && tr("Started {0}", fmtDate(resource.started_on))}
+              {resource.finished_on && ` ${tr("· finished {0}", fmtDate(resource.finished_on))}`}
             </p>
           )}
 
@@ -311,18 +319,18 @@ export function ResourceDialog({
                 variant="ghost"
                 className="text-destructive"
                 onClick={() => {
-                  if (confirm(`Delete “${resource.title}”?`)) {
+                  if (confirm(tr("Delete “{0}”?", resource.title))) {
                     del.mutate(resource.id, { onSuccess: onClose });
                   }
                 }}
               >
-                <Trash2 /> Delete
+                <Trash2 /> {tr("Delete")}
               </Button>
             ) : (
               <span />
             )}
             <Button type="submit" disabled={save.isPending || !form.title.trim()}>
-              {resource ? "Save" : "Add"}
+              {resource ? tr("Save") : tr("Add")}
             </Button>
           </DialogFooter>
         </form>

@@ -17,6 +17,7 @@ import { todayISO } from "@/lib/dates";
 
 import { FilePicker } from "./Files";
 import { ACTIVITIES, RECORD_KINDS, recordKind } from "./kinds";
+import { canonical, tr, trData } from "@/lib/i18n";
 
 const num = (s: string) => (s.trim() === "" ? null : Number(s.trim().replace(",", ".")));
 const positive = (n: number | null) => n !== null && n > 0;
@@ -79,12 +80,14 @@ function WeightForm({
   return (
     <form onSubmit={submit} className="grid gap-4">
       <DialogHeader>
-        <DialogTitle>{entry ? "Edit weight" : "Log weight"}</DialogTitle>
-        <DialogDescription>One entry per day, with progress photos if you like.</DialogDescription>
+        <DialogTitle>{entry ? tr("Edit weight") : tr("Log weight")}</DialogTitle>
+        <DialogDescription>
+          {tr("One entry per day, with progress photos if you like.")}
+        </DialogDescription>
       </DialogHeader>
       <div className="grid grid-cols-2 gap-3">
         <div className="grid gap-2">
-          <Label htmlFor="w-kg">Weight, kg</Label>
+          <Label htmlFor="w-kg">{tr("Weight, kg")}</Label>
           <Input
             id="w-kg"
             autoFocus
@@ -96,7 +99,7 @@ function WeightForm({
           />
         </div>
         <div className="grid gap-2">
-          <Label htmlFor="w-day">Date</Label>
+          <Label htmlFor="w-day">{tr("Date")}</Label>
           <Input
             id="w-day"
             type="date"
@@ -107,7 +110,7 @@ function WeightForm({
         </div>
       </div>
       <div className="grid gap-2">
-        <Label htmlFor="w-note">Note</Label>
+        <Label htmlFor="w-note">{tr("Note")}</Label>
         <Textarea id="w-note" rows={2} value={note} onChange={(e) => setNote(e.target.value)} />
       </div>
       <FilePicker
@@ -115,15 +118,15 @@ function WeightForm({
         picked={files}
         onPick={setFiles}
         accept="image/*"
-        label="Add photo"
+        label={tr("Add photo")}
       />
       <FormFooter
-        submit={save.isPending ? "Saving…" : "Save"}
+        submit={save.isPending ? tr("Saving…") : tr("Save")}
         disabled={save.isPending || !positive(kg)}
         onDelete={
           entry &&
           (() => {
-            if (confirm("Delete this weight entry and its photos?"))
+            if (confirm(tr("Delete this weight entry and its photos?")))
               del.mutate({ what: "weight", id: entry.id }, { onSuccess: onClose });
           })
         }
@@ -138,7 +141,7 @@ export function WorkoutDialog({ workout, onClose }: { workout?: Workout; onClose
   const save = useSaveWorkout();
   const del = useDeleteHealthItem();
   const [f, setF] = useState({
-    activity: workout?.activity ?? "",
+    activity: trData(workout?.activity ?? ""),
     day: workout?.day ?? todayISO(),
     minutes: workout?.minutes ? String(workout.minutes) : "",
     distance: workout?.distance_km ? String(workout.distance_km) : "",
@@ -162,7 +165,7 @@ export function WorkoutDialog({ workout, onClose }: { workout?: Workout; onClose
       {
         id: workout?.id,
         data: {
-          activity: f.activity.trim(),
+          activity: canonical(f.activity.trim()),
           day: f.day,
           minutes,
           distance_km: distance,
@@ -178,56 +181,56 @@ export function WorkoutDialog({ workout, onClose }: { workout?: Workout; onClose
       <DialogContent className={DIALOG}>
         <form onSubmit={submit} className="grid gap-4">
           <DialogHeader>
-            <DialogTitle>{workout ? "Edit workout" : "New workout"}</DialogTitle>
-            <DialogDescription>What you did and for how long.</DialogDescription>
+            <DialogTitle>{workout ? tr("Edit workout") : tr("New workout")}</DialogTitle>
+            <DialogDescription>{tr("What you did and for how long.")}</DialogDescription>
           </DialogHeader>
           <div className="grid gap-2">
-            <Label htmlFor="wo-act">Activity</Label>
+            <Label htmlFor="wo-act">{tr("Activity")}</Label>
             <Input
               id="wo-act"
               required
               maxLength={60}
               value={f.activity}
-              placeholder="Gym"
+              placeholder={tr("Gym")}
               onChange={set("activity")}
             />
             <div className="flex flex-wrap gap-1.5">
               {ACTIVITIES.map((a) => (
                 <Pill
                   key={a}
-                  active={f.activity === a}
-                  onClick={() => setF((x) => ({ ...x, activity: a }))}
+                  active={canonical(f.activity) === a}
+                  onClick={() => setF((x) => ({ ...x, activity: trData(a) }))}
                 >
-                  {a}
+                  {trData(a)}
                 </Pill>
               ))}
             </div>
           </div>
           <div className="grid grid-cols-3 gap-3">
             <div className="grid gap-2">
-              <Label htmlFor="wo-day">Date</Label>
+              <Label htmlFor="wo-day">{tr("Date")}</Label>
               <Input id="wo-day" type="date" required value={f.day} onChange={set("day")} />
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="wo-min">Minutes</Label>
+              <Label htmlFor="wo-min">{tr("Minutes")}</Label>
               <Input id="wo-min" inputMode="numeric" value={f.minutes} onChange={set("minutes")} />
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="wo-km">Distance, km</Label>
+              <Label htmlFor="wo-km">{tr("Distance, km")}</Label>
               <Input id="wo-km" inputMode="decimal" value={f.distance} onChange={set("distance")} />
             </div>
           </div>
           <div className="grid gap-2">
-            <Label htmlFor="wo-note">Note</Label>
+            <Label htmlFor="wo-note">{tr("Note")}</Label>
             <Textarea id="wo-note" rows={2} value={f.note} onChange={set("note")} />
           </div>
           <FormFooter
-            submit={workout ? "Save" : "Add"}
+            submit={workout ? tr("Save") : tr("Add")}
             disabled={save.isPending || !valid}
             onDelete={
               workout &&
               (() => {
-                if (confirm("Delete this workout?"))
+                if (confirm(tr("Delete this workout?")))
                   del.mutate({ what: "workout", id: workout.id }, { onSuccess: onClose });
               })
             }
@@ -274,9 +277,9 @@ export function RecordDialog({ record, onClose }: { record?: HealthRecord; onClo
       <DialogContent className={DIALOG}>
         <form onSubmit={submit} className="grid gap-4">
           <DialogHeader>
-            <DialogTitle>{record ? "Edit health record" : "New health record"}</DialogTitle>
+            <DialogTitle>{record ? tr("Edit health record") : tr("New health record")}</DialogTitle>
             <DialogDescription>
-              Complaints, illnesses, test results. Attach photos, PDFs or any other file.
+              {tr("Complaints, illnesses, test results. Attach photos, PDFs or any other file.")}
             </DialogDescription>
           </DialogHeader>
           <div className="flex flex-wrap gap-1.5">
@@ -287,7 +290,7 @@ export function RecordDialog({ record, onClose }: { record?: HealthRecord; onClo
             ))}
           </div>
           <div className="grid gap-2">
-            <Label htmlFor="h-title">Title</Label>
+            <Label htmlFor="h-title">{tr("Title")}</Label>
             <Input
               id="h-title"
               required
@@ -300,7 +303,7 @@ export function RecordDialog({ record, onClose }: { record?: HealthRecord; onClo
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="grid gap-2">
-              <Label htmlFor="h-day">{k.ends ? "Started" : "Date"}</Label>
+              <Label htmlFor="h-day">{k.ends ? tr("Started") : tr("Date")}</Label>
               <Input
                 id="h-day"
                 type="date"
@@ -311,7 +314,7 @@ export function RecordDialog({ record, onClose }: { record?: HealthRecord; onClo
             </div>
             {k.ends && (
               <div className="grid gap-2">
-                <Label htmlFor="h-end">Resolved (empty = ongoing)</Label>
+                <Label htmlFor="h-end">{tr("Resolved (empty = ongoing)")}</Label>
                 <Input
                   id="h-end"
                   type="date"
@@ -323,12 +326,12 @@ export function RecordDialog({ record, onClose }: { record?: HealthRecord; onClo
             )}
           </div>
           <div className="grid gap-2">
-            <Label htmlFor="h-notes">Notes</Label>
+            <Label htmlFor="h-notes">{tr("Notes")}</Label>
             <Textarea
               id="h-notes"
               rows={4}
               value={notes}
-              placeholder="Symptoms, treatment, what the doctor said…"
+              placeholder={tr("Symptoms, treatment, what the doctor said…")}
               onChange={(e) => setNotes(e.target.value)}
             />
           </div>
@@ -336,15 +339,15 @@ export function RecordDialog({ record, onClose }: { record?: HealthRecord; onClo
             saved={record?.files ?? []}
             picked={files}
             onPick={setFiles}
-            label="Attach files"
+            label={tr("Attach files")}
           />
           <FormFooter
-            submit={save.isPending ? "Saving…" : record ? "Save" : "Add"}
+            submit={save.isPending ? tr("Saving…") : record ? tr("Save") : tr("Add")}
             disabled={save.isPending || !title.trim() || !day}
             onDelete={
               record &&
               (() => {
-                if (confirm(`Delete “${record.title}” and its files?`))
+                if (confirm(tr("Delete “{0}” and its files?", record.title)))
                   del.mutate({ what: "record", id: record.id }, { onSuccess: onClose });
               })
             }

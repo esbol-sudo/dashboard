@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import { api, unwrap, type ScriptIn } from "./client";
+import { tr } from "@/lib/i18n";
 
 const sk = {
   list: ["scripts", "list"] as const,
@@ -21,7 +22,7 @@ export function useSaveScript() {
             await api.PATCH("/scripts/{script_id}", { params: { path: { script_id: id } }, body }),
           ),
     onSuccess: () => {
-      toast.success("Script saved");
+      toast.success(tr("Script saved"));
       return qc.invalidateQueries({ queryKey: sk.list });
     },
   });

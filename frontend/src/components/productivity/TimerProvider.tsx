@@ -20,6 +20,7 @@ import {
   type Session,
   type TimerState,
 } from "./timer";
+import { tr } from "@/lib/i18n";
 
 /** Server-side alarm (Web Push) so the end of a block is announced even with the app closed.
  * Plain fetch: failures are silent, the in-page timer still works. */
@@ -31,8 +32,8 @@ function alarm(endsAt: number | null, phase: Phase, preset: Preset) {
   }
   const body =
     phase === "focus"
-      ? { title: "Focus block done", body: `Take a ${PRESETS[preset]}-minute break.` }
-      : { title: "Break is over", body: "Ready for the next focus block?" };
+      ? { title: tr("Focus block done"), body: tr("Take a {0}-minute break.", PRESETS[preset]) }
+      : { title: tr("Break is over"), body: tr("Ready for the next focus block?") };
   void fetch("/api/push/timer", {
     ...init,
     method: "PUT",
@@ -77,13 +78,13 @@ export function TimerProvider({ children }: { children: ReactNode }) {
       });
       const brk = PRESETS[st.preset];
       if (st.sound) chime();
-      say(`Focus block done. Take a ${brk}-minute break.`);
+      say(tr("Focus block done. Take a {0}-minute break.", brk));
       const endsAt = st.autoBreak ? Date.now() + mins(brk) : null;
       alarm(endsAt, "break", st.preset);
       update({ phase: "break", endsAt, remaining: mins(brk) });
     } else {
       if (st.sound) chime();
-      say("Break is over. Ready for the next block?");
+      say(tr("Break is over. Ready for the next block?"));
       alarm(null, "focus", st.preset);
       update({ phase: "focus", endsAt: null, remaining: mins(st.preset) });
     }
@@ -106,7 +107,8 @@ export function TimerProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const prev = document.title;
-    if (running) document.title = `${fmt(left)} · ${st.phase === "focus" ? "Focus" : "Break"}`;
+    if (running)
+      document.title = `${fmt(left)} · ${st.phase === "focus" ? tr("Focus") : tr("Break")}`;
     return () => {
       document.title = prev;
     };

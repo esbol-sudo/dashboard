@@ -21,6 +21,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { tr } from "@/lib/i18n";
 
 type Props = {
   open: boolean;
@@ -72,44 +73,44 @@ export function MetricDialog({ open, onOpenChange, metric, defaultColor }: Props
       <DialogContent>
         <form onSubmit={submit} className="grid gap-4">
           <DialogHeader>
-            <DialogTitle>{metric ? "Edit metric" : "New metric"}</DialogTitle>
-            <DialogDescription>What you want to track every day.</DialogDescription>
+            <DialogTitle>{metric ? tr("Edit metric") : tr("New metric")}</DialogTitle>
+            <DialogDescription>{tr("What you want to track every day.")}</DialogDescription>
           </DialogHeader>
 
           <div className="grid gap-2">
-            <Label htmlFor="m-name">Name</Label>
+            <Label htmlFor="m-name">{tr("Name")}</Label>
             <Input
               id="m-name"
               required
               maxLength={100}
               value={form.name}
-              placeholder="Sleep, weight, steps…"
+              placeholder={tr("Sleep, weight, steps…")}
               onChange={(e) => set("name", e.target.value)}
             />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div className="grid gap-2">
-              <Label>Type</Label>
+              <Label>{tr("Type")}</Label>
               <Select value={form.kind} onValueChange={(v) => set("kind", v as MetricIn["kind"])}>
                 <SelectTrigger className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="number">Number</SelectItem>
-                  <SelectItem value="duration">Duration</SelectItem>
-                  <SelectItem value="bool">Yes / no</SelectItem>
+                  <SelectItem value="number">{tr("Number")}</SelectItem>
+                  <SelectItem value="duration">{tr("Duration")}</SelectItem>
+                  <SelectItem value="bool">{tr("Yes / no")}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="m-unit">Unit</Label>
+              <Label htmlFor="m-unit">{tr("Unit")}</Label>
               <Input
                 id="m-unit"
                 maxLength={20}
                 disabled={isBool}
                 value={form.unit ?? ""}
-                placeholder={form.kind === "duration" ? "h" : "kg"}
+                placeholder={form.kind === "duration" ? tr("h") : tr("kg")}
                 onChange={(e) => set("unit", e.target.value)}
               />
             </div>
@@ -118,7 +119,7 @@ export function MetricDialog({ open, onOpenChange, metric, defaultColor }: Props
           {!isBool && (
             <div className="grid grid-cols-2 gap-3">
               <div className="grid gap-2">
-                <Label htmlFor="m-target">Target (optional)</Label>
+                <Label htmlFor="m-target">{tr("Target (optional)")}</Label>
                 <Input
                   id="m-target"
                   type="number"
@@ -130,7 +131,7 @@ export function MetricDialog({ open, onOpenChange, metric, defaultColor }: Props
                 />
               </div>
               <div className="grid gap-2">
-                <Label>Target means</Label>
+                <Label>{tr("Target means")}</Label>
                 <Select
                   value={form.target_direction}
                   onValueChange={(v) => set("target_direction", v as MetricIn["target_direction"])}
@@ -139,8 +140,8 @@ export function MetricDialog({ open, onOpenChange, metric, defaultColor }: Props
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="at_least">at least</SelectItem>
-                    <SelectItem value="at_most">at most</SelectItem>
+                    <SelectItem value="at_least">{tr("at least")}</SelectItem>
+                    <SelectItem value="at_most">{tr("at most")}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -148,16 +149,16 @@ export function MetricDialog({ open, onOpenChange, metric, defaultColor }: Props
           )}
 
           <div className="grid gap-2">
-            <Label>Checks off habit</Label>
+            <Label>{tr("Checks off habit")}</Label>
             <Select
               value={form.habit_id ? String(form.habit_id) : "none"}
               onValueChange={(v) => set("habit_id", v === "none" ? null : Number(v))}
             >
-              <SelectTrigger className="w-full" aria-label="Checks off habit">
+              <SelectTrigger className="w-full" aria-label={tr("Checks off habit")}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="none">No habit</SelectItem>
+                <SelectItem value="none">{tr("No habit")}</SelectItem>
                 {(habits.data ?? []).map((h) => (
                   <SelectItem key={h.id} value={String(h.id)}>
                     {h.name}
@@ -168,16 +169,20 @@ export function MetricDialog({ open, onOpenChange, metric, defaultColor }: Props
             {form.habit_id ? (
               <p className="text-xs text-muted-foreground">
                 {isBool
-                  ? "Logging “yes” checks the habit for that day."
+                  ? tr("Logging “yes” checks the habit for that day.")
                   : form.target === null || form.target === undefined
-                    ? "Any value above 0 checks the habit for that day."
-                    : `A value ${form.target_direction === "at_most" ? "at most" : "at least"} ${form.target} checks the habit; missing it unchecks.`}
+                    ? tr("Any value above 0 checks the habit for that day.")
+                    : tr(
+                        "A value {0} {1} checks the habit; missing it unchecks.",
+                        form.target_direction === "at_most" ? tr("at most") : tr("at least"),
+                        form.target,
+                      )}
               </p>
             ) : null}
           </div>
 
           <div className="grid gap-2">
-            <Label>Color</Label>
+            <Label>{tr("Color")}</Label>
             <ColorPicker value={form.color ?? defaultColor} onChange={(c) => set("color", c)} />
           </div>
 
@@ -188,18 +193,18 @@ export function MetricDialog({ open, onOpenChange, metric, defaultColor }: Props
                 variant="ghost"
                 className="text-destructive"
                 onClick={() => {
-                  if (confirm(`Delete “${metric.name}” with its whole history?`)) {
+                  if (confirm(tr("Delete “{0}” with its whole history?", metric.name))) {
                     del.mutate(metric.id, { onSuccess: () => onOpenChange(false) });
                   }
                 }}
               >
-                Delete
+                {tr("Delete")}
               </Button>
             ) : (
               <span />
             )}
             <Button type="submit" disabled={save.isPending}>
-              Save
+              {tr("Save")}
             </Button>
           </DialogFooter>
         </form>

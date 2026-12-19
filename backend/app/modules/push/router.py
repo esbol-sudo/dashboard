@@ -2,7 +2,7 @@
 
 import secrets
 from datetime import UTC, datetime, timedelta
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import AwareDatetime, BaseModel, Field
@@ -25,6 +25,7 @@ class Prefs(BaseModel):
     calendar_minutes: int = Field(default=10, ge=1, le=120)
     morning: bool = True
     habits: bool = True
+    lang: Literal["en", "ru"] = "en"
 
 
 class PushConfig(BaseModel):
@@ -129,7 +130,11 @@ async def set_prefs(
 async def test(
     user: User = Depends(current_user), db: AsyncSession = Depends(get_session)
 ) -> TestOut:
-    n = await service.send(db, user.id, "LifeOS", "Notifications work on this device.", tag="test")
+    ru = (await service.prefs_of(db, user.id))["lang"] == "ru"
+    text = (
+        "Уведомления на этом устройстве работают." if ru else "Notifications work on this device."
+    )
+    n = await service.send(db, user.id, "LifeOS", text, tag="test")
     if n == 0:
         raise HTTPException(409, "No device accepted the push: enable notifications again")
     return TestOut(delivered=n)

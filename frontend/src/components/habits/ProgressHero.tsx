@@ -7,6 +7,7 @@ import { fmtDay, fromISO } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 
 import { flameColor } from "./gamify";
+import { tr, trData } from "@/lib/i18n";
 
 const R = 52;
 const C = 2 * Math.PI * R;
@@ -33,7 +34,7 @@ export function ProgressHero({ p }: { p: HabitProgress }) {
         style={{ background: "var(--series-violet)" }}
       />
       <CardContent className="relative grid gap-5 p-5 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center">
-        <div className="relative mx-auto size-32" title={`${p.xp} XP in total`}>
+        <div className="relative mx-auto size-32" title={tr("{0} XP in total", p.xp)}>
           <svg viewBox="0 0 120 120" className="size-full -rotate-90">
             <defs>
               <linearGradient id="lvl" x1="0" y1="0" x2="1" y2="1">
@@ -57,7 +58,7 @@ export function ProgressHero({ p }: { p: HabitProgress }) {
           </svg>
           <div className="absolute inset-0 flex flex-col items-center justify-center">
             <span className="text-[10px] font-medium tracking-widest text-muted-foreground uppercase">
-              Level
+              {tr("Level")}
             </span>
             <span key={p.level} className="animate-pop text-4xl font-bold tabular-nums">
               {p.level}
@@ -68,23 +69,23 @@ export function ProgressHero({ p }: { p: HabitProgress }) {
               key={gain.key}
               className="animate-float-xp pointer-events-none absolute top-2 left-1/2 rounded-full bg-[var(--series-violet)] px-2 py-0.5 text-xs font-semibold whitespace-nowrap text-white shadow"
             >
-              +{gain.n} XP
+              {tr("+{0} XP", gain.n)}
             </span>
           )}
         </div>
 
         <div className="grid min-w-0 gap-3">
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <h2 className="text-2xl font-semibold tracking-tight">{p.title}</h2>
+            <h2 className="text-2xl font-semibold tracking-tight">{trData(p.title)}</h2>
             <span className="text-sm text-muted-foreground tabular-nums">
-              {p.xp} XP · {p.next_level - p.xp} to level {p.level + 1}
+              {tr("{0} XP · {1} to level {2}", p.xp, p.next_level - p.xp, p.level + 1)}
             </span>
           </div>
 
           <div
             className="relative h-3 overflow-hidden rounded-full bg-[var(--viz-empty)]"
             role="progressbar"
-            aria-label="XP to the next level"
+            aria-label={tr("XP to the next level")}
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={Math.round(frac * 100)}
@@ -101,14 +102,14 @@ export function ProgressHero({ p }: { p: HabitProgress }) {
           <div className="flex flex-wrap gap-2 text-sm">
             <Chip>
               <Target className="size-4" style={{ color: "var(--series-aqua)" }} />
-              Today{" "}
+              {tr("Today")}{" "}
               <b className="tabular-nums">
                 {p.done_today}/{p.due_today}
               </b>
             </Chip>
             <Chip>
               <Sparkles className="size-4" style={{ color: "var(--series-yellow)" }} />
-              <b className="tabular-nums">+{p.xp_today}</b> XP today
+              <b className="tabular-nums">+{p.xp_today}</b> {tr("XP today")}
             </Chip>
             <Chip>
               <Flame
@@ -119,7 +120,7 @@ export function ProgressHero({ p }: { p: HabitProgress }) {
                 }}
               />
               <b className="tabular-nums">{p.perfect_streak}</b>
-              {p.perfect_streak === 1 ? " perfect day" : " perfect days"} in a row
+              {tr("{0|perfect day|perfect days} in a row", p.perfect_streak)}
             </Chip>
           </div>
 
@@ -141,7 +142,7 @@ function Chip({ children }: { children: React.ReactNode }) {
 /** 14 small bars: the share of due habits done each day; full and green = perfect. */
 function Consistency({ days }: { days: HabitProgress["days"] }) {
   return (
-    <div className="flex h-10 items-end gap-1" aria-label="Last 14 days">
+    <div className="flex h-10 items-end gap-1" aria-label={tr("Last 14 days")}>
       {days.map((d, i) => {
         const f = d.due ? d.done / d.due : 0;
         const perfect = d.due > 0 && d.done >= d.due;
@@ -150,7 +151,7 @@ function Consistency({ days }: { days: HabitProgress["days"] }) {
           <div
             key={d.date}
             className="flex h-full flex-1 flex-col justify-end"
-            title={`${fmtDay(d.date)}: ${d.due ? `${d.done} of ${d.due}` : "nothing due"}`}
+            title={`${fmtDay(d.date)}: ${d.due ? tr("{0} of {1}", d.done, d.due) : tr("nothing due")}`}
           >
             <div
               className={cn(
@@ -171,7 +172,7 @@ function Consistency({ days }: { days: HabitProgress["days"] }) {
               }}
             />
             <span className="mt-1 hidden text-center text-[10px] text-muted-foreground sm:block">
-              {"SMTWTFS"[fromISO(d.date).getDay()]}
+              {tr("SMTWTFS")[fromISO(d.date).getDay()]}
             </span>
           </div>
         );

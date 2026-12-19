@@ -14,10 +14,11 @@ import { PrepPage } from "@/pages/PrepPage";
 import { ScriptsPage } from "@/pages/ScriptsPage";
 import { BoardPage, ProjectsPage } from "@/pages/TasksPage";
 import { TodayPage } from "@/pages/TodayPage";
+import { tr } from "@/lib/i18n";
 
 const rootRoute = createRootRoute({
   component: AppLayout,
-  notFoundComponent: () => <p className="text-muted-foreground">Page not found.</p>,
+  notFoundComponent: () => <p className="text-muted-foreground">{tr("Page not found.")}</p>,
 });
 
 const page = <P extends string>(path: P, component: () => React.ReactNode) =>

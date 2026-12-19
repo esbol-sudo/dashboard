@@ -21,6 +21,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { todayISO } from "@/lib/dates";
 import { parseMoney } from "@/lib/money";
+import { canonical, tr, trData } from "@/lib/i18n";
 
 const SUGGESTED: Record<TransactionKind, string[]> = {
   expense: [
@@ -53,19 +54,19 @@ function CategoryField({
   const options = [...new Set([...(used[kind] ?? []), ...SUGGESTED[kind]])].slice(0, 12);
   return (
     <div className="grid gap-2">
-      <Label htmlFor="f-cat">Category</Label>
+      <Label htmlFor="f-cat">{tr("Category")}</Label>
       <Input
         id="f-cat"
         required
         maxLength={60}
         value={value}
-        placeholder="Pick one or type your own"
+        placeholder={tr("Pick one or type your own")}
         onChange={(e) => onChange(e.target.value)}
       />
       <div className="flex flex-wrap gap-1.5">
         {options.map((c) => (
-          <Pill key={c} active={value === c} onClick={() => onChange(c)}>
-            {c}
+          <Pill key={c} active={canonical(value) === c} onClick={() => onChange(trData(c))}>
+            {trData(c)}
           </Pill>
         ))}
       </div>
@@ -89,7 +90,7 @@ function AmountAndDay({
   return (
     <div className="grid grid-cols-2 gap-3">
       <div className="grid gap-2">
-        <Label htmlFor="f-amount">Amount, {currency}</Label>
+        <Label htmlFor="f-amount">{tr("Amount, {0}", currency)}</Label>
         <Input
           id="f-amount"
           required
@@ -102,7 +103,7 @@ function AmountAndDay({
         />
       </div>
       <div className="grid gap-2">
-        <Label htmlFor="f-day">Date</Label>
+        <Label htmlFor="f-day">{tr("Date")}</Label>
         <Input
           id="f-day"
           type="date"
@@ -133,7 +134,7 @@ export function TransactionDialog({
   const [kind, setKind] = useState<TransactionKind>(t?.kind ?? initialKind);
   const [amount, setAmount] = useState(t ? String(t.amount) : "");
   const [day, setDay] = useState(t?.day ?? initialDay ?? todayISO());
-  const [category, setCategory] = useState(t?.category ?? "");
+  const [category, setCategory] = useState(trData(t?.category ?? ""));
   const [note, setNote] = useState(t?.note ?? "");
   const value = parseMoney(amount);
 
@@ -142,7 +143,13 @@ export function TransactionDialog({
     save.mutate(
       {
         id: t?.id,
-        data: { kind, amount: value!, day, category: category.trim(), note: note || null },
+        data: {
+          kind,
+          amount: value!,
+          day,
+          category: canonical(category.trim()),
+          note: note || null,
+        },
       },
       { onSuccess: onClose },
     );
@@ -153,8 +160,14 @@ export function TransactionDialog({
       <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-lg">
         <form onSubmit={submit} className="grid gap-4">
           <DialogHeader>
-            <DialogTitle>{t ? `Edit ${t.kind}` : `New ${kind}`}</DialogTitle>
-            <DialogDescription className="sr-only">Amount, date and category</DialogDescription>
+            <DialogTitle>
+              {t
+                ? tr(t.kind === "expense" ? "Edit expense" : "Edit income")
+                : tr(kind === "expense" ? "New expense" : "New income")}
+            </DialogTitle>
+            <DialogDescription className="sr-only">
+              {tr("Amount, date and category")}
+            </DialogDescription>
           </DialogHeader>
           <div className="flex gap-1.5">
             {(["expense", "income"] as const).map((k) => (
@@ -167,7 +180,7 @@ export function TransactionDialog({
                   setCategory("");
                 }}
               >
-                {k === "expense" ? "Expense" : "Income"}
+                {k === "expense" ? tr("Expense") : tr("Income")}
               </Pill>
             ))}
           </div>
@@ -185,7 +198,7 @@ export function TransactionDialog({
             onChange={setCategory}
           />
           <div className="grid gap-2">
-            <Label htmlFor="f-note">Note</Label>
+            <Label htmlFor="f-note">{tr("Note")}</Label>
             <Input
               id="f-note"
               maxLength={2000}
@@ -194,12 +207,13 @@ export function TransactionDialog({
             />
           </div>
           <FormFooter
-            submit={t ? "Save" : "Add"}
+            submit={t ? tr("Save") : tr("Add")}
             disabled={save.isPending || value === null || !category.trim() || !day}
             onDelete={
               t &&
               (() => {
-                if (confirm("Delete this transaction?")) del.mutate(t.id, { onSuccess: onClose });
+                if (confirm(tr("Delete this transaction?")))
+                  del.mutate(t.id, { onSuccess: onClose });
               })
             }
           />
@@ -243,26 +257,26 @@ export function WishDialog({
       <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-lg">
         <form onSubmit={submit} className="grid gap-4">
           <DialogHeader>
-            <DialogTitle>{wish ? "Edit item" : "Want to buy"}</DialogTitle>
+            <DialogTitle>{wish ? tr("Edit item") : tr("Want to buy")}</DialogTitle>
             <DialogDescription>
-              Once you press “Bought”, it turns into an expense automatically.
+              {tr("Once you press “Bought”, it turns into an expense automatically.")}
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-2">
-            <Label htmlFor="b-title">What</Label>
+            <Label htmlFor="b-title">{tr("What")}</Label>
             <Input
               id="b-title"
               required
               autoFocus={!wish}
               maxLength={300}
               value={title}
-              placeholder="Running shoes"
+              placeholder={tr("Running shoes")}
               onChange={(e) => setTitle(e.target.value)}
             />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="grid gap-2">
-              <Label htmlFor="b-price">Expected price, {currency}</Label>
+              <Label htmlFor="b-price">{tr("Expected price, {0}", currency)}</Label>
               <Input
                 id="b-price"
                 inputMode="decimal"
@@ -272,7 +286,7 @@ export function WishDialog({
               />
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="b-url">Link</Label>
+              <Label htmlFor="b-url">{tr("Link")}</Label>
               <Input
                 id="b-url"
                 type="url"
@@ -284,16 +298,16 @@ export function WishDialog({
             </div>
           </div>
           <div className="grid gap-2">
-            <Label htmlFor="b-note">Note</Label>
+            <Label htmlFor="b-note">{tr("Note")}</Label>
             <Textarea id="b-note" rows={2} value={note} onChange={(e) => setNote(e.target.value)} />
           </div>
           <FormFooter
-            submit={wish ? "Save" : "Add"}
+            submit={wish ? tr("Save") : tr("Add")}
             disabled={save.isPending || !title.trim() || badPrice}
             onDelete={
               wish &&
               (() => {
-                if (confirm(`Delete “${wish.title}” from the list?`))
+                if (confirm(tr("Delete “{0}” from the list?", wish.title)))
                   del.mutate(wish.id, { onSuccess: onClose });
               })
             }
@@ -322,7 +336,7 @@ export function BuyDialog({
   const submit = (e: FormEvent) => {
     e.preventDefault();
     buy.mutate(
-      { id: wish.id, data: { amount: value!, day, category: category.trim() } },
+      { id: wish.id, data: { amount: value!, day, category: canonical(category.trim()) } },
       { onSuccess: onClose },
     );
   };
@@ -332,9 +346,9 @@ export function BuyDialog({
       <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-lg">
         <form onSubmit={submit} className="grid gap-4">
           <DialogHeader>
-            <DialogTitle>Bought: {wish.title}</DialogTitle>
+            <DialogTitle>{tr("Bought: {0}", wish.title)}</DialogTitle>
             <DialogDescription>
-              Adds an expense. Delete that expense to put the item back on the list.
+              {tr("Adds an expense. Delete that expense to put the item back on the list.")}
             </DialogDescription>
           </DialogHeader>
           <AmountAndDay
@@ -351,7 +365,7 @@ export function BuyDialog({
             onChange={setCategory}
           />
           <FormFooter
-            submit="Add expense"
+            submit={tr("Add expense")}
             disabled={buy.isPending || value === null || !category.trim() || !day}
           />
         </form>

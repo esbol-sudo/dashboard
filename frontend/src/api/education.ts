@@ -12,6 +12,7 @@ import {
   type LearningResourcePatch,
   type LearningStatus,
 } from "./client";
+import { tr } from "@/lib/i18n";
 
 const ek = {
   all: ["education"] as const,
@@ -66,7 +67,7 @@ export function useSaveResource() {
           );
     },
     onSuccess: (r, { id }) => {
-      if (!id) toast.success(`“${r.title}” added`);
+      if (!id) toast.success(tr("“{0}” added", r.title));
       return refresh();
     },
   });
@@ -80,8 +81,8 @@ export function useBulkAdd() {
     onSuccess: (added) => {
       toast.success(
         added.length
-          ? `Added ${added.length} ${added.length === 1 ? "resource" : "resources"}`
-          : "Nothing new: those are already on your list",
+          ? tr("Added {0} {0|resource|resources}", added.length)
+          : tr("Nothing new: those are already on your list"),
       );
       return refresh();
     },
@@ -122,7 +123,7 @@ export function useMoveResource() {
       qc.setQueryData(ek.list, optimistic);
     },
     onSuccess: (r, { status }) => {
-      if (status === "done") toast.success(`Finished “${r.title}” 🎓`);
+      if (status === "done") toast.success(tr("Finished “{0}” 🎓", r.title));
     },
     onSettled: refresh,
   });
@@ -139,7 +140,7 @@ export function useSetProgress() {
         }),
       ),
     onSuccess: (r, { before }) => {
-      if (r.status === "done" && before !== "done") toast.success(`Finished “${r.title}” 🎓`);
+      if (r.status === "done" && before !== "done") toast.success(tr("Finished “{0}” 🎓", r.title));
       return refresh();
     },
   });

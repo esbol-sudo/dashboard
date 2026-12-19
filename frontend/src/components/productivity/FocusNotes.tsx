@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
 import { PRODUCTIVITY_NOTES } from "./notes";
+import { tr } from "@/lib/i18n";
 
 const MD =
   "grid gap-2 text-sm leading-relaxed [&_li]:mt-1 [&_ol]:list-decimal [&_ol]:pl-5 [&_strong]:font-semibold [&_table]:w-full [&_table]:text-left [&_td]:border [&_td]:p-1.5 [&_th]:border [&_th]:p-1.5 [&_ul]:list-disc [&_ul]:pl-5";
@@ -49,20 +50,20 @@ export function FocusNotes() {
     <Card className="gap-3">
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-base">
-          <BookOpen className="size-4" /> Focus notes
+          <BookOpen className="size-4" /> {tr("Focus notes")}
         </CardTitle>
       </CardHeader>
       <CardContent className="grid gap-3">
         <div className="flex flex-wrap gap-1">
           {tags.map((t) => (
             <Button
-              key={t}
+              key={t === "All" ? tr("All") : t}
               size="sm"
               className="h-7 px-2 text-xs"
               variant={t === tag ? "default" : "outline"}
               onClick={() => setTag(t)}
             >
-              {t}
+              {t === "All" ? tr("All") : t}
             </Button>
           ))}
         </div>

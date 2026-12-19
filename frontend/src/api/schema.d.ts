@@ -2712,6 +2712,12 @@ export interface components {
              * @default true
              */
             habits?: boolean;
+            /**
+             * Lang
+             * @default en
+             * @enum {string}
+             */
+            lang?: "en" | "ru";
         };
         /** PrefsIO */
         PrefsIO: {

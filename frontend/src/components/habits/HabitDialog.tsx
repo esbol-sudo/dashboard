@@ -16,6 +16,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { WEEKDAYS_SHORT } from "@/lib/dates";
+import { tr } from "@/lib/i18n";
 
 const ALL = [1, 2, 3, 4, 5, 6, 7];
 
@@ -49,24 +50,26 @@ export function HabitDialog({
       <DialogContent>
         <form onSubmit={submit} className="grid gap-4">
           <DialogHeader>
-            <DialogTitle>{habit ? "Edit habit" : "New habit"}</DialogTitle>
-            <DialogDescription>The streak counts only the selected weekdays.</DialogDescription>
+            <DialogTitle>{habit ? tr("Edit habit") : tr("New habit")}</DialogTitle>
+            <DialogDescription>
+              {tr("The streak counts only the selected weekdays.")}
+            </DialogDescription>
           </DialogHeader>
 
           <div className="grid gap-2">
-            <Label htmlFor="h-name">Name</Label>
+            <Label htmlFor="h-name">{tr("Name")}</Label>
             <Input
               id="h-name"
               required
               maxLength={100}
               value={name}
-              placeholder="Workout, read 20 minutes…"
+              placeholder={tr("Workout, read 20 minutes…")}
               onChange={(e) => setName(e.target.value)}
             />
           </div>
 
           <div className="grid gap-2">
-            <Label>Days</Label>
+            <Label>{tr("Days")}</Label>
             <ToggleGroup
               type="multiple"
               variant="outline"
@@ -82,16 +85,16 @@ export function HabitDialog({
             </ToggleGroup>
             <div className="flex gap-2 text-xs">
               <button type="button" className="underline" onClick={() => setDays(ALL)}>
-                every day
+                {tr("every day")}
               </button>
               <button type="button" className="underline" onClick={() => setDays([1, 2, 3, 4, 5])}>
-                weekdays
+                {tr("weekdays")}
               </button>
             </div>
           </div>
 
           <div className="grid gap-2">
-            <Label>Color</Label>
+            <Label>{tr("Color")}</Label>
             <ColorPicker value={color} onChange={setColor} />
           </div>
 
@@ -102,18 +105,18 @@ export function HabitDialog({
                 variant="ghost"
                 className="text-destructive"
                 onClick={() => {
-                  if (confirm(`Delete “${habit.name}” with its check history?`)) {
+                  if (confirm(tr("Delete “{0}” with its check history?", habit.name))) {
                     del.mutate(habit.id, { onSuccess: () => onOpenChange(false) });
                   }
                 }}
               >
-                Delete
+                {tr("Delete")}
               </Button>
             ) : (
               <span />
             )}
             <Button type="submit" disabled={save.isPending}>
-              Save
+              {tr("Save")}
             </Button>
           </DialogFooter>
         </form>

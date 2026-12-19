@@ -1,5 +1,9 @@
+import { LANG } from "@/lib/i18n";
+
+import { QUOTES_RU } from "./quotes-ru";
+
 /** Short quotes about lifelong learning; one is picked at random each time the page opens. */
-export const QUOTES: { text: string; author: string }[] = [
+const QUOTES_EN: { text: string; author: string }[] = [
   {
     text: "The beautiful thing about learning is that no one can take it away from you.",
     author: "B.B. King",
@@ -66,3 +70,5 @@ export const QUOTES: { text: string; author: string }[] = [
     author: "Carl Rogers",
   },
 ];
+
+export const QUOTES = LANG === "ru" ? QUOTES_RU : QUOTES_EN;

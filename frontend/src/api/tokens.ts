@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import { api, unwrap } from "./client";
+import { tr } from "@/lib/i18n";
 
 const tk = ["tokens"] as const;
 
@@ -28,7 +29,7 @@ export function useRevokeToken() {
     mutationFn: async (id: number) =>
       unwrap(await api.DELETE("/tokens/{token_id}", { params: { path: { token_id: id } } })),
     onSuccess: () => {
-      toast.success("Token revoked");
+      toast.success(tr("Token revoked"));
       return qc.invalidateQueries({ queryKey: tk });
     },
     onError: (e) => toast.error(e.message),

@@ -1,4 +1,5 @@
-import { addDays, differenceInMinutes, format, isSameDay, parseISO, startOfDay } from "date-fns";
+import { addDays, differenceInMinutes, isSameDay, parseISO, startOfDay } from "date-fns";
+import { format } from "@/lib/i18n";
 
 import type { GEvent } from "@/api/client";
 import { iso } from "@/lib/dates";

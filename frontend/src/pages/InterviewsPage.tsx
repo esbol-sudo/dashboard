@@ -65,14 +65,15 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
+import { LOCALE, tr } from "@/lib/i18n";
 
 const STAGES: { id: InterviewStage; label: string; round: string }[] = [
-  { id: "screening", label: "Screening", round: "Recruiter screen" },
-  { id: "hiring_manager", label: "Hiring manager", round: "Hiring manager interview" },
-  { id: "technical", label: "Technical", round: "Technical interview" },
-  { id: "behavioral", label: "Behavioral", round: "Behavioral interview" },
-  { id: "final", label: "Final", round: "Final round" },
-  { id: "offer", label: "Offer", round: "Offer call" },
+  { id: "screening", label: tr("Screening"), round: tr("Recruiter screen") },
+  { id: "hiring_manager", label: tr("Hiring manager"), round: tr("Hiring manager interview") },
+  { id: "technical", label: tr("Technical"), round: tr("Technical interview") },
+  { id: "behavioral", label: tr("Behavioral"), round: tr("Behavioral interview") },
+  { id: "final", label: tr("Final"), round: tr("Final round") },
+  { id: "offer", label: tr("Offer"), round: tr("Offer call") },
 ];
 const STAGE_LABEL = Object.fromEntries(STAGES.map((s) => [s.id, s.label])) as Record<
   InterviewStage,
@@ -80,21 +81,21 @@ const STAGE_LABEL = Object.fromEntries(STAGES.map((s) => [s.id, s.label])) as Re
 >;
 
 const OUTCOMES: { id: InterviewOutcome; label: string }[] = [
-  { id: "active", label: "In progress" },
-  { id: "accepted", label: "Accepted" },
-  { id: "rejected", label: "Rejected" },
-  { id: "withdrawn", label: "Withdrawn" },
+  { id: "active", label: tr("In progress") },
+  { id: "accepted", label: tr("Accepted") },
+  { id: "rejected", label: tr("Rejected") },
+  { id: "withdrawn", label: tr("Withdrawn") },
 ];
 
 const RESULTS: { id: RoundResult; label: string; cls: string }[] = [
-  { id: "pending", label: "Upcoming", cls: "bg-muted text-muted-foreground" },
+  { id: "pending", label: tr("Upcoming"), cls: "bg-muted text-muted-foreground" },
   {
     id: "passed",
-    label: "Passed",
+    label: tr("Passed"),
     cls: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400",
   },
-  { id: "failed", label: "Failed", cls: "bg-red-500/15 text-red-700 dark:text-red-400" },
-  { id: "cancelled", label: "Cancelled", cls: "bg-muted text-muted-foreground line-through" },
+  { id: "failed", label: tr("Failed"), cls: "bg-red-500/15 text-red-700 dark:text-red-400" },
+  { id: "cancelled", label: tr("Cancelled"), cls: "bg-muted text-muted-foreground line-through" },
 ];
 
 // ------------------------------------------------------------------ helpers
@@ -113,7 +114,7 @@ function when(iso: string | null | undefined) {
   if (!iso) return null;
   const d = new Date(iso);
   const sameYear = d.getFullYear() === new Date().getFullYear();
-  return d.toLocaleString(undefined, {
+  return d.toLocaleString(LOCALE, {
     weekday: "short",
     month: "short",
     day: "numeric",
@@ -129,10 +130,10 @@ function relDay(iso: string) {
     (new Date(d.toDateString()).getTime() - new Date(new Date().toDateString()).getTime()) /
       86_400_000,
   );
-  if (days === 0) return "today";
-  if (days === 1) return "tomorrow";
-  if (days === -1) return "yesterday";
-  return days > 0 ? `in ${days} days` : `${-days} days ago`;
+  if (days === 0) return tr("today");
+  if (days === 1) return tr("tomorrow");
+  if (days === -1) return tr("yesterday");
+  return days > 0 ? tr("in {0} {0|day|days}", days) : tr("{0} {0|day|days} ago", -days);
 }
 
 /** The next upcoming round or next step, whichever is sooner. */
@@ -147,7 +148,7 @@ function nextUp(p: Interview): { label: string; at: string } | null {
     )
       opts.push({ label: r.title, at: r.scheduled_at });
   }
-  if (p.next_step_at) opts.push({ label: p.next_step || "Next step", at: p.next_step_at });
+  if (p.next_step_at) opts.push({ label: p.next_step || tr("Next step"), at: p.next_step_at });
   opts.sort((a, b) => a.at.localeCompare(b.at));
   return opts[0] ?? null;
 }
@@ -177,7 +178,7 @@ function AIWorking({ what }: { what: string }) {
   return (
     <div className="flex items-center gap-2 rounded-md border border-dashed p-4 text-sm text-muted-foreground">
       <Loader2 className="size-4 animate-spin" />
-      {what} — researching the web, usually 1–2 minutes. You can close this panel.
+      {tr("{0} — researching the web, usually 1–2 minutes. You can close this panel.", what)}
     </div>
   );
 }
@@ -186,7 +187,7 @@ function Sources({ sources }: { sources: { url: string; title: string }[] | null
   if (!sources?.length) return null;
   return (
     <details className="text-xs text-muted-foreground">
-      <summary className="cursor-pointer">Sources ({sources.length})</summary>
+      <summary className="cursor-pointer">{tr("Sources ({0})", sources.length)}</summary>
       <ul className="mt-2 grid gap-1">
         {sources.map((s) => (
           <li key={s.url} className="truncate">
@@ -258,14 +259,15 @@ function NewInterviewDialog({
           }}
         >
           <DialogHeader>
-            <DialogTitle>New interview process</DialogTitle>
+            <DialogTitle>{tr("New interview process")}</DialogTitle>
             <DialogDescription>
-              A company you are interviewing with. Paste the job description: the AI uses it for the
-              company brief and for prep.
+              {tr(
+                "A company you are interviewing with. Paste the job description: the AI uses it for the company brief and for prep.",
+              )}
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="Company" htmlFor="n-company">
+            <Field label={tr("Company")} htmlFor="n-company">
               <Input
                 id="n-company"
                 required
@@ -274,17 +276,17 @@ function NewInterviewDialog({
                 onChange={set("company")}
               />
             </Field>
-            <Field label="Role" htmlFor="n-role">
+            <Field label={tr("Role")} htmlFor="n-role">
               <Input
                 id="n-role"
                 required
                 maxLength={200}
-                placeholder="Senior DevOps Engineer"
+                placeholder={tr("Senior DevOps Engineer")}
                 value={f.role}
                 onChange={set("role")}
               />
             </Field>
-            <Field label="Current stage">
+            <Field label={tr("Current stage")}>
               <Select
                 value={f.stage}
                 onValueChange={(v) => setF({ ...f, stage: v as InterviewStage })}
@@ -301,7 +303,7 @@ function NewInterviewDialog({
                 </SelectContent>
               </Select>
             </Field>
-            <Field label="Job posting URL" htmlFor="n-url">
+            <Field label={tr("Job posting URL")} htmlFor="n-url">
               <Input
                 id="n-url"
                 type="url"
@@ -310,31 +312,31 @@ function NewInterviewDialog({
                 onChange={set("job_url")}
               />
             </Field>
-            <Field label="Location" htmlFor="n-loc">
+            <Field label={tr("Location")} htmlFor="n-loc">
               <Input
                 id="n-loc"
-                placeholder="Remote / Austin, TX"
+                placeholder={tr("Remote / Austin, TX")}
                 value={f.location}
                 onChange={set("location")}
               />
             </Field>
-            <Field label="Compensation" htmlFor="n-comp">
+            <Field label={tr("Compensation")} htmlFor="n-comp">
               <Input
                 id="n-comp"
-                placeholder="$180–210k + equity"
+                placeholder={tr("$180–210k + equity")}
                 value={f.compensation}
                 onChange={set("compensation")}
               />
             </Field>
-            <Field label="Source" htmlFor="n-src" className="sm:col-span-2">
+            <Field label={tr("Source")} htmlFor="n-src" className="sm:col-span-2">
               <Input
                 id="n-src"
-                placeholder="Recruiter on LinkedIn, referral from…"
+                placeholder={tr("Recruiter on LinkedIn, referral from…")}
                 value={f.source}
                 onChange={set("source")}
               />
             </Field>
-            <Field label="Job description" htmlFor="n-jd" className="sm:col-span-2">
+            <Field label={tr("Job description")} htmlFor="n-jd" className="sm:col-span-2">
               <Textarea
                 id="n-jd"
                 rows={6}
@@ -345,11 +347,13 @@ function NewInterviewDialog({
           </div>
           <label className="flex items-center gap-2 text-sm">
             <Checkbox checked={research} onCheckedChange={(v) => setResearch(v === true)} />
-            Research the company with AI (brief: what they do, stack, news, questions to ask)
+            {tr(
+              "Research the company with AI (brief: what they do, stack, news, questions to ask)",
+            )}
           </label>
           <DialogFooter>
             <Button type="submit" disabled={create.isPending}>
-              Add
+              {tr("Add")}
             </Button>
           </DialogFooter>
         </form>
@@ -373,10 +377,11 @@ function BackgroundDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>My background</DialogTitle>
+          <DialogTitle>{tr("My background")}</DialogTitle>
           <DialogDescription>
-            What the AI knows about you when it writes prep: paste your resume, key projects with
-            numbers, STAR stories, what you want next. Without it, answers get [fill in] gaps.
+            {tr(
+              "What the AI knows about you when it writes prep: paste your resume, key projects with numbers, STAR stories, what you want next. Without it, answers get [fill in] gaps.",
+            )}
           </DialogDescription>
         </DialogHeader>
         {profile.isLoading ? (
@@ -392,13 +397,13 @@ function BackgroundDialog({
         )}
         <DialogFooter>
           <span className="mr-auto self-center text-xs text-muted-foreground">
-            {value.length.toLocaleString()} / 30,000
+            {value.length.toLocaleString(LOCALE)} / 30,000
           </span>
           <Button
             disabled={save.isPending || text === null}
             onClick={() => save.mutate(value, { onSuccess: () => onOpenChange(false) })}
           >
-            Save
+            {tr("Save")}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -452,15 +457,15 @@ function OverviewTab({ p }: { p: Interview }) {
       }}
     >
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="Next step" htmlFor="o-next">
+        <Field label={tr("Next step")} htmlFor="o-next">
           <Input
             id="o-next"
-            placeholder="Send availability to recruiter"
+            placeholder={tr("Send availability to recruiter")}
             value={f.next_step}
             onChange={set("next_step")}
           />
         </Field>
-        <Field label="When" htmlFor="o-next-at">
+        <Field label={tr("When")} htmlFor="o-next-at">
           <Input
             id="o-next-at"
             type="datetime-local"
@@ -468,32 +473,34 @@ function OverviewTab({ p }: { p: Interview }) {
             onChange={set("next_step_at")}
           />
         </Field>
-        <Field label="Notes" htmlFor="o-notes" className="sm:col-span-2">
+        <Field label={tr("Notes")} htmlFor="o-notes" className="sm:col-span-2">
           <Textarea
             id="o-notes"
             rows={6}
-            placeholder="Anything: team, why they are hiring, what the recruiter said, red flags…"
+            placeholder={tr(
+              "Anything: team, why they are hiring, what the recruiter said, red flags…",
+            )}
             value={f.notes}
             onChange={set("notes")}
           />
         </Field>
-        <Field label="Contacts" htmlFor="o-contacts" className="sm:col-span-2">
+        <Field label={tr("Contacts")} htmlFor="o-contacts" className="sm:col-span-2">
           <Textarea
             id="o-contacts"
             rows={2}
-            placeholder="Recruiter: Jane Doe, jane@… · HM: …"
+            placeholder={tr("Recruiter: Jane Doe, jane@… · HM: …")}
             value={f.contacts}
             onChange={set("contacts")}
           />
         </Field>
-        <Field label="Role" htmlFor="o-role">
+        <Field label={tr("Role")} htmlFor="o-role">
           <Input id="o-role" required value={f.role} onChange={set("role")} />
         </Field>
-        <Field label="Job posting URL" htmlFor="o-url">
+        <Field label={tr("Job posting URL")} htmlFor="o-url">
           <div className="flex gap-1">
             <Input id="o-url" type="url" value={f.job_url} onChange={set("job_url")} />
             {p.job_url && (
-              <Button asChild size="icon" variant="ghost" aria-label="Open posting">
+              <Button asChild size="icon" variant="ghost" aria-label={tr("Open posting")}>
                 <a href={p.job_url} target="_blank" rel="noreferrer noopener">
                   <ExternalLink />
                 </a>
@@ -501,16 +508,16 @@ function OverviewTab({ p }: { p: Interview }) {
             )}
           </div>
         </Field>
-        <Field label="Location" htmlFor="o-loc">
+        <Field label={tr("Location")} htmlFor="o-loc">
           <Input id="o-loc" value={f.location} onChange={set("location")} />
         </Field>
-        <Field label="Compensation" htmlFor="o-comp">
+        <Field label={tr("Compensation")} htmlFor="o-comp">
           <Input id="o-comp" value={f.compensation} onChange={set("compensation")} />
         </Field>
-        <Field label="Source" htmlFor="o-src" className="sm:col-span-2">
+        <Field label={tr("Source")} htmlFor="o-src" className="sm:col-span-2">
           <Input id="o-src" value={f.source} onChange={set("source")} />
         </Field>
-        <Field label="Job description" htmlFor="o-jd" className="sm:col-span-2">
+        <Field label={tr("Job description")} htmlFor="o-jd" className="sm:col-span-2">
           <Textarea
             id="o-jd"
             rows={8}
@@ -525,13 +532,13 @@ function OverviewTab({ p }: { p: Interview }) {
           variant="ghost"
           className="text-destructive"
           onClick={() => {
-            if (confirm(`Delete ${p.company} with all rounds and notes?`)) del.mutate(p.id);
+            if (confirm(tr("Delete {0} with all rounds and notes?", p.company))) del.mutate(p.id);
           }}
         >
-          <Trash2 /> Delete
+          <Trash2 /> {tr("Delete")}
         </Button>
         <Button type="submit" disabled={!dirty || update.isPending}>
-          Save
+          {tr("Save")}
         </Button>
       </div>
     </form>
@@ -546,8 +553,8 @@ function BriefTab({ p }: { p: Interview }) {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs text-muted-foreground">
           {p.brief_at
-            ? `Researched ${when(p.brief_at)}`
-            : "AI summary of the company from the web."}
+            ? tr("Researched {0}", when(p.brief_at))
+            : tr("AI summary of the company from the web.")}
         </p>
         <Button
           size="sm"
@@ -555,15 +562,16 @@ function BriefTab({ p }: { p: Interview }) {
           disabled={runningNow || gen.isPending}
           onClick={() => gen.mutate(p.id)}
         >
-          {p.brief ? <RefreshCw /> : <Sparkles />} {p.brief ? "Refresh" : "Research company"}
+          {p.brief ? <RefreshCw /> : <Sparkles />}{" "}
+          {p.brief ? tr("Refresh") : tr("Research company")}
         </Button>
       </div>
       {p.brief_status === "error" && (
         <p className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">
-          Could not research: {p.brief_error}
+          {tr("Could not research: {0}", p.brief_error)}
         </p>
       )}
-      {runningNow && <AIWorking what="Writing the company brief" />}
+      {runningNow && <AIWorking what={tr("Writing the company brief")} />}
       {p.brief ? (
         <>
           <Md text={p.brief} />
@@ -572,8 +580,9 @@ function BriefTab({ p }: { p: Interview }) {
       ) : (
         !runningNow && (
           <EmptyState>
-            No brief yet. It covers what they do, scale, tech stack, recent news, culture and smart
-            questions to ask.
+            {tr(
+              "No brief yet. It covers what they do, scale, tech stack, recent news, culture and smart questions to ask.",
+            )}
           </EmptyState>
         )
       )}
@@ -619,13 +628,13 @@ function RoundCard({ r, defaultOpen }: { r: InterviewRound; defaultOpen: boolean
             <span className="text-xs text-muted-foreground">
               {STAGE_LABEL[r.stage]}
               {r.scheduled_at && ` · ${when(r.scheduled_at)}`}
-              {r.duration_min && ` · ${r.duration_min} min`}
+              {r.duration_min && ` ${tr("· {0} min", r.duration_min)}`}
             </span>
           </span>
         </button>
         {prepRunning && <Loader2 className="mt-1 size-4 animate-spin text-muted-foreground" />}
         {r.prep && !prepRunning && (
-          <Sparkles className="mt-1 size-4 text-muted-foreground" aria-label="Prep ready" />
+          <Sparkles className="mt-1 size-4 text-muted-foreground" aria-label={tr("Prep ready")} />
         )}
         <Select
           value={r.result}
@@ -647,15 +656,17 @@ function RoundCard({ r, defaultOpen }: { r: InterviewRound; defaultOpen: boolean
         <div className="grid gap-4 border-t p-3">
           <Tabs defaultValue={r.prep || prepRunning ? "prep" : "details"}>
             <TabsList>
-              <TabsTrigger value="prep">AI prep</TabsTrigger>
-              <TabsTrigger value="details">Details & notes</TabsTrigger>
+              <TabsTrigger value="prep">{tr("AI prep")}</TabsTrigger>
+              <TabsTrigger value="details">{tr("Details & notes")}</TabsTrigger>
             </TabsList>
             <TabsContent value="prep" className="grid gap-3 pt-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-xs text-muted-foreground">
                   {r.prep_at
-                    ? `Generated ${when(r.prep_at)}`
-                    : "Likely questions with answers from your background, topics, questions to ask."}
+                    ? tr("Generated {0}", when(r.prep_at))
+                    : tr(
+                        "Likely questions with answers from your background, topics, questions to ask.",
+                      )}
                 </p>
                 <Button
                   size="sm"
@@ -663,21 +674,23 @@ function RoundCard({ r, defaultOpen }: { r: InterviewRound; defaultOpen: boolean
                   disabled={prepRunning || prep.isPending}
                   onClick={() => prep.mutate(r.id)}
                 >
-                  {r.prep ? <RefreshCw /> : <Sparkles />} {r.prep ? "Regenerate" : "Generate prep"}
+                  {r.prep ? <RefreshCw /> : <Sparkles />}{" "}
+                  {r.prep ? tr("Regenerate") : tr("Generate prep")}
                 </Button>
               </div>
               {r.prep_status === "error" && (
                 <p className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">
-                  Could not generate: {r.prep_error}
+                  {tr("Could not generate: {0}", r.prep_error)}
                 </p>
               )}
-              {prepRunning && <AIWorking what="Preparing this round" />}
+              {prepRunning && <AIWorking what={tr("Preparing this round")} />}
               {r.prep && <Md text={r.prep} />}
               <Sources sources={r.prep_sources} />
               {!r.prep && !prepRunning && (
                 <p className="text-xs text-muted-foreground">
-                  Tip: add interviewers, format and what the recruiter told you about this round in
-                  Details first — the prep gets much more specific.
+                  {tr(
+                    "Tip: add interviewers, format and what the recruiter told you about this round in Details first — the prep gets much more specific.",
+                  )}
                 </p>
               )}
             </TabsContent>
@@ -699,10 +712,10 @@ function RoundCard({ r, defaultOpen }: { r: InterviewRound; defaultOpen: boolean
                   });
                 }}
               >
-                <Field label="Title" htmlFor={`r-t-${r.id}`}>
+                <Field label={tr("Title")} htmlFor={`r-t-${r.id}`}>
                   <Input id={`r-t-${r.id}`} value={f.title} onChange={set("title")} />
                 </Field>
-                <Field label="When" htmlFor={`r-w-${r.id}`}>
+                <Field label={tr("When")} htmlFor={`r-w-${r.id}`}>
                   <Input
                     id={`r-w-${r.id}`}
                     type="datetime-local"
@@ -710,15 +723,15 @@ function RoundCard({ r, defaultOpen }: { r: InterviewRound; defaultOpen: boolean
                     onChange={set("scheduled_at")}
                   />
                 </Field>
-                <Field label="Interviewers" htmlFor={`r-i-${r.id}`}>
+                <Field label={tr("Interviewers")} htmlFor={`r-i-${r.id}`}>
                   <Input
                     id={`r-i-${r.id}`}
-                    placeholder="Name, title (LinkedIn)"
+                    placeholder={tr("Name, title (LinkedIn)")}
                     value={f.interviewers}
                     onChange={set("interviewers")}
                   />
                 </Field>
-                <Field label="Duration, min" htmlFor={`r-d-${r.id}`}>
+                <Field label={tr("Duration, min")} htmlFor={`r-d-${r.id}`}>
                   <Input
                     id={`r-d-${r.id}`}
                     type="number"
@@ -728,19 +741,25 @@ function RoundCard({ r, defaultOpen }: { r: InterviewRound; defaultOpen: boolean
                     onChange={set("duration_min")}
                   />
                 </Field>
-                <Field label="Format" htmlFor={`r-f-${r.id}`} className="sm:col-span-2">
+                <Field label={tr("Format")} htmlFor={`r-f-${r.id}`} className="sm:col-span-2">
                   <Input
                     id={`r-f-${r.id}`}
-                    placeholder="Zoom, live troubleshooting of a broken k8s cluster"
+                    placeholder={tr("Zoom, live troubleshooting of a broken k8s cluster")}
                     value={f.format}
                     onChange={set("format")}
                   />
                 </Field>
-                <Field label="Notes / debrief" htmlFor={`r-n-${r.id}`} className="sm:col-span-2">
+                <Field
+                  label={tr("Notes / debrief")}
+                  htmlFor={`r-n-${r.id}`}
+                  className="sm:col-span-2"
+                >
                   <Textarea
                     id={`r-n-${r.id}`}
                     rows={6}
-                    placeholder="Before: what to expect. After: questions asked, how it went, follow-ups."
+                    placeholder={tr(
+                      "Before: what to expect. After: questions asked, how it went, follow-ups.",
+                    )}
                     value={f.notes}
                     onChange={set("notes")}
                   />
@@ -752,13 +771,13 @@ function RoundCard({ r, defaultOpen }: { r: InterviewRound; defaultOpen: boolean
                     size="sm"
                     className="text-destructive"
                     onClick={() => {
-                      if (confirm(`Delete round “${r.title}”?`)) del.mutate(r.id);
+                      if (confirm(tr("Delete round “{0}”?", r.title))) del.mutate(r.id);
                     }}
                   >
-                    <Trash2 /> Delete round
+                    <Trash2 /> {tr("Delete round")}
                   </Button>
                   <Button type="submit" size="sm" disabled={!dirty || update.isPending}>
-                    Save
+                    {tr("Save")}
                   </Button>
                 </div>
               </form>
@@ -784,7 +803,7 @@ function AddRoundForm({ p, onDone }: { p: Interview; onDone: () => void }) {
   const [interviewers, setInterviewers] = useState("");
   const [notes, setNotes] = useState("");
   const [withPrep, setWithPrep] = useState(true);
-  const defaultTitle = STAGES.find((s) => s.id === stage)?.round ?? "Interview";
+  const defaultTitle = STAGES.find((s) => s.id === stage)?.round ?? tr("Interview");
 
   return (
     <form
@@ -808,7 +827,7 @@ function AddRoundForm({ p, onDone }: { p: Interview; onDone: () => void }) {
         );
       }}
     >
-      <Field label="Stage">
+      <Field label={tr("Stage")}>
         <Select value={stage} onValueChange={(v) => setStage(v as InterviewStage)}>
           <SelectTrigger className="w-full">
             <SelectValue />
@@ -822,7 +841,7 @@ function AddRoundForm({ p, onDone }: { p: Interview; onDone: () => void }) {
           </SelectContent>
         </Select>
       </Field>
-      <Field label="Title" htmlFor="ar-title">
+      <Field label={tr("Title")} htmlFor="ar-title">
         <Input
           id="ar-title"
           placeholder={defaultTitle}
@@ -830,7 +849,7 @@ function AddRoundForm({ p, onDone }: { p: Interview; onDone: () => void }) {
           onChange={(e) => setTitle(e.target.value)}
         />
       </Field>
-      <Field label="When" htmlFor="ar-at">
+      <Field label={tr("When")} htmlFor="ar-at">
         <Input
           id="ar-at"
           type="datetime-local"
@@ -838,30 +857,30 @@ function AddRoundForm({ p, onDone }: { p: Interview; onDone: () => void }) {
           onChange={(e) => setAt(e.target.value)}
         />
       </Field>
-      <Field label="Interviewers" htmlFor="ar-int">
+      <Field label={tr("Interviewers")} htmlFor="ar-int">
         <Input id="ar-int" value={interviewers} onChange={(e) => setInterviewers(e.target.value)} />
       </Field>
-      <Field label="Format" htmlFor="ar-fmt" className="sm:col-span-2">
+      <Field label={tr("Format")} htmlFor="ar-fmt" className="sm:col-span-2">
         <Input
           id="ar-fmt"
-          placeholder="45 min Zoom, system design: CI/CD for 200 services"
+          placeholder={tr("45 min Zoom, system design: CI/CD for 200 services")}
           value={format}
           onChange={(e) => setFormat(e.target.value)}
         />
       </Field>
-      <Field label="What you know about it" htmlFor="ar-notes" className="sm:col-span-2">
+      <Field label={tr("What you know about it")} htmlFor="ar-notes" className="sm:col-span-2">
         <Textarea id="ar-notes" rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} />
       </Field>
       <label className="flex items-center gap-2 text-sm sm:col-span-2">
         <Checkbox checked={withPrep} onCheckedChange={(v) => setWithPrep(v === true)} />
-        Generate AI prep for this round
+        {tr("Generate AI prep for this round")}
       </label>
       <div className="flex justify-end gap-2 sm:col-span-2">
         <Button type="button" variant="ghost" onClick={onDone}>
-          Cancel
+          {tr("Cancel")}
         </Button>
         <Button type="submit" disabled={add.isPending}>
-          Add round
+          {tr("Add round")}
         </Button>
       </div>
     </form>
@@ -887,7 +906,7 @@ function RoundsTab({ p }: { p: Interview }) {
         <AddRoundForm p={p} onDone={() => setAdding(false)} />
       ) : (
         <Button variant="outline" className="justify-self-start" onClick={() => setAdding(true)}>
-          <Plus /> Round
+          <Plus /> {tr("Round")}
         </Button>
       )}
       {p.rounds.length > 0 && (
@@ -956,11 +975,12 @@ function InterviewSheet({ p, onClose }: { p: Interview | null; onClose: () => vo
             </SheetHeader>
             <Tabs key={p.id} defaultValue={p.rounds.length ? "rounds" : "brief"} className="p-4">
               <TabsList>
-                <TabsTrigger value="rounds">Rounds ({p.rounds.length})</TabsTrigger>
+                <TabsTrigger value="rounds">{tr("Rounds ({0})", p.rounds.length)}</TabsTrigger>
                 <TabsTrigger value="brief">
-                  Company {p.brief_status === "running" && <Loader2 className="animate-spin" />}
+                  {tr("Company")}{" "}
+                  {p.brief_status === "running" && <Loader2 className="animate-spin" />}
                 </TabsTrigger>
-                <TabsTrigger value="overview">Notes & details</TabsTrigger>
+                <TabsTrigger value="overview">{tr("Notes & details")}</TabsTrigger>
               </TabsList>
               <TabsContent value="rounds" className="pt-3">
                 <RoundsTab p={p} />
@@ -1011,7 +1031,7 @@ function ProcessCard({ p, onOpen }: { p: Interview; onOpen: () => void }) {
         </span>
       )}
       {p.rounds.length > 0 && (
-        <span className="flex gap-1" aria-label="Rounds">
+        <span className="flex gap-1" aria-label={tr("Rounds")}>
           {p.rounds.map((r) => (
             <span
               key={r.id}
@@ -1065,15 +1085,17 @@ export function InterviewsPage() {
   return (
     <div className="grid gap-6">
       <PageHeader
-        title="Interviews"
-        description="Companies you are interviewing with, from screening to offer. Notes per round, an AI company brief, and AI prep for every stage."
+        title={tr("Interviews")}
+        description={tr(
+          "Companies you are interviewing with, from screening to offer. Notes per round, an AI company brief, and AI prep for every stage.",
+        )}
         actions={
           <>
             <Button variant="outline" onClick={() => setBgOpen(true)}>
-              <UserRound /> My background
+              <UserRound /> {tr("My background")}
             </Button>
             <Button onClick={() => setNewOpen(true)}>
-              <Plus /> Company
+              <Plus /> {tr("Company")}
             </Button>
           </>
         }
@@ -1081,7 +1103,7 @@ export function InterviewsPage() {
 
       {upcoming.length > 0 && (
         <section className="grid gap-2">
-          <h2 className="text-xs font-medium text-muted-foreground uppercase">Coming up</h2>
+          <h2 className="text-xs font-medium text-muted-foreground uppercase">{tr("Coming up")}</h2>
           <ul className="grid gap-1.5 sm:grid-cols-2 lg:grid-cols-3">
             {upcoming.map(({ p, n }) => (
               <li key={p.id}>
@@ -1113,7 +1135,9 @@ export function InterviewsPage() {
             className="rounded-full"
             onClick={() => setView(v)}
           >
-            {v === "active" ? `In progress (${active.length})` : `Closed (${closed.length})`}
+            {v === "active"
+              ? tr("In progress ({0})", active.length)
+              : tr("Closed ({0})", closed.length)}
           </Button>
         ))}
       </div>
@@ -1123,8 +1147,9 @@ export function InterviewsPage() {
       ) : view === "active" ? (
         active.length === 0 ? (
           <EmptyState>
-            No active interviews. Add a company you are talking to — the AI researches it right
-            away.
+            {tr(
+              "No active interviews. Add a company you are talking to — the AI researches it right away.",
+            )}
           </EmptyState>
         ) : (
           <div className="-mx-4 overflow-x-auto px-4 pb-2">
@@ -1152,7 +1177,7 @@ export function InterviewsPage() {
           </div>
         )
       ) : closed.length === 0 ? (
-        <EmptyState>Nothing closed yet.</EmptyState>
+        <EmptyState>{tr("Nothing closed yet.")}</EmptyState>
       ) : (
         <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {closed.map((p) => (

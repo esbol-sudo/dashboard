@@ -1,5 +1,9 @@
+import { LANG } from "@/lib/i18n";
+
+import { NOTES_RU } from "./notes-ru";
+
 /** Curated productivity notes shown on the Productivity page (markdown). */
-export const PRODUCTIVITY_NOTES: { title: string; tag: string; body: string }[] = [
+const NOTES_EN: { title: string; tag: string; body: string }[] = [
   {
     title: "How to use the focus timer",
     tag: "Focus",
@@ -91,3 +95,5 @@ Most valuable work (learning, networking, health, portfolio projects) sits in *i
 Quality over volume: 5 targeted applications beat 30 generic ones.`,
   },
 ];
+
+export const PRODUCTIVITY_NOTES = LANG === "ru" ? NOTES_RU : NOTES_EN;

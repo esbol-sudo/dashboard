@@ -16,6 +16,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
+import { canonical, tr, trData } from "@/lib/i18n";
 
 /** The tasbih said after prayer. */
 const TASBIH = [
@@ -38,23 +39,23 @@ export function DhikrTab({ today }: { today: string }) {
     <div className="flex flex-col gap-4">
       <div className="flex items-center justify-between gap-3">
         <p className="text-sm text-muted-foreground">
-          Tap a card to count. It starts from zero every day.
+          {tr("Tap a card to count. It starts from zero every day.")}
         </p>
         <Button onClick={() => setEditing("new")}>
-          <Plus /> Dhikr
+          <Plus /> {tr("Dhikr")}
         </Button>
       </div>
 
       {dhikrs.data?.length === 0 && (
         <EmptyState>
-          <p>No dhikr yet. Add your own or start with the tasbih: 33, 33 and 34.</p>
+          <p>{tr("No dhikr yet. Add your own or start with the tasbih: 33, 33 and 34.")}</p>
           <Button
             variant="outline"
             className="mt-3"
             disabled={save.isPending}
             onClick={() => void addTasbih().catch(() => undefined)}
           >
-            Add the tasbih
+            {tr("Add the tasbih")}
           </Button>
         </EmptyState>
       )}
@@ -72,7 +73,7 @@ export function DhikrTab({ today }: { today: string }) {
             >
               <button
                 type="button"
-                aria-label={`Count ${d.title}`}
+                aria-label={tr("Count {0}", trData(d.title))}
                 onClick={() => count.mutate({ id: d.id, delta: 1 })}
                 className="flex flex-1 touch-manipulation flex-col items-center gap-1 rounded-t-2xl px-4 pt-5 pb-3 text-center transition-colors select-none hover:bg-muted/50 active:bg-muted"
               >
@@ -81,10 +82,10 @@ export function DhikrTab({ today }: { today: string }) {
                     {d.arabic}
                   </span>
                 )}
-                <span className="font-medium">{d.title}</span>
+                <span className="font-medium">{trData(d.title)}</span>
                 <span className="mt-1 text-4xl font-semibold tabular-nums">{d.today}</span>
                 <span className="text-xs text-muted-foreground">
-                  {done ? `goal of ${d.target} reached` : `of ${d.target}`}
+                  {done ? tr("goal of {0} reached", d.target) : tr("of {0}", d.target)}
                 </span>
                 <span className="mt-2 h-1.5 w-full rounded-full bg-[var(--viz-empty)]">
                   <span
@@ -95,14 +96,14 @@ export function DhikrTab({ today }: { today: string }) {
               </button>
               <div className="flex items-center gap-0.5 border-t px-2 py-1">
                 <span className="mr-auto pl-2 text-xs text-muted-foreground tabular-nums">
-                  7 days: {d.week} · all: {d.total}
+                  {tr("7 days: {0} · all: {1}", d.week, d.total)}
                 </span>
                 <Button
                   size="icon"
                   variant="ghost"
                   className="size-8"
-                  aria-label={`Take one back from ${d.title}`}
-                  title="Take one back"
+                  aria-label={tr("Take one back from {0}", trData(d.title))}
+                  title={tr("Take one back")}
                   disabled={!d.today}
                   onClick={() => count.mutate({ id: d.id, delta: -1 })}
                 >
@@ -112,11 +113,11 @@ export function DhikrTab({ today }: { today: string }) {
                   size="icon"
                   variant="ghost"
                   className="size-8"
-                  aria-label={`Reset today's ${d.title}`}
-                  title="Reset today"
+                  aria-label={tr("Reset today's {0}", trData(d.title))}
+                  title={tr("Reset today")}
                   disabled={!d.today}
                   onClick={() => {
-                    if (confirm(`Reset today's count of ${d.title}?`))
+                    if (confirm(tr("Reset today's count of {0}?", trData(d.title))))
                       count.mutate({ id: d.id, delta: -d.today });
                   }}
                 >
@@ -126,8 +127,8 @@ export function DhikrTab({ today }: { today: string }) {
                   size="icon"
                   variant="ghost"
                   className="size-8"
-                  aria-label={`Edit ${d.title}`}
-                  title="Edit"
+                  aria-label={tr("Edit {0}", trData(d.title))}
+                  title={tr("Edit")}
                   onClick={() => setEditing(d)}
                 >
                   <Pencil />
@@ -151,7 +152,7 @@ export function DhikrTab({ today }: { today: string }) {
 function DhikrDialog({ dhikr, onClose }: { dhikr?: Dhikr; onClose: () => void }) {
   const save = useSaveDhikr();
   const del = useDeleteIslamItem();
-  const [title, setTitle] = useState(dhikr?.title ?? "");
+  const [title, setTitle] = useState(trData(dhikr?.title ?? ""));
   const [arabic, setArabic] = useState(dhikr?.arabic ?? "");
   const [target, setTarget] = useState(String(dhikr?.target ?? 33));
   const n = Number(target);
@@ -160,7 +161,10 @@ function DhikrDialog({ dhikr, onClose }: { dhikr?: Dhikr; onClose: () => void })
   const submit = (e: FormEvent) => {
     e.preventDefault();
     save.mutate(
-      { id: dhikr?.id, data: { title: title.trim(), arabic: arabic || null, target: n } },
+      {
+        id: dhikr?.id,
+        data: { title: canonical(title.trim()), arabic: arabic || null, target: n },
+      },
       { onSuccess: onClose },
     );
   };
@@ -170,24 +174,24 @@ function DhikrDialog({ dhikr, onClose }: { dhikr?: Dhikr; onClose: () => void })
       <DialogContent>
         <form onSubmit={submit} className="grid gap-4">
           <DialogHeader>
-            <DialogTitle>{dhikr ? "Edit dhikr" : "New dhikr"}</DialogTitle>
-            <DialogDescription>The goal is per day.</DialogDescription>
+            <DialogTitle>{dhikr ? tr("Edit dhikr") : tr("New dhikr")}</DialogTitle>
+            <DialogDescription>{tr("The goal is per day.")}</DialogDescription>
           </DialogHeader>
           <div className="grid grid-cols-[1fr_7rem] gap-3">
             <div className="grid gap-2">
-              <Label htmlFor="d-title">Name</Label>
+              <Label htmlFor="d-title">{tr("Name")}</Label>
               <Input
                 id="d-title"
                 required
                 autoFocus={!dhikr}
                 maxLength={200}
                 value={title}
-                placeholder="Astaghfirullah"
+                placeholder={tr("Astaghfirullah")}
                 onChange={(e) => setTitle(e.target.value)}
               />
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="d-target">Goal</Label>
+              <Label htmlFor="d-target">{tr("Goal")}</Label>
               <Input
                 id="d-target"
                 required
@@ -198,7 +202,7 @@ function DhikrDialog({ dhikr, onClose }: { dhikr?: Dhikr; onClose: () => void })
             </div>
           </div>
           <div className="grid gap-2">
-            <Label htmlFor="d-arabic">In Arabic (optional)</Label>
+            <Label htmlFor="d-arabic">{tr("In Arabic (optional)")}</Label>
             <Input
               id="d-arabic"
               lang="ar"
@@ -208,12 +212,12 @@ function DhikrDialog({ dhikr, onClose }: { dhikr?: Dhikr; onClose: () => void })
             />
           </div>
           <FormFooter
-            submit={dhikr ? "Save" : "Add"}
+            submit={dhikr ? tr("Save") : tr("Add")}
             disabled={save.isPending || !valid}
             onDelete={
               dhikr &&
               (() => {
-                if (confirm(`Delete ${dhikr.title} and its whole history?`))
+                if (confirm(tr("Delete {0} and its whole history?", trData(dhikr.title))))
                   del.mutate({ what: "dhikr", id: dhikr.id }, { onSuccess: onClose });
               })
             }

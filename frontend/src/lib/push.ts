@@ -1,3 +1,5 @@
+import { tr } from "./i18n";
+
 /** Browser side of Web Push: service worker registration and device subscription. */
 
 export const pushSupported = () =>
@@ -36,7 +38,7 @@ function keyBytes(base64url: string): Uint8Array<ArrayBuffer> {
 /** Ask permission (must run from a tap) and subscribe this device. */
 export async function subscribeDevice(publicKey: string): Promise<PushSubscriptionJSON> {
   const permission = await Notification.requestPermission();
-  if (permission !== "granted") throw new Error("Notifications are blocked for this app");
+  if (permission !== "granted") throw new Error(tr("Notifications are blocked for this app"));
   const reg = await navigator.serviceWorker.ready;
   const existing = await reg.pushManager.getSubscription();
   const sub =

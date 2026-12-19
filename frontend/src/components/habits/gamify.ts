@@ -13,6 +13,7 @@ import { useEffect } from "react";
 import { toast } from "sonner";
 
 import type { HabitProgress } from "@/api/client";
+import { tr, trData } from "@/lib/i18n";
 
 export const BADGE_ICONS: Record<string, LucideIcon> = {
   flame: Flame,
@@ -56,11 +57,16 @@ export function useAchievementToasts(p: HabitProgress | undefined) {
       return;
     }
     if (p.level > seen.level) {
-      toast.success(`Level up! You're level ${p.level}: ${p.title}`, { icon: "🏆" });
+      toast.success(tr("Level up! You're level {0}: {1}", p.level, trData(p.title)), {
+        icon: "🏆",
+      });
     }
     for (const b of p.badges) {
       if (b.earned && !seen.badges.includes(b.id)) {
-        toast.success(`Badge unlocked: ${b.name}`, { description: b.description, icon: "🎖️" });
+        toast.success(tr("Badge unlocked: {0}", trData(b.name)), {
+          description: trData(b.description),
+          icon: "🎖️",
+        });
       }
     }
   }, [p]);

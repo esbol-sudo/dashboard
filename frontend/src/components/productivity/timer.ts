@@ -1,4 +1,5 @@
 import { createContext, useContext } from "react";
+import { tr } from "@/lib/i18n";
 
 /** Focus length → paired break length, in minutes. */
 export const PRESETS = { 30: 5, 60: 10, 90: 20 } as const;
@@ -68,7 +69,7 @@ export function chime() {
 
 export function notify(text: string) {
   if ("Notification" in window && Notification.permission === "granted") {
-    new Notification("LifeOS focus timer", { body: text });
+    new Notification(tr("LifeOS focus timer"), { body: text });
   }
 }
 

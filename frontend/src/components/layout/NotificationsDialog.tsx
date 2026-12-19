@@ -29,12 +29,13 @@ import { Switch } from "@/components/ui/switch";
 import { isIOS, isStandalone, pushSupported } from "@/lib/push";
 
 import { RemindersSection } from "./RemindersSection";
+import { tr } from "@/lib/i18n";
 
 const TOGGLES: { key: keyof PushPrefs; label: string; hint: string }[] = [
-  { key: "timer", label: "Focus timer", hint: "when a focus block or break ends" },
-  { key: "calendar", label: "Calendar", hint: "before events start" },
-  { key: "morning", label: "Morning summary", hint: "8:00: tasks due today" },
-  { key: "habits", label: "Habits", hint: "20:00 if some habits are still open" },
+  { key: "timer", label: tr("Focus timer"), hint: tr("when a focus block or break ends") },
+  { key: "calendar", label: tr("Calendar"), hint: tr("before events start") },
+  { key: "morning", label: tr("Morning summary"), hint: tr("8:00: tasks due today") },
+  { key: "habits", label: tr("Habits"), hint: tr("20:00 if some habits are still open") },
 ];
 
 export function NotificationsDialog({
@@ -61,26 +62,26 @@ export function NotificationsDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90svh] grid-cols-[minmax(0,1fr)] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Notifications</DialogTitle>
+          <DialogTitle>{tr("Notifications")}</DialogTitle>
           <DialogDescription>
-            Push notifications on this device, even when LifeOS is closed.
+            {tr("Push notifications on this device, even when LifeOS is closed.")}
           </DialogDescription>
         </DialogHeader>
 
         {needsInstall ? (
           <div className="grid gap-2 rounded-lg bg-muted/50 p-3 text-sm">
-            <p className="font-medium">First, install LifeOS on your iPhone:</p>
+            <p className="font-medium">{tr("First, install LifeOS on your iPhone:")}</p>
             <ol className="list-decimal pl-5 text-muted-foreground">
               <li>
-                In Safari tap <Share className="inline size-4" /> Share.
+                {tr("In Safari tap")} <Share className="inline size-4" /> {tr("Share.")}
               </li>
-              <li>Choose “Add to Home Screen”.</li>
-              <li>Open LifeOS from the Home Screen and come back here.</li>
+              <li>{tr("Choose “Add to Home Screen”.")}</li>
+              <li>{tr("Open LifeOS from the Home Screen and come back here.")}</li>
             </ol>
           </div>
         ) : !supported ? (
           <p className="text-sm text-muted-foreground">
-            This browser doesn't support push notifications.
+            {tr("This browser doesn't support push notifications.")}
           </p>
         ) : cfg.isPending || device.isPending ? (
           <Skeleton className="h-40" />
@@ -89,10 +90,10 @@ export function NotificationsDialog({
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3">
               <div className="text-sm">
                 <div className="font-medium">
-                  {on ? "On for this device" : "Off for this device"}
+                  {on ? tr("On for this device") : tr("Off for this device")}
                 </div>
                 <div className="text-muted-foreground">
-                  {cfg.data?.devices ?? 0} device(s) receive notifications
+                  {tr("{0} device(s) receive notifications", cfg.data?.devices ?? 0)}
                 </div>
               </div>
               {on ? (
@@ -103,7 +104,7 @@ export function NotificationsDialog({
                     onClick={() => test.mutate()}
                     disabled={test.isPending}
                   >
-                    Send test
+                    {tr("Send test")}
                   </Button>
                   <Button
                     size="sm"
@@ -111,7 +112,7 @@ export function NotificationsDialog({
                     onClick={() => disable.mutate()}
                     disabled={disable.isPending}
                   >
-                    Turn off
+                    {tr("Turn off")}
                   </Button>
                 </div>
               ) : (
@@ -120,7 +121,7 @@ export function NotificationsDialog({
                   onClick={() => cfg.data && enable.mutate(cfg.data.public_key)}
                   disabled={enable.isPending || !cfg.data}
                 >
-                  <BellRing /> Turn on
+                  <BellRing /> {tr("Turn on")}
                 </Button>
               )}
             </div>
@@ -141,7 +142,7 @@ export function NotificationsDialog({
                 ))}
                 {prefs.calendar && (
                   <div className="flex items-center justify-between gap-3 text-sm">
-                    <span className="text-muted-foreground">Remind before events</span>
+                    <span className="text-muted-foreground">{tr("Remind before events")}</span>
                     <Select
                       value={String(prefs.calendar_minutes)}
                       onValueChange={(v) => setPref({ calendar_minutes: Number(v) })}
@@ -152,7 +153,7 @@ export function NotificationsDialog({
                       <SelectContent>
                         {[5, 10, 15, 30, 60].map((m) => (
                           <SelectItem key={m} value={String(m)}>
-                            {m} min
+                            {tr("{0} min", m)}
                           </SelectItem>
                         ))}
                       </SelectContent>

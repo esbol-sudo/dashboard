@@ -59,6 +59,7 @@ import { cn } from "@/lib/utils";
 
 import { SortableTaskCard, TaskCardBody } from "./TaskCard";
 import { TaskDialog } from "./TaskDialog";
+import { canonical, tr, trData } from "@/lib/i18n";
 
 type Items = Record<number, Task[]>; // column id -> ordered tasks
 
@@ -106,7 +107,7 @@ function Composer({ boardId, columnId }: { boardId: number; columnId: number }) 
         onClick={() => setOpen(true)}
         className="flex w-full items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-card hover:text-foreground"
       >
-        <Plus className="size-4" /> Add task
+        <Plus className="size-4" /> {tr("Add task")}
       </button>
     );
   }
@@ -128,19 +129,19 @@ function Composer({ boardId, columnId }: { boardId: number; columnId: number }) 
         onChange={(e) => setTitle(e.target.value)}
         onKeyDown={onKey}
         onBlur={() => !title.trim() && setOpen(false)}
-        placeholder="What needs doing? Enter to add"
-        aria-label="New task"
+        placeholder={tr("What needs doing? Enter to add")}
+        aria-label={tr("New task")}
         className="min-h-0 resize-none rounded-xl bg-card text-sm shadow-soft"
       />
       <div className="flex items-center gap-1">
         <Button type="submit" size="sm" disabled={!title.trim()}>
-          Add
+          {tr("Add")}
         </Button>
         <Button
           type="button"
           size="icon-sm"
           variant="ghost"
-          aria-label="Cancel"
+          aria-label={tr("Cancel")}
           onClick={() => {
             setOpen(false);
             setTitle("");
@@ -167,13 +168,13 @@ function ColumnHeader({
   const update = useUpdateColumn(boardId);
   const del = useDeleteColumn(boardId);
   const [editing, setEditing] = useState(false);
-  const [name, setName] = useState(column.name);
+  const [name, setName] = useState(trData(column.name));
   const overLimit = column.wip_limit !== null && count > column.wip_limit;
   const save = () => {
     setEditing(false);
-    const n = name.trim();
+    const n = canonical(name.trim());
     if (n && n !== column.name) update.mutate({ id: column.id, patch: { name: n } });
-    else setName(column.name);
+    else setName(trData(column.name));
   };
   return (
     <header className="flex items-center gap-2 px-1.5">
@@ -191,7 +192,7 @@ function ColumnHeader({
           onKeyDown={(e) => {
             if (e.key === "Enter") save();
             if (e.key === "Escape") {
-              setName(column.name);
+              setName(trData(column.name));
               setEditing(false);
             }
           }}
@@ -201,9 +202,9 @@ function ColumnHeader({
         <h2
           className="min-w-0 truncate text-sm font-semibold"
           onDoubleClick={() => setEditing(true)}
-          title="Double-click to rename"
+          title={tr("Double-click to rename")}
         >
-          {column.name}
+          {trData(column.name)}
         </h2>
       )}
       <span
@@ -211,44 +212,46 @@ function ColumnHeader({
           "rounded-full bg-background/70 px-2 py-px text-xs font-medium text-muted-foreground tabular-nums",
           overLimit && "bg-destructive/10 text-destructive",
         )}
-        title={column.wip_limit !== null ? `WIP limit ${column.wip_limit}` : undefined}
+        title={column.wip_limit !== null ? tr("WIP limit {0}", column.wip_limit) : undefined}
       >
         {count}
         {column.wip_limit !== null && `/${column.wip_limit}`}
       </span>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon-xs" className="ml-auto" aria-label="Column menu">
+          <Button variant="ghost" size="icon-xs" className="ml-auto" aria-label={tr("Column menu")}>
             <MoreHorizontal />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           <DropdownMenuItem onSelect={() => setEditing(true)}>
-            <Pencil /> Rename
+            <Pencil /> {tr("Rename")}
           </DropdownMenuItem>
           <DropdownMenuCheckboxItem
             checked={column.is_done}
             onCheckedChange={(v) => update.mutate({ id: column.id, patch: { is_done: v } })}
           >
-            Tasks here are done
+            {tr("Tasks here are done")}
           </DropdownMenuCheckboxItem>
           <DropdownMenuItem
             onSelect={() => {
-              const v = prompt("WIP limit (empty for none)", String(column.wip_limit ?? ""));
+              const v = prompt(tr("WIP limit (empty for none)"), String(column.wip_limit ?? ""));
               if (v === null) return;
               const n = parseInt(v, 10);
               update.mutate({ id: column.id, patch: { wip_limit: n > 0 ? n : null } });
             }}
           >
-            WIP limit…
+            {tr("WIP limit…")}
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem
             variant="destructive"
             disabled={count > 0}
-            onSelect={() => confirm(`Delete column “${column.name}”?`) && del.mutate(column.id)}
+            onSelect={() =>
+              confirm(tr("Delete column “{0}”?", trData(column.name))) && del.mutate(column.id)
+            }
           >
-            <Trash2 /> {count > 0 ? "Delete (move tasks out first)" : "Delete column"}
+            <Trash2 /> {count > 0 ? tr("Delete (move tasks out first)") : tr("Delete column")}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -277,7 +280,7 @@ function KanbanColumn({
   const shown = tasks.filter(visible);
   return (
     <section
-      aria-label={column.name}
+      aria-label={trData(column.name)}
       className={cn(
         "flex max-h-[calc(100svh-19rem)] w-[min(19rem,82vw)] shrink-0 flex-col gap-2.5 rounded-2xl bg-muted/60 p-2.5 ring-1 ring-border/40 transition-[background-color,box-shadow] duration-200 md:w-auto md:max-w-[24rem] md:min-w-[15rem] md:flex-1",
         isOver && "bg-accent/60 ring-primary/30",
@@ -302,10 +305,10 @@ function KanbanColumn({
             <div className="flex flex-1 items-center justify-center rounded-xl border border-dashed border-border py-6 text-xs text-muted-foreground">
               {column.is_done ? (
                 <span className="inline-flex items-center gap-1">
-                  <CheckCircle2 className="size-3.5" /> Finished tasks land here
+                  <CheckCircle2 className="size-3.5" /> {tr("Finished tasks land here")}
                 </span>
               ) : (
-                "Drop tasks here"
+                tr("Drop tasks here")
               )}
             </div>
           )}
@@ -326,10 +329,10 @@ function AddColumn({ boardId }: { boardId: number }) {
         type="button"
         onClick={() => setOpen(true)}
         className="flex h-11 w-[min(19rem,82vw)] shrink-0 items-center gap-2 rounded-2xl border border-dashed border-border px-4 text-sm text-muted-foreground transition-colors hover:border-primary/40 hover:bg-muted/40 hover:text-foreground md:w-11 md:justify-center md:px-0"
-        title="Add column"
-        aria-label="Add column"
+        title={tr("Add column")}
+        aria-label={tr("Add column")}
       >
-        <Plus className="size-4" /> <span className="md:hidden">Add column</span>
+        <Plus className="size-4" /> <span className="md:hidden">{tr("Add column")}</span>
       </button>
     );
   }
@@ -351,14 +354,14 @@ function AddColumn({ boardId }: { boardId: number }) {
         autoFocus
         value={name}
         maxLength={100}
-        placeholder="Column name"
+        placeholder={tr("Column name")}
         onChange={(e) => setName(e.target.value)}
         onKeyDown={(e) => e.key === "Escape" && setOpen(false)}
         onBlur={() => !name.trim() && setOpen(false)}
         className="h-8 bg-card"
       />
       <Button type="submit" size="sm" disabled={create.isPending}>
-        Add
+        {tr("Add")}
       </Button>
     </form>
   );

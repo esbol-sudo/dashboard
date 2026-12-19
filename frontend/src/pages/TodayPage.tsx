@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { addDays, differenceInMinutes, format, parseISO, startOfDay } from "date-fns";
+import { addDays, differenceInMinutes, parseISO, startOfDay } from "date-fns";
 import { AlertCircle, ArrowRight, Check, Flame, Plus, Video } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
 
@@ -29,12 +29,13 @@ import { seriesVar } from "@/lib/colors";
 import { fmtDay, todayISO } from "@/lib/dates";
 import { useNow } from "@/lib/useNow";
 import { cn } from "@/lib/utils";
+import { format, tr, trData } from "@/lib/i18n";
 
 function greeting(h: number) {
-  if (h < 5) return "Good night";
-  if (h < 12) return "Good morning";
-  if (h < 18) return "Good afternoon";
-  return "Good evening";
+  if (h < 5) return tr("Good night");
+  if (h < 12) return tr("Good morning");
+  if (h < 18) return tr("Good afternoon");
+  return tr("Good evening");
 }
 
 function Panel({
@@ -125,13 +126,13 @@ function Agenda({ onNew, onOpen }: { onNew: () => void; onOpen: (e: GEvent) => v
 
   return (
     <Panel
-      title="Schedule"
+      title={tr("Schedule")}
       action={
         <div className="flex items-center gap-2">
-          <Button size="icon-xs" variant="ghost" aria-label="New event" onClick={onNew}>
+          <Button size="icon-xs" variant="ghost" aria-label={tr("New event")} onClick={onNew}>
             <Plus />
           </Button>
-          <More to="/calendar">Calendar</More>
+          <More to="/calendar">{tr("Calendar")}</More>
         </div>
       }
     >
@@ -143,8 +144,8 @@ function Agenda({ onNew, onOpen }: { onNew: () => void; onOpen: (e: GEvent) => v
           onClick={onNew}
           className="flex flex-col items-center gap-1 rounded-xl border border-dashed py-10 text-sm text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
         >
-          <span>Nothing scheduled today.</span>
-          <span className="text-xs">Plan a focus block →</span>
+          <span>{tr("Nothing scheduled today.")}</span>
+          <span className="text-xs">{tr("Plan a focus block →")}</span>
         </button>
       ) : (
         <div className="flex flex-col gap-2">
@@ -156,7 +157,7 @@ function Agenda({ onNew, onOpen }: { onNew: () => void; onOpen: (e: GEvent) => v
               className="truncate rounded-lg px-3 py-1.5 text-left text-sm font-medium"
               style={{ background: `color-mix(in oklab, ${calColor(e.color)} 18%, var(--card))` }}
             >
-              {e.title} <span className="font-normal text-muted-foreground">· all day</span>
+              {e.title} <span className="font-normal text-muted-foreground">{tr("· all day")}</span>
             </button>
           ))}
           <ol className="relative flex flex-col">
@@ -170,7 +171,10 @@ function Agenda({ onNew, onOpen }: { onNew: () => void; onOpen: (e: GEvent) => v
               return (
                 <li key={e.id}>
                   {i === nextIdx && !live && (
-                    <div className="flex items-center gap-2 py-1 pl-[3.6rem]" aria-label="Now">
+                    <div
+                      className="flex items-center gap-2 py-1 pl-[3.6rem]"
+                      aria-label={tr("Now")}
+                    >
                       <span className="size-1.5 rounded-full bg-[var(--series-red)]" />
                       <span className="h-px flex-1 bg-[var(--series-red)]/60" />
                       <span className="text-[10px] font-medium text-[var(--series-red)] tabular-nums">
@@ -180,8 +184,11 @@ function Agenda({ onNew, onOpen }: { onNew: () => void; onOpen: (e: GEvent) => v
                   )}
                   {gap >= 45 && i !== nextIdx && (
                     <div className="py-0.5 pl-[3.6rem] text-[11px] text-muted-foreground/70">
-                      {Math.floor(gap / 60) ? `${Math.floor(gap / 60)}h ` : ""}
-                      {gap % 60 ? `${gap % 60}m ` : ""}free
+                      {tr(
+                        "{0}{1}free",
+                        Math.floor(gap / 60) ? `${tr("{0}h", Math.floor(gap / 60))} ` : "",
+                        gap % 60 ? `${tr("{0}m", gap % 60)} ` : "",
+                      )}
                     </div>
                   )}
                   <button
@@ -210,7 +217,7 @@ function Agenda({ onNew, onOpen }: { onNew: () => void; onOpen: (e: GEvent) => v
                         <span className="truncate text-sm font-medium">{e.title}</span>
                         {live && (
                           <span className="rounded-full bg-primary px-1.5 text-[10px] font-semibold text-primary-foreground">
-                            NOW
+                            {tr("NOW")}
                           </span>
                         )}
                       </span>
@@ -225,7 +232,7 @@ function Agenda({ onNew, onOpen }: { onNew: () => void; onOpen: (e: GEvent) => v
                         target="_blank"
                         rel="noreferrer"
                         onClick={(ev) => ev.stopPropagation()}
-                        aria-label="Join video call"
+                        aria-label={tr("Join video call")}
                         className="flex items-center self-center rounded-lg p-2 text-primary hover:bg-primary/10"
                       >
                         <Video className="size-4" />
@@ -253,10 +260,10 @@ function FocusTasks({ dueTasks, doing }: { dueTasks: TodayTask[]; doing: TodayTa
   };
 
   return (
-    <Panel title="Focus" action={<More to="/tasks">Projects</More>}>
+    <Panel title={tr("Focus")} action={<More to="/tasks">{tr("Projects")}</More>}>
       {!rows.length ? (
         <p className="rounded-xl bg-muted/40 px-4 py-6 text-center text-sm text-muted-foreground">
-          Nothing due and nothing in progress. Pick something from the backlog.
+          {tr("Nothing due and nothing in progress. Pick something from the backlog.")}
         </p>
       ) : (
         <ul className="-mx-1.5 flex flex-col">
@@ -275,7 +282,7 @@ function FocusTasks({ dueTasks, doing }: { dueTasks: TodayTask[]; doing: TodayTa
                   type="button"
                   disabled={isDone}
                   onClick={() => done(t)}
-                  aria-label="Mark as done"
+                  aria-label={tr("Mark as done")}
                   className={cn(
                     "flex size-5 shrink-0 items-center justify-center rounded-full border-[1.5px] transition-colors",
                     isDone
@@ -293,7 +300,7 @@ function FocusTasks({ dueTasks, doing }: { dueTasks: TodayTask[]; doing: TodayTa
                   params={{ boardId: String(t.board_id) }}
                   className="hidden shrink-0 sm:inline"
                 >
-                  <ProjectTag name={t.board_name} color={t.board_color} />
+                  <ProjectTag name={trData(t.board_name)} color={t.board_color} />
                 </Link>
                 {t.due_date ? (
                   <span
@@ -303,10 +310,12 @@ function FocusTasks({ dueTasks, doing }: { dueTasks: TodayTask[]; doing: TodayTa
                     )}
                   >
                     {overdue && <AlertCircle className="size-3" />}
-                    {t.due_date === today ? "today" : fmtDay(t.due_date)}
+                    {t.due_date === today ? tr("today") : fmtDay(t.due_date)}
                   </span>
                 ) : (
-                  <span className="shrink-0 text-xs text-muted-foreground">{t.column_name}</span>
+                  <span className="shrink-0 text-xs text-muted-foreground">
+                    {trData(t.column_name)}
+                  </span>
                 )}
               </li>
             );
@@ -323,14 +332,14 @@ function Habits() {
   const toggle = useToggleCheck();
   const due = (habits.data ?? []).filter((h) => h.due_today);
   return (
-    <Panel title="Habits" action={<More to="/habits">All</More>}>
+    <Panel title={tr("Habits")} action={<More to="/habits">{tr("All")}</More>}>
       {habits.isPending ? (
         <Skeleton className="h-24" />
       ) : !due.length ? (
         <p className="text-sm text-muted-foreground">
-          No habits today.{" "}
+          {tr("No habits today.")}{" "}
           <Link to="/habits" className="text-primary hover:underline">
-            Add one
+            {tr("Add one")}
           </Link>
         </p>
       ) : (
@@ -383,14 +392,14 @@ function Metrics() {
   const entries = useEntries(today, today);
   const valueOf = (id: number) => entries.data?.find((e) => e.metric_id === id)?.value ?? null;
   return (
-    <Panel title="Log today" action={<More to="/habits">Charts</More>}>
+    <Panel title={tr("Log today")} action={<More to="/habits">{tr("Charts")}</More>}>
       {metrics.isPending ? (
         <Skeleton className="h-24" />
       ) : !metrics.data?.length ? (
         <p className="text-sm text-muted-foreground">
-          No metrics yet.{" "}
+          {tr("No metrics yet.")}{" "}
           <Link to="/habits" className="text-primary hover:underline">
-            Add one
+            {tr("Add one")}
           </Link>
         </p>
       ) : (
@@ -418,13 +427,13 @@ function Learning() {
   const active = (resources.data ?? []).filter((r) => r.status === "in_progress").slice(0, 4);
   const st = stats.data;
   return (
-    <Panel title="Learning" action={<More to="/education">Education</More>}>
+    <Panel title={tr("Learning")} action={<More to="/education">{tr("Education")}</More>}>
       {st && (
         <div className="grid grid-cols-3 gap-2 text-center">
           {[
-            ["pages this month", Math.round(st.pages_month)],
-            ["courses this year", st.courses_done_year],
-            ["books this year", st.books_done_year],
+            [tr("pages this month"), Math.round(st.pages_month)],
+            [tr("courses this year"), st.courses_done_year],
+            [tr("books this year"), st.books_done_year],
           ].map(([label, value]) => (
             <div key={label} className="rounded-xl bg-muted/50 px-2 py-2">
               <div className="text-lg font-semibold tabular-nums">{value}</div>
@@ -437,9 +446,9 @@ function Learning() {
         <Skeleton className="h-20" />
       ) : !active.length ? (
         <p className="text-sm text-muted-foreground">
-          Nothing in progress.{" "}
+          {tr("Nothing in progress.")}{" "}
           <Link to="/education" className="text-primary hover:underline">
-            Pick a course or a book
+            {tr("Pick a course or a book")}
           </Link>
         </p>
       ) : (
@@ -516,12 +525,10 @@ export function TodayPage() {
             <p className="mt-2 text-sm text-muted-foreground">
               {next
                 ? parseISO(next.start) <= now
-                  ? `Now: ${next.title}, until ${format(parseISO(next.end), "h:mm a")}.`
-                  : `Next: ${next.title} at ${format(parseISO(next.start), "h:mm a")}.`
-                : "No more events today."}
-              {s &&
-                s.tasks.length > 0 &&
-                ` ${s.tasks.length} task${s.tasks.length > 1 ? "s" : ""} due.`}
+                  ? tr("Now: {0}, until {1}.", next.title, format(parseISO(next.end), "h:mm a"))
+                  : tr("Next: {0} at {1}.", next.title, format(parseISO(next.start), "h:mm a"))
+                : tr("No more events today.")}
+              {s && s.tasks.length > 0 && ` ${tr("{0} {0|task|tasks} due.", s.tasks.length)}`}
             </p>
           </div>
           <div className="flex items-center gap-6">
@@ -533,39 +540,43 @@ export function TodayPage() {
             </div>
             <div className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4">
               <Stat
-                label="Habits"
+                label={tr("Habits")}
                 value={s ? `${s.habits_done}/${s.habits_due}` : "—"}
                 sub={
                   !s
                     ? undefined
                     : !s.habits_due
-                      ? "none today"
+                      ? tr("none today")
                       : habitsLeft
-                        ? `${habitsLeft} left`
-                        : "all done"
+                        ? tr("{0} left", habitsLeft)
+                        : tr("all done")
                 }
               />
               <Stat
-                label="Metrics"
+                label={tr("Metrics")}
                 value={s ? `${s.metrics_logged}/${s.metrics_total}` : "—"}
-                sub="logged"
+                sub={tr("logged")}
               />
               <Stat
-                label="Learning, week"
+                label={tr("Learning, week")}
                 value={learn ? `+${Math.round(learn.percent_week)}%` : "—"}
                 sub={
                   !learn
                     ? undefined
                     : learn.pages_week
-                      ? `${Math.round(learn.pages_week)} pages`
-                      : `${learn.study_days_week} study days`
+                      ? tr("{0} pages", Math.round(learn.pages_week))
+                      : tr("{0} study days", learn.study_days_week)
                 }
               />
               <Stat
-                label="Due"
+                label={tr("Due")}
                 value={s ? s.tasks.length : "—"}
                 sub={
-                  overdue ? <span className="text-destructive">{overdue} overdue</span> : "tasks"
+                  overdue ? (
+                    <span className="text-destructive">{tr("{0} overdue", overdue)}</span>
+                  ) : (
+                    tr("tasks")
+                  )
                 }
               />
             </div>
