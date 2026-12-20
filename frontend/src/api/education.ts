@@ -1,147 +1,106 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
-import { todayISO } from "@/lib/dates";
-
-import {
-  api,
-  unwrap,
-  type LearningBulkIn,
-  type LearningResource,
-  type LearningResourceIn,
-  type LearningResourcePatch,
-  type LearningStatus,
-} from "./client";
 import { tr } from "@/lib/i18n";
 
-const ek = {
-  all: ["education"] as const,
-  list: ["education", "resources"] as const,
-  stats: (today: string) => ["education", "stats", today] as const,
-};
+import { api, unwrap, type StudyGoalIn, type StudySessionIn } from "./client";
 
-export function useResources() {
+const KEY = ["study"] as const;
+
+/** Exams, all the time logged for them and the running timer. */
+export function useStudy() {
   return useQuery({
-    queryKey: ek.list,
-    queryFn: async () => unwrap(await api.GET("/education/resources")),
+    queryKey: KEY,
+    queryFn: async () => unwrap(await api.GET("/education/study")),
   });
 }
 
-export function useEducationStats(today = todayISO()) {
-  return useQuery({
-    queryKey: ek.stats(today),
-    queryFn: async () =>
-      unwrap(await api.GET("/education/stats", { params: { query: { today } } })),
-  });
-}
-
-/** Refresh the board and the stats after any change. */
 function useRefresh() {
   const qc = useQueryClient();
-  return () => qc.invalidateQueries({ queryKey: ek.all });
+  return () => qc.invalidateQueries({ queryKey: KEY });
 }
 
-export function useSaveResource() {
+export function useSaveGoal() {
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: async ({ id, data }: { id?: number; data: StudyGoalIn }) =>
+      id
+        ? unwrap(
+            await api.PUT("/education/goals/{goal_id}", {
+              params: { path: { goal_id: id } },
+              body: data,
+            }),
+          )
+        : unwrap(await api.POST("/education/goals", { body: data })),
+    onSuccess: refresh,
+  });
+}
+
+export function useDeleteGoal() {
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: async (id: number) =>
+      unwrap(await api.DELETE("/education/goals/{goal_id}", { params: { path: { goal_id: id } } })),
+    onSuccess: refresh,
+  });
+}
+
+export function useSaveSession() {
   const refresh = useRefresh();
   return useMutation({
     mutationFn: async ({
       id,
       data,
+      stopTimer = false,
     }: {
       id?: number;
-      data: LearningResourceIn | LearningResourcePatch;
-    }) => {
-      const query = { today: todayISO() };
-      return id
+      data: StudySessionIn;
+      stopTimer?: boolean;
+    }) =>
+      id
         ? unwrap(
-            await api.PATCH("/education/resources/{rid}", {
-              params: { path: { rid: id }, query },
-              body: data as LearningResourcePatch,
+            await api.PUT("/education/sessions/{item_id}", {
+              params: { path: { item_id: id } },
+              body: data,
             }),
           )
         : unwrap(
-            await api.POST("/education/resources", {
-              params: { query },
-              body: data as LearningResourceIn,
+            await api.POST("/education/sessions", {
+              params: { query: { stop_timer: stopTimer } },
+              body: data,
             }),
-          );
-    },
-    onSuccess: (r, { id }) => {
-      if (!id) toast.success(tr("“{0}” added", r.title));
+          ),
+    onSuccess: (_, { id }) => {
+      if (!id) toast.success(tr("Time saved"));
       return refresh();
     },
   });
 }
 
-export function useBulkAdd() {
-  const refresh = useRefresh();
-  return useMutation({
-    mutationFn: async (body: LearningBulkIn) =>
-      unwrap(await api.POST("/education/resources/bulk", { body })),
-    onSuccess: (added) => {
-      toast.success(
-        added.length
-          ? tr("Added {0} {0|resource|resources}", added.length)
-          : tr("Nothing new: those are already on your list"),
-      );
-      return refresh();
-    },
-  });
-}
-
-export function useDeleteResource() {
+export function useDeleteSession() {
   const refresh = useRefresh();
   return useMutation({
     mutationFn: async (id: number) =>
-      unwrap(await api.DELETE("/education/resources/{rid}", { params: { path: { rid: id } } })),
+      unwrap(
+        await api.DELETE("/education/sessions/{item_id}", { params: { path: { item_id: id } } }),
+      ),
     onSuccess: refresh,
   });
 }
 
-/** Drop a card into a column at an index; the board is updated optimistically. */
-export function useMoveResource() {
-  const qc = useQueryClient();
+export function useStartStudyTimer() {
   const refresh = useRefresh();
   return useMutation({
-    mutationFn: async ({
-      id,
-      status,
-      index,
-    }: {
-      id: number;
-      status: LearningStatus;
-      index: number;
-      optimistic: LearningResource[];
-    }) =>
-      unwrap(
-        await api.POST("/education/resources/{rid}/move", {
-          params: { path: { rid: id }, query: { today: todayISO() } },
-          body: { status, index },
-        }),
-      ),
-    onMutate: ({ optimistic }) => {
-      qc.setQueryData(ek.list, optimistic);
-    },
-    onSuccess: (r, { status }) => {
-      if (status === "done") toast.success(tr("Finished “{0}” 🎓", r.title));
-    },
+    mutationFn: async (goal_id: number) =>
+      unwrap(await api.PUT("/education/timer", { body: { goal_id } })),
     onSettled: refresh,
   });
 }
 
-export function useSetProgress() {
+export function useDiscardStudyTimer() {
   const refresh = useRefresh();
   return useMutation({
-    mutationFn: async ({ id, value }: { id: number; value: number; before: LearningStatus }) =>
-      unwrap(
-        await api.PUT("/education/resources/{rid}/progress", {
-          params: { path: { rid: id }, query: { today: todayISO() } },
-          body: { value },
-        }),
-      ),
-    onSuccess: (r, { before }) => {
-      if (r.status === "done" && before !== "done") toast.success(tr("Finished “{0}” 🎓", r.title));
-      return refresh();
-    },
+    mutationFn: async () => unwrap(await api.DELETE("/education/timer")),
+    onSettled: refresh,
   });
 }

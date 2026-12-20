@@ -639,6 +639,117 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/education/study": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Study */
+        get: operations["get_study_education_study_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/education/goals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Goal */
+        post: operations["create_goal_education_goals_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/education/goals/{goal_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Goal */
+        put: operations["update_goal_education_goals__goal_id__put"];
+        post?: never;
+        /**
+         * Delete Goal
+         * @description Deletes the time logged for it too.
+         */
+        delete: operations["delete_goal_education_goals__goal_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/education/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Session
+         * @description With stop_timer the running stopwatch is cleared in the same step.
+         */
+        post: operations["create_session_education_sessions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/education/sessions/{item_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Session */
+        put: operations["update_session_education_sessions__item_id__put"];
+        post?: never;
+        /** Delete Session */
+        delete: operations["delete_session_education_sessions__item_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/education/timer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Start Timer */
+        put: operations["start_timer_education_timer_put"];
+        post?: never;
+        /** Discard Timer */
+        delete: operations["discard_timer_education_timer_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health-log/weight": {
         parameters: {
             query?: never;
@@ -2461,6 +2572,41 @@ export interface components {
             /** Planned Total */
             planned_total: number;
         };
+        /** GoalIn */
+        GoalIn: {
+            /** Title */
+            title: string;
+            /** Exam On */
+            exam_on?: string | null;
+            /** Target Hours */
+            target_hours?: number | null;
+            /**
+             * Color
+             * @default blue
+             */
+            color?: string;
+            /** Notes */
+            notes?: string | null;
+            /** Passed On */
+            passed_on?: string | null;
+        };
+        /** GoalOut */
+        GoalOut: {
+            /** Title */
+            title: string;
+            /** Exam On */
+            exam_on?: string | null;
+            /** Target Hours */
+            target_hours?: number | null;
+            /** Color */
+            color: string;
+            /** Notes */
+            notes?: string | null;
+            /** Passed On */
+            passed_on?: string | null;
+            /** Id */
+            id: number;
+        };
         /** GoogleStatus */
         GoogleStatus: {
             /** Configured */
@@ -3535,6 +3681,36 @@ export interface components {
             /** Ids */
             ids: string[];
         };
+        /** SessionIn */
+        SessionIn: {
+            /** Goal Id */
+            goal_id: number;
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Minutes */
+            minutes: number;
+            /** Note */
+            note?: string | null;
+        };
+        /** SessionOut */
+        SessionOut: {
+            /** Goal Id */
+            goal_id: number;
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Minutes */
+            minutes: number;
+            /** Note */
+            note?: string | null;
+            /** Id */
+            id: number;
+        };
         /** SettingsIO */
         SettingsIO: {
             /**
@@ -3562,6 +3738,14 @@ export interface components {
             url: string;
             /** Title */
             title: string;
+        };
+        /** StudyOut */
+        StudyOut: {
+            /** Goals */
+            goals: components["schemas"]["GoalOut"][];
+            /** Sessions */
+            sessions: components["schemas"]["SessionOut"][];
+            timer: components["schemas"]["TimerOut"] | null;
         };
         /** SubscriptionIn */
         SubscriptionIn: {
@@ -3652,17 +3836,15 @@ export interface components {
             /** Delivered */
             delivered: number;
         };
-        /** TimerIn */
-        TimerIn: {
+        /** TimerOut */
+        TimerOut: {
+            /** Goal Id */
+            goal_id: number;
             /**
-             * At
+             * Started At
              * Format: date-time
              */
-            at: string;
-            /** Title */
-            title: string;
-            /** Body */
-            body: string;
+            started_at: string;
         };
         /** TodayOut */
         TodayOut: {
@@ -3925,6 +4107,23 @@ export interface components {
             note?: string | null;
             /** Id */
             id: number;
+        };
+        /** TimerIn */
+        app__modules__education__study__TimerIn: {
+            /** Goal Id */
+            goal_id: number;
+        };
+        /** TimerIn */
+        app__modules__push__router__TimerIn: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Title */
+            title: string;
+            /** Body */
+            body: string;
         };
     };
     responses: never;
@@ -5451,6 +5650,273 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    get_study_education_study_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudyOut"];
+                };
+            };
+        };
+    };
+    create_goal_education_goals_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GoalIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoalOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_goal_education_goals__goal_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                goal_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GoalIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoalOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_goal_education_goals__goal_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                goal_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_session_education_sessions_post: {
+        parameters: {
+            query?: {
+                stop_timer?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SessionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_session_education_sessions__item_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SessionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_session_education_sessions__item_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_timer_education_timer_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["app__modules__education__study__TimerIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimerOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    discard_timer_education_timer_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -8363,7 +8829,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["TimerIn"];
+                "application/json": components["schemas"]["app__modules__push__router__TimerIn"];
             };
         };
         responses: {

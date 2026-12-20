@@ -17,6 +17,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { UnauthorizedError } from "@/api/client";
 import { useLogout, useMe } from "@/lib/auth";
 import { cn } from "@/lib/utils";
+import { StudyPill } from "@/components/education/StudyPill";
 import { TimerPill } from "@/components/productivity/Pomodoro";
 import { TimerProvider } from "@/components/productivity/TimerProvider";
 import { ClaudeConnectorDialog } from "@/components/layout/ClaudeConnectorDialog";
@@ -139,6 +140,7 @@ export function AppLayout() {
             <span className="text-sm font-medium text-muted-foreground">{pageTitle(pathname)}</span>
 
             <div className="ml-auto flex items-center gap-1">
+              <StudyPill />
               <TimerPill />
               <LanguageSwitch />
               <DropdownMenu>

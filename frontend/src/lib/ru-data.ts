@@ -103,6 +103,7 @@ export const ruData: Record<string, string> = {
   "Already bought": "Уже куплено",
   "Prayer times are not available right now": "Время намаза сейчас недоступно",
   "The list of cities is not available right now": "Список городов сейчас недоступен",
+  "A timer is already running": "Таймер уже запущен",
   "Unknown year": "Неизвестный год",
   "The start can move by 3 days at most": "Начало можно сдвинуть не больше чем на 3 дня",
   "Column is not empty: move or delete its tasks first":

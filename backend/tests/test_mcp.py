@@ -181,22 +181,17 @@ async def test_tool_reminders(client):
             await m.call("delete_reminder", reminder_id=x["id"])
 
 
-async def test_tool_learning(client):
+async def test_tool_study(client):
     from app.modules.mcp.server import session_manager_run
 
     token = (await client.post("/tokens", json={"name": "edu"})).json()["token"]
     async with session_manager_run():
         m = Mcp(client, token)
-        book = await m.call(
-            "add_learning_resource",
-            title="The Phoenix Project",
-            kind="book",
-            unit="pages",
-            total=400,
+        goal = await m.call("add_study_goal", title="CKA", exam_on="2027-03-01", target_hours=60)
+        await m.call("log_study_time", goal_id=goal["id"], minutes=45, day="2026-12-20")
+        out = await m.call("list_study")
+        assert next(g for g in out["goals"] if g["id"] == goal["id"])["minutes"] == 45
+        assert "minutes" in await m.error(
+            "log_study_time", goal_id=goal["id"], minutes=0, day="2026-12-20"
         )
-        assert book["status"] == "backlog"
-        r = await m.call("update_learning_progress", resource_id=book["id"], value=100)
-        assert r["status"] == "in_progress" and r["percent"] == 25
-        mine = await m.call("list_learning", status="in_progress")
-        assert book["id"] in [x["id"] for x in mine]
-        assert "url" in await m.error("add_learning_resource", title="x", url="nope")
+    await client.delete(f"/education/goals/{goal['id']}")

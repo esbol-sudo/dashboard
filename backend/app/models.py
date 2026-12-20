@@ -14,7 +14,13 @@ from app.modules.dashboard.models import (
     QuickTodo,
     Task,
 )
-from app.modules.education.models import LearningLog, LearningResource
+from app.modules.education.models import (
+    LearningLog,
+    LearningResource,
+    StudyGoal,
+    StudySession,
+    StudyTimer,
+)
 from app.modules.finance.models import FinanceSettings, Transaction, WishItem
 from app.modules.google.models import GoogleAccount
 from app.modules.health.models import HealthFile, HealthRecord, WeightEntry, Workout
@@ -72,6 +78,9 @@ __all__ = [
     "PushSent",
     "PushSubscription",
     "Script",
+    "StudyGoal",
+    "StudySession",
+    "StudyTimer",
     "Board",
     "BoardColumn",
     "Habit",

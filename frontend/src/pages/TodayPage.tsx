@@ -13,13 +13,18 @@ import {
   useToday,
   useToggleCheck,
 } from "@/api/dashboard";
-import { useEducationStats, useResources } from "@/api/education";
+import { useStudy } from "@/api/education";
 import { EventDialog, type Draft } from "@/components/calendar/EventDialog";
 import { fmtRange } from "@/components/calendar/eventUtils";
 import { ColorDot } from "@/components/common";
-import { kindOf, progressLabel } from "@/components/education/kinds";
-import { ProgressUpdate } from "@/components/education/ProgressUpdate";
-import { ProgressBar } from "@/components/education/ResourceCard";
+import { GoalBar } from "@/components/education/GoalBar";
+import {
+  examLabel,
+  fmtMinutes,
+  goalProgress,
+  minutesIn,
+  weekStart,
+} from "@/components/education/study";
 import { ProjectTag } from "@/components/kanban/ProjectTag";
 import { MetricQuickInput } from "@/components/metrics/MetricQuickInput";
 import { Button } from "@/components/ui/button";
@@ -420,52 +425,40 @@ function Metrics() {
   );
 }
 
-/** What I'm learning now, with one-tap progress updates. */
-function Learning() {
-  const resources = useResources();
-  const stats = useEducationStats();
-  const active = (resources.data ?? []).filter((r) => r.status === "in_progress").slice(0, 4);
-  const st = stats.data;
+/** Exams ahead: today's study time against what each one needs. */
+function Learning({ today }: { today: string }) {
+  const study = useStudy();
+  const sessions = study.data?.sessions ?? [];
+  const goals = (study.data?.goals ?? []).filter((g) => !g.passed_on).slice(0, 4);
   return (
     <Panel title={tr("Learning")} action={<More to="/education">{tr("Education")}</More>}>
-      {st && (
-        <div className="grid grid-cols-3 gap-2 text-center">
-          {[
-            [tr("pages this month"), Math.round(st.pages_month)],
-            [tr("courses this year"), st.courses_done_year],
-            [tr("books this year"), st.books_done_year],
-          ].map(([label, value]) => (
-            <div key={label} className="rounded-xl bg-muted/50 px-2 py-2">
-              <div className="text-lg font-semibold tabular-nums">{value}</div>
-              <div className="text-[11px] leading-tight text-muted-foreground">{label}</div>
-            </div>
-          ))}
-        </div>
-      )}
-      {resources.isPending ? (
+      {study.isPending ? (
         <Skeleton className="h-20" />
-      ) : !active.length ? (
+      ) : !goals.length ? (
         <p className="text-sm text-muted-foreground">
-          {tr("Nothing in progress.")}{" "}
+          {tr("No goals yet.")}{" "}
           <Link to="/education" className="text-primary hover:underline">
-            {tr("Pick a course or a book")}
+            {tr("Add an exam")}
           </Link>
         </p>
       ) : (
         <ul className="grid grid-cols-[minmax(0,1fr)] gap-3">
-          {active.map((r) => {
-            const Icon = kindOf(r.kind).icon;
+          {goals.map((g) => {
+            const p = goalProgress(g, sessions, today);
             return (
-              <li key={r.id} className="grid grid-cols-[minmax(0,1fr)] gap-1.5">
+              <li key={g.id} className="grid grid-cols-[minmax(0,1fr)] gap-1.5">
                 <div className="flex items-center gap-2 text-sm">
-                  <Icon className="size-4 shrink-0 text-muted-foreground" />
-                  <span className="min-w-0 flex-1 truncate font-medium">{r.title}</span>
+                  <ColorDot token={g.color} />
+                  <span className="min-w-0 flex-1 truncate font-medium">{g.title}</span>
                   <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
-                    {progressLabel(r)}
+                    {tr("today {0}", fmtMinutes(p.today))}
+                    {p.perDay !== null && ` / ${fmtMinutes(p.perDay)}`}
                   </span>
-                  <ProgressUpdate r={r} compact />
                 </div>
-                <ProgressBar r={r} />
+                {p.target !== null && <GoalBar total={p.total} target={p.target} color={g.color} />}
+                {p.daysLeft !== null && (
+                  <span className="text-xs text-muted-foreground">{examLabel(p.daysLeft)}</span>
+                )}
               </li>
             );
           })}
@@ -485,7 +478,7 @@ export function TodayPage() {
   const events = useEvents(start.toISOString(), addDays(start, 1).toISOString());
   const [draft, setDraft] = useState<Draft | null>(null);
   const s = summary.data;
-  const learn = useEducationStats(today).data;
+  const learn = useStudy().data?.sessions;
 
   const first = (me.data?.name ?? "").split(" ")[0];
   const habitsLeft = s ? s.habits_due - s.habits_done : 0;
@@ -559,14 +552,8 @@ export function TodayPage() {
               />
               <Stat
                 label={tr("Learning, week")}
-                value={learn ? `+${Math.round(learn.percent_week)}%` : "—"}
-                sub={
-                  !learn
-                    ? undefined
-                    : learn.pages_week
-                      ? tr("{0} pages", Math.round(learn.pages_week))
-                      : tr("{0} study days", learn.study_days_week)
-                }
+                value={learn ? fmtMinutes(minutesIn(learn, weekStart(today), today)) : "—"}
+                sub={learn && tr("today {0}", fmtMinutes(minutesIn(learn, today, today)))}
               />
               <Stat
                 label={tr("Due")}
@@ -587,7 +574,7 @@ export function TodayPage() {
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
         <div className="flex min-w-0 flex-col gap-5">
           <Agenda onNew={newEvent} onOpen={(e) => setDraft({ mode: "edit", event: e })} />
-          <Learning />
+          <Learning today={today} />
         </div>
         <div className="flex flex-col gap-5">
           <FocusTasks dueTasks={s?.tasks ?? []} doing={s?.doing ?? []} />

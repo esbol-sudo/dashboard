@@ -1,8 +1,8 @@
-"""Education: courses, books and other learning resources with their progress."""
+"""Education: exams to pass with the time spent on them, and learning resources."""
 
-from datetime import date
+from datetime import date, datetime
 
-from sqlalchemy import Date, Float, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import Date, DateTime, Float, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base, TimestampMixin
@@ -46,3 +46,42 @@ class LearningLog(Base):
     )
     day: Mapped[date] = mapped_column(Date)
     amount: Mapped[float] = mapped_column(Float, default=0)
+
+
+class StudyGoal(TimestampMixin, Base):
+    """An exam to pass."""
+
+    __tablename__ = "study_goals"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    title: Mapped[str] = mapped_column(String(200))
+    exam_on: Mapped[date | None] = mapped_column(Date)
+    target_hours: Mapped[float | None] = mapped_column(Float)  # planned preparation
+    color: Mapped[str] = mapped_column(String(20))
+    notes: Mapped[str | None] = mapped_column(Text)
+    passed_on: Mapped[date | None] = mapped_column(Date)
+
+
+class StudySession(TimestampMixin, Base):
+    __tablename__ = "study_sessions"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    goal_id: Mapped[int] = mapped_column(
+        ForeignKey("study_goals.id", ondelete="CASCADE"), index=True
+    )
+    day: Mapped[date] = mapped_column(Date)
+    minutes: Mapped[int] = mapped_column(Integer)
+    note: Mapped[str | None] = mapped_column(Text)
+
+
+class StudyTimer(Base):
+    """The stopwatch running now, one per user: it survives a closed tab."""
+
+    __tablename__ = "study_timers"
+
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    goal_id: Mapped[int] = mapped_column(ForeignKey("study_goals.id", ondelete="CASCADE"))
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
