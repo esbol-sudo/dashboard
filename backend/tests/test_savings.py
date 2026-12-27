@@ -13,6 +13,7 @@ async def test_savings(client, monkeypatch):
         )
     ).json()
     assert (a["title"], a["balance"], a["rate"]) == ("Kaspi Депозит", 1_000_000, 14.5)
+    assert a["currency"] == "USD"
     url = f"/finance/savings/{a['id']}"
 
     a = (await client.post(f"{url}/entries", json={"day": "2026-12-05", "amount": 200_000})).json()
@@ -32,8 +33,9 @@ async def test_savings(client, monkeypatch):
     a = (await client.delete(f"{url}/entries/{a['entries'][0]['id']}")).json()
     assert a["balance"] == 1_150_000
 
-    a = (await client.put(url, json={"title": "Kaspi", "rate": None})).json()
+    a = (await client.put(url, json={"title": "Kaspi", "rate": None, "currency": "KZT"})).json()
     assert (a["title"], a["rate"], a["target"], a["balance"]) == ("Kaspi", None, None, 1_150_000)
+    assert a["currency"] == "KZT"
 
     with monkeypatch.context() as m:
         m.setattr(settings, "allowed_email", "other@example.com")

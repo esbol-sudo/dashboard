@@ -2,7 +2,7 @@
 
 from datetime import date
 from decimal import Decimal
-from typing import Annotated
+from typing import Annotated, cast
 
 from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import AfterValidator, BaseModel, BeforeValidator, Field
@@ -13,7 +13,7 @@ from app.auth.deps import current_user
 from app.auth.models import User
 from app.db import get_session
 from app.modules.finance.models import SavingsAccount, SavingsEntry
-from app.modules.finance.router import Money
+from app.modules.finance.router import Currency, Money
 
 router = APIRouter(prefix="/finance/savings", tags=["finance"])
 
@@ -33,6 +33,7 @@ Signed = Annotated[Decimal, Field(max_digits=14, decimal_places=2)]
 class SavingsIn(BaseModel):
     title: Annotated[str, BeforeValidator(_strip), Field(min_length=1, max_length=200)]
     bank: Short = None
+    currency: Currency = "USD"
     rate: Annotated[Decimal | None, Field(ge=0, le=100, max_digits=5, decimal_places=2)] = None
     target: Money | None = None
     note: Annotated[str | None, Field(max_length=5000), AfterValidator(_blank_to_none)] = None
@@ -67,6 +68,7 @@ class SavingsOut(BaseModel):
     id: int
     title: str
     bank: str | None
+    currency: Currency
     rate: float | None
     target: float | None
     note: str | None
@@ -93,6 +95,7 @@ async def _out(db: AsyncSession, a: SavingsAccount) -> SavingsOut:
         id=a.id,
         title=a.title,
         bank=a.bank,
+        currency=cast(Currency, a.currency),
         rate=float(a.rate) if a.rate is not None else None,
         target=float(a.target) if a.target is not None else None,
         note=a.note,

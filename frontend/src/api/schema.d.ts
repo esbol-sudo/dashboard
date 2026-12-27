@@ -2985,6 +2985,12 @@ export interface components {
             title: string;
             /** Bank */
             bank?: string | null;
+            /**
+             * Currency
+             * @default USD
+             * @enum {string}
+             */
+            currency?: "KZT" | "USD" | "EUR" | "RUB";
             /** Rate */
             rate?: number | string | null;
             /** Target */
@@ -3789,6 +3795,12 @@ export interface components {
             title: string;
             /** Bank */
             bank?: string | null;
+            /**
+             * Currency
+             * @default USD
+             * @enum {string}
+             */
+            currency?: "KZT" | "USD" | "EUR" | "RUB";
             /** Rate */
             rate?: number | string | null;
             /** Target */
@@ -3804,6 +3816,11 @@ export interface components {
             title: string;
             /** Bank */
             bank: string | null;
+            /**
+             * Currency
+             * @enum {string}
+             */
+            currency: "KZT" | "USD" | "EUR" | "RUB";
             /** Rate */
             rate: number | null;
             /** Target */

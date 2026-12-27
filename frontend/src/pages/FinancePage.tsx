@@ -170,7 +170,7 @@ export function FinancePage() {
               <MonthsChart summary={s} />
             </CardContent>
           </Card>
-          <SavingsCard currency={s.currency} month={month} />
+          <SavingsCard month={month} />
         </div>
         <Card>
           <CardHeader>

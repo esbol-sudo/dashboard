@@ -22,7 +22,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { fmtDate, todayISO } from "@/lib/dates";
-import { fmtMoney, parseMoney } from "@/lib/money";
+import { CURRENCIES, fmtMoney, parseMoney } from "@/lib/money";
 import { tr } from "@/lib/i18n";
 
 /** "" → null, "14,5" → 14.5; undefined when it isn't a rate. */
@@ -46,6 +46,7 @@ export function SavingsDialog({
   const del = useDeleteSavings();
   const [title, setTitle] = useState(savings?.title ?? "");
   const [bank, setBank] = useState(savings?.bank ?? "");
+  const [cur, setCur] = useState<Currency>(savings?.currency ?? currency);
   const [rate, setRate] = useState(savings?.rate != null ? String(savings.rate) : "");
   const [target, setTarget] = useState(savings?.target ? String(savings.target) : "");
   const [balance, setBalance] = useState("");
@@ -63,6 +64,7 @@ export function SavingsDialog({
     const data = {
       title: title.trim(),
       bank: bank.trim() || null,
+      currency: cur,
       rate: rateValue ?? null,
       target: targetValue,
       note: note || null,
@@ -98,6 +100,16 @@ export function SavingsDialog({
               onChange={(e) => setTitle(e.target.value)}
             />
           </div>
+          <div className="grid gap-2">
+            <Label>{tr("Currency")}</Label>
+            <div className="flex flex-wrap gap-2" role="group" aria-label={tr("Currency")}>
+              {CURRENCIES.map((c) => (
+                <Pill key={c.value} active={cur === c.value} onClick={() => setCur(c.value)}>
+                  {c.label}
+                </Pill>
+              ))}
+            </div>
+          </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="grid gap-2">
               <Label htmlFor="s-bank">{tr("Bank")}</Label>
@@ -124,7 +136,7 @@ export function SavingsDialog({
           <div className="grid grid-cols-2 gap-3">
             {!savings && (
               <div className="grid gap-2">
-                <Label htmlFor="s-balance">{tr("Already there, {0}", currency)}</Label>
+                <Label htmlFor="s-balance">{tr("Already there, {0}", cur)}</Label>
                 <Input
                   id="s-balance"
                   inputMode="decimal"
@@ -136,7 +148,7 @@ export function SavingsDialog({
               </div>
             )}
             <div className="grid gap-2">
-              <Label htmlFor="s-target">{tr("Goal, {0}", currency)}</Label>
+              <Label htmlFor="s-target">{tr("Goal, {0}", cur)}</Label>
               <Input
                 id="s-target"
                 inputMode="decimal"
@@ -171,15 +183,8 @@ export function SavingsDialog({
 type Move = "in" | "out" | "balance";
 
 /** Put money in, take it out, or write down what the bank shows now (interest). */
-export function SavingsMoveDialog({
-  savings,
-  currency,
-  onClose,
-}: {
-  savings: Savings;
-  currency: Currency;
-  onClose: () => void;
-}) {
+export function SavingsMoveDialog({ savings, onClose }: { savings: Savings; onClose: () => void }) {
+  const currency = savings.currency;
   const move = useSavingsMove();
   const delEntry = useDeleteSavingsEntry();
   const [kind, setKind] = useState<Move>("in");

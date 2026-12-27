@@ -57,6 +57,7 @@ class SavingsAccount(TimestampMixin, Base):
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
     title: Mapped[str] = mapped_column(String(200))
     bank: Mapped[str | None] = mapped_column(String(100))
+    currency: Mapped[str] = mapped_column(String(3), server_default="USD")  # its own, not converted
     rate: Mapped[Decimal | None] = mapped_column(Numeric(5, 2))  # % a year
     target: Mapped[Decimal | None] = mapped_column(Numeric(14, 2))
     note: Mapped[str | None] = mapped_column(Text)

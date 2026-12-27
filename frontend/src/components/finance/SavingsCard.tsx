@@ -2,6 +2,7 @@ import { Plus } from "lucide-react";
 import { useState } from "react";
 
 import type { Currency, Savings } from "@/api/client";
+
 import { useSavings } from "@/api/finance";
 import { EmptyState } from "@/components/common";
 import { SavingsDialog, SavingsMoveDialog } from "@/components/finance/SavingsDialogs";
@@ -9,22 +10,34 @@ import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { fmtMonth } from "@/lib/dates";
-import { fmtMoney } from "@/lib/money";
+import { CURRENCIES, fmtMoney } from "@/lib/money";
 import { tr } from "@/lib/i18n";
+
+/** New deposits are in dollars unless you pick another currency. */
+const DEFAULT: Currency = "USD";
 
 type Open = { what: "edit"; item?: Savings } | { what: "move"; item: Savings } | null;
 
 /** Deposits and other savings: how many, how much in each, how much in all. */
-export function SavingsCard({ currency, month }: { currency: Currency; month: string }) {
+export function SavingsCard({ month }: { month: string }) {
   const savings = useSavings();
   const [open, setOpen] = useState<Open>(null);
-  const money = (v: number) => fmtMoney(v, currency);
   const list = savings.data ?? [];
-  const total = list.reduce((s, a) => s + a.balance, 0);
-  const inMonth = list
-    .flatMap((a) => a.entries)
-    .filter((e) => e.day.startsWith(month))
-    .reduce((s, e) => s + e.amount, 0);
+  // amounts in different currencies are never added together
+  const totals = CURRENCIES.map((c) => {
+    const of = list.filter((a) => a.currency === c.value);
+    return {
+      currency: c.value,
+      count: of.length,
+      total: of.reduce((s, a) => s + a.balance, 0),
+      inMonth: of
+        .flatMap((a) => a.entries)
+        .filter((e) => e.day.startsWith(month))
+        .reduce((s, e) => s + e.amount, 0),
+    };
+  })
+    .filter((t) => t.count)
+    .sort((a, b) => (a.currency === DEFAULT ? -1 : b.currency === DEFAULT ? 1 : 0));
   const current = open && list.find((a) => a.id === open.item?.id);
 
   return (
@@ -60,7 +73,16 @@ export function SavingsCard({ currency, month }: { currency: Currency; month: st
             <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
               <div>
                 <div className="text-xs text-muted-foreground">{tr("Saved in all")}</div>
-                <div className="text-2xl font-semibold tabular-nums">{money(total)}</div>
+                {totals.map((t, i) => (
+                  <div
+                    key={t.currency}
+                    className={
+                      i ? "font-medium tabular-nums" : "text-2xl font-semibold tabular-nums"
+                    }
+                  >
+                    {fmtMoney(t.total, t.currency)}
+                  </div>
+                ))}
               </div>
               <div className="flex gap-6 text-sm">
                 <div>
@@ -69,15 +91,18 @@ export function SavingsCard({ currency, month }: { currency: Currency; month: st
                 </div>
                 <div>
                   <div className="text-xs text-muted-foreground">{fmtMonth(month)}</div>
-                  <div className="font-medium tabular-nums">
-                    {inMonth > 0 ? "+" : inMonth < 0 ? "−" : ""}
-                    {money(Math.abs(inMonth))}
-                  </div>
+                  {totals.map((t) => (
+                    <div key={t.currency} className="font-medium tabular-nums">
+                      {t.inMonth > 0 ? "+" : t.inMonth < 0 ? "−" : ""}
+                      {fmtMoney(Math.abs(t.inMonth), t.currency)}
+                    </div>
+                  ))}
                 </div>
               </div>
             </div>
             <ul className="divide-y border-t">
               {list.map((a) => {
+                const money = (v: number) => fmtMoney(v, a.currency);
                 const share = a.target ? Math.min(a.balance / a.target, 1) : null;
                 const meta = [
                   a.bank,
@@ -137,12 +162,12 @@ export function SavingsCard({ currency, month }: { currency: Currency; month: st
       {open?.what === "edit" && (
         <SavingsDialog
           savings={current ?? undefined}
-          currency={currency}
+          currency={DEFAULT}
           onClose={() => setOpen(null)}
         />
       )}
       {open?.what === "move" && current && (
-        <SavingsMoveDialog savings={current} currency={currency} onClose={() => setOpen(null)} />
+        <SavingsMoveDialog savings={current} onClose={() => setOpen(null)} />
       )}
     </Card>
   );
