@@ -21,7 +21,13 @@ from app.modules.education.models import (
     StudySession,
     StudyTimer,
 )
-from app.modules.finance.models import FinanceSettings, Transaction, WishItem
+from app.modules.finance.models import (
+    FinanceSettings,
+    SavingsAccount,
+    SavingsEntry,
+    Transaction,
+    WishItem,
+)
 from app.modules.google.models import GoogleAccount
 from app.modules.health.models import HealthFile, HealthRecord, WeightEntry, Workout
 from app.modules.interviews.models import CandidateProfile, InterviewProcess, InterviewRound
@@ -77,6 +83,8 @@ __all__ = [
     "QuickTodo",
     "PushSent",
     "PushSubscription",
+    "SavingsAccount",
+    "SavingsEntry",
     "Script",
     "StudyGoal",
     "StudySession",

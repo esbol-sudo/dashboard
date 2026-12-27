@@ -17,6 +17,7 @@ from app.modules.dashboard.router import router as dashboard_router
 from app.modules.education.router import router as education_router
 from app.modules.education.study import router as study_router
 from app.modules.finance.router import router as finance_router
+from app.modules.finance.savings import router as savings_router
 from app.modules.google.router import router as google_router
 from app.modules.health.router import router as health_router
 from app.modules.interviews.router import router as interviews_router
@@ -62,6 +63,7 @@ for r in (
     study_router,
     health_router,
     finance_router,
+    savings_router,
     islam_router,
     prayer_router,
     scripts_router,

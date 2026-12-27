@@ -6,6 +6,7 @@ import { useFinanceSummary, useSetCurrency, useTransactions, useWishes } from "@
 import { EmptyState, PageHeader, StatTile } from "@/components/common";
 import { BuyDialog, TransactionDialog, WishDialog } from "@/components/finance/FinanceDialogs";
 import { MonthsChart } from "@/components/finance/MonthsChart";
+import { SavingsCard } from "@/components/finance/SavingsCard";
 import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -160,14 +161,17 @@ export function FinancePage() {
       </div>
 
       <div className="grid items-start gap-6 lg:grid-cols-[3fr_2fr]">
-        <Card>
-          <CardHeader>
-            <CardTitle>{tr("By month")}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <MonthsChart summary={s} />
-          </CardContent>
-        </Card>
+        <div className="flex min-w-0 flex-col gap-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>{tr("By month")}</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <MonthsChart summary={s} />
+            </CardContent>
+          </Card>
+          <SavingsCard currency={s.currency} month={month} />
+        </div>
         <Card>
           <CardHeader>
             <CardTitle>{tr("Where it went")}</CardTitle>

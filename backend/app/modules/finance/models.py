@@ -46,3 +46,31 @@ class WishItem(TimestampMixin, Base):
         ForeignKey("finance_transactions.id", ondelete="SET NULL"),
         unique=True,
     )
+
+
+class SavingsAccount(TimestampMixin, Base):
+    """A deposit or any other pot of savings. Its balance is the sum of its entries."""
+
+    __tablename__ = "finance_savings"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    title: Mapped[str] = mapped_column(String(200))
+    bank: Mapped[str | None] = mapped_column(String(100))
+    rate: Mapped[Decimal | None] = mapped_column(Numeric(5, 2))  # % a year
+    target: Mapped[Decimal | None] = mapped_column(Numeric(14, 2))
+    note: Mapped[str | None] = mapped_column(Text)
+
+
+class SavingsEntry(TimestampMixin, Base):
+    """Money put in (positive) or taken out (negative), interest included."""
+
+    __tablename__ = "finance_savings_entries"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    account_id: Mapped[int] = mapped_column(
+        ForeignKey("finance_savings.id", ondelete="CASCADE"), index=True
+    )
+    day: Mapped[date] = mapped_column(Date)
+    amount: Mapped[Decimal] = mapped_column(Numeric(14, 2))
+    note: Mapped[str | None] = mapped_column(String(300))

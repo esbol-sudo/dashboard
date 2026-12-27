@@ -927,6 +927,41 @@ export const ru = {
   "Search scripts": "Поиск шаблонов",
   "No scripts match your search.": "Шаблонов не найдено.",
   "No scripts here.": "Шаблонов здесь нет.",
+  // savings
+  Savings: "Накопления",
+  "Add a deposit": "Добавить вклад",
+  "Add your deposits to see how much you have saved.":
+    "Добавь свои вклады, чтобы видеть, сколько уже накоплено.",
+  "A bank deposit, a savings account or cash you put aside.":
+    "Банковский депозит, накопительный счёт или наличные, которые откладываешь.",
+  "Already there, {0}": "Уже лежит, {0}",
+  "Balance now": "Остаток сейчас",
+  "Balance, {0}": "Остаток, {0}",
+  Bank: "Банк",
+  "Couldn't load your savings.": "Не удалось загрузить накопления.",
+  "Delete this entry": "Удалить запись",
+  "Delete “{0}” and its whole history?": "Удалить «{0}» вместе со всей историей?",
+  "Deposit for a flat": "Депозит на квартиру",
+  Deposits: "Вкладов",
+  "Edit savings": "Изменить вклад",
+  "Enter what the bank shows. The difference is saved as interest.":
+    "Впиши сумму, которую показывает банк. Разница запишется как проценты.",
+  "Goal, {0}": "Цель, {0}",
+  "History: {0}": "История: {0}",
+  "Interest or correction": "Проценты или поправка",
+  "New deposit": "Новый вклад",
+  "Now: {0}": "Сейчас: {0}",
+  "Put in": "Пополнение",
+  "Took out": "Снятие",
+  "Rate, % a year": "Ставка, % годовых",
+  "Saved in all": "Всего накоплено",
+  "There isn't that much in the account": "На вкладе нет столько денег",
+  "Top up": "Пополнить",
+  "Top up {0}": "Пополнить «{0}»",
+  "What happened": "Что произошло",
+  "goal {0}": "цель {0}",
+  optional: "необязательно",
+  "{0}% a year": "{0}% годовых",
 } satisfies Record<string, string>;
 
 export type Text = keyof typeof ru;

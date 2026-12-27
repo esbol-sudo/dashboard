@@ -1057,6 +1057,93 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/finance/savings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Savings */
+        get: operations["list_savings_finance_savings_get"];
+        put?: never;
+        /** Create Account */
+        post: operations["create_account_finance_savings_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/finance/savings/{account_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Account */
+        put: operations["update_account_finance_savings__account_id__put"];
+        post?: never;
+        /** Delete Account */
+        delete: operations["delete_account_finance_savings__account_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/finance/savings/{account_id}/entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Entry */
+        post: operations["add_entry_finance_savings__account_id__entries_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/finance/savings/{account_id}/balance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set Balance */
+        put: operations["set_balance_finance_savings__account_id__balance_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/finance/savings/{account_id}/entries/{entry_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Entry */
+        delete: operations["delete_entry_finance_savings__account_id__entries__entry_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/islam/dhikrs": {
         parameters: {
             query?: never;
@@ -2892,6 +2979,29 @@ export interface components {
             /** Index */
             index: number;
         };
+        /** NewSavingsIn */
+        NewSavingsIn: {
+            /** Title */
+            title: string;
+            /** Bank */
+            bank?: string | null;
+            /** Rate */
+            rate?: number | string | null;
+            /** Target */
+            target?: number | string | null;
+            /** Note */
+            note?: string | null;
+            /**
+             * Balance
+             * @default 0
+             */
+            balance?: number | string;
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+        };
         /** PeriodIn */
         PeriodIn: {
             /**
@@ -3633,6 +3743,77 @@ export interface components {
             status: "saved" | "learning" | "memorized";
             /** Note */
             note: string | null;
+        };
+        /**
+         * SavingsBalanceIn
+         * @description What is in the account now; the difference is recorded as interest or a correction.
+         */
+        SavingsBalanceIn: {
+            /** Balance */
+            balance: number | string;
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+        };
+        /** SavingsEntryIn */
+        SavingsEntryIn: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Amount */
+            amount: number | string;
+            /** Note */
+            note?: string | null;
+        };
+        /** SavingsEntryOut */
+        SavingsEntryOut: {
+            /** Id */
+            id: number;
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Amount */
+            amount: number;
+            /** Note */
+            note: string | null;
+        };
+        /** SavingsIn */
+        SavingsIn: {
+            /** Title */
+            title: string;
+            /** Bank */
+            bank?: string | null;
+            /** Rate */
+            rate?: number | string | null;
+            /** Target */
+            target?: number | string | null;
+            /** Note */
+            note?: string | null;
+        };
+        /** SavingsOut */
+        SavingsOut: {
+            /** Id */
+            id: number;
+            /** Title */
+            title: string;
+            /** Bank */
+            bank: string | null;
+            /** Rate */
+            rate: number | null;
+            /** Target */
+            target: number | null;
+            /** Note */
+            note: string | null;
+            /** Balance */
+            balance: number;
+            /** Entries */
+            entries: components["schemas"]["SavingsEntryOut"][];
         };
         /** ScriptIn */
         ScriptIn: {
@@ -6697,6 +6878,225 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WishOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_savings_finance_savings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavingsOut"][];
+                };
+            };
+        };
+    };
+    create_account_finance_savings_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewSavingsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavingsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_account_finance_savings__account_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SavingsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavingsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_account_finance_savings__account_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_entry_finance_savings__account_id__entries_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SavingsEntryIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavingsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_balance_finance_savings__account_id__balance_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SavingsBalanceIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavingsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_entry_finance_savings__account_id__entries__entry_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account_id: number;
+                entry_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavingsOut"];
                 };
             };
             /** @description Validation Error */
