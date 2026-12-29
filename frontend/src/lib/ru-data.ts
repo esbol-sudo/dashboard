@@ -79,6 +79,8 @@ export const ruData: Record<string, string> = {
 
   // server messages
   "Not found": "Не найдено",
+  "That is more than is left to pay": "Это больше, чем осталось выплатить",
+  "Write something": "Напиши хоть что-нибудь",
   "There isn't that much in the account": "На вкладе нет столько денег",
   "The amount can't be zero": "Сумма не может быть нулём",
   "Question not found": "Вопрос не найден",

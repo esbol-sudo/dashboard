@@ -5,6 +5,7 @@ import type { Currency, Transaction, TransactionKind, Wish } from "@/api/client"
 import { useFinanceSummary, useSetCurrency, useTransactions, useWishes } from "@/api/finance";
 import { EmptyState, PageHeader, StatTile } from "@/components/common";
 import { BuyDialog, TransactionDialog, WishDialog } from "@/components/finance/FinanceDialogs";
+import { DebtsCard } from "@/components/finance/DebtsCard";
 import { MonthsChart } from "@/components/finance/MonthsChart";
 import { SavingsCard } from "@/components/finance/SavingsCard";
 import { Button } from "@/components/ui/button";
@@ -171,6 +172,7 @@ export function FinancePage() {
             </CardContent>
           </Card>
           <SavingsCard month={month} />
+          <DebtsCard currency={s.currency} />
         </div>
         <Card>
           <CardHeader>

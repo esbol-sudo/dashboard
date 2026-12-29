@@ -17,13 +17,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { isIOS, isStandalone, pushSupported } from "@/lib/push";
@@ -33,7 +26,6 @@ import { tr } from "@/lib/i18n";
 
 const TOGGLES: { key: keyof PushPrefs; label: string; hint: string }[] = [
   { key: "timer", label: tr("Focus timer"), hint: tr("when a focus block or break ends") },
-  { key: "calendar", label: tr("Calendar"), hint: tr("before events start") },
   { key: "morning", label: tr("Morning summary"), hint: tr("8:00: tasks due today") },
   { key: "habits", label: tr("Habits"), hint: tr("20:00 if some habits are still open") },
 ];
@@ -140,26 +132,6 @@ export function NotificationsDialog({
                     />
                   </label>
                 ))}
-                {prefs.calendar && (
-                  <div className="flex items-center justify-between gap-3 text-sm">
-                    <span className="text-muted-foreground">{tr("Remind before events")}</span>
-                    <Select
-                      value={String(prefs.calendar_minutes)}
-                      onValueChange={(v) => setPref({ calendar_minutes: Number(v) })}
-                    >
-                      <SelectTrigger className="w-32">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {[5, 10, 15, 30, 60].map((m) => (
-                          <SelectItem key={m} value={String(m)}>
-                            {tr("{0} min", m)}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                )}
               </div>
             )}
             <RemindersSection />

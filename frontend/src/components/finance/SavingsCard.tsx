@@ -16,6 +16,8 @@ import { tr } from "@/lib/i18n";
 /** New deposits are in dollars unless you pick another currency. */
 const DEFAULT: Currency = "USD";
 
+const GREEN = "var(--series-green)";
+
 type Open = { what: "edit"; item?: Savings } | { what: "move"; item: Savings } | null;
 
 /** Deposits and other savings: how many, how much in each, how much in all. */
@@ -41,7 +43,13 @@ export function SavingsCard({ month }: { month: string }) {
   const current = open && list.find((a) => a.id === open.item?.id);
 
   return (
-    <Card>
+    <Card
+      style={
+        list.length
+          ? { borderColor: `color-mix(in oklab, ${GREEN} 35%, var(--border))` }
+          : undefined
+      }
+    >
       <CardHeader>
         <CardTitle>{tr("Savings")}</CardTitle>
         <CardAction>
@@ -79,6 +87,7 @@ export function SavingsCard({ month }: { month: string }) {
                     className={
                       i ? "font-medium tabular-nums" : "text-2xl font-semibold tabular-nums"
                     }
+                    style={{ color: GREEN }}
                   >
                     {fmtMoney(t.total, t.currency)}
                   </div>
@@ -119,7 +128,10 @@ export function SavingsCard({ month }: { month: string }) {
                     >
                       <div className="flex justify-between gap-3">
                         <span className="truncate font-medium">{a.title}</span>
-                        <span className="shrink-0 font-medium tabular-nums">
+                        <span
+                          className="shrink-0 font-medium tabular-nums"
+                          style={{ color: GREEN }}
+                        >
                           {money(a.balance)}
                         </span>
                       </div>

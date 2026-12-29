@@ -1,10 +1,8 @@
 import { Link } from "@tanstack/react-router";
-import { addDays, differenceInMinutes, parseISO, startOfDay } from "date-fns";
-import { AlertCircle, ArrowRight, Check, Flame, Plus, Video } from "lucide-react";
-import { useMemo, useState, type ReactNode } from "react";
+import { AlertCircle, ArrowRight, Check, Flame } from "lucide-react";
+import { useState, type ReactNode } from "react";
 
-import { calColor, useCalendars, useEvents } from "@/api/calendar";
-import type { GEvent, TodayTask } from "@/api/client";
+import type { TodayTask } from "@/api/client";
 import {
   useCompleteTask,
   useEntries,
@@ -14,8 +12,7 @@ import {
   useToggleCheck,
 } from "@/api/dashboard";
 import { useStudy } from "@/api/education";
-import { EventDialog, type Draft } from "@/components/calendar/EventDialog";
-import { fmtRange } from "@/components/calendar/eventUtils";
+import { useNotes } from "@/api/notes";
 import { ColorDot } from "@/components/common";
 import { GoalBar } from "@/components/education/GoalBar";
 import {
@@ -26,8 +23,8 @@ import {
   weekStart,
 } from "@/components/education/study";
 import { ProjectTag } from "@/components/kanban/ProjectTag";
+import { host, kindOf, paper } from "@/components/notes/kinds";
 import { MetricQuickInput } from "@/components/metrics/MetricQuickInput";
-import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useMe } from "@/lib/auth";
 import { seriesVar } from "@/lib/colors";
@@ -120,135 +117,68 @@ function Stat({ label, value, sub }: { label: string; value: ReactNode; sub?: Re
   );
 }
 
-function Agenda({ onNew, onOpen }: { onNew: () => void; onOpen: (e: GEvent) => void }) {
-  const now = useNow();
-  const start = startOfDay(now);
-  const events = useEvents(start.toISOString(), addDays(start, 1).toISOString());
-  const list = events.data ?? [];
-  const allDay = list.filter((e) => e.all_day);
-  const timed = list.filter((e) => !e.all_day);
-  const nextIdx = timed.findIndex((e) => parseISO(e.end) > now);
+/** Pinned notes and what must not be forgotten, with a quick way to add one. */
+function NotesPanel() {
+  const notes = useNotes();
+  const today = todayISO();
+  const all = notes.data ?? [];
+  const remember = all
+    .filter((n) => n.kind === "remember" && !n.done)
+    .sort((a, b) => (a.remind_on ?? "9999").localeCompare(b.remind_on ?? "9999"));
+  const pinned = all.filter((n) => n.pinned && !(n.kind === "remember" && !n.done));
+  const rows = [...remember, ...pinned].slice(0, 6);
 
   return (
-    <Panel
-      title={tr("Schedule")}
-      action={
-        <div className="flex items-center gap-2">
-          <Button size="icon-xs" variant="ghost" aria-label={tr("New event")} onClick={onNew}>
-            <Plus />
-          </Button>
-          <More to="/calendar">{tr("Calendar")}</More>
-        </div>
-      }
-    >
-      {events.isPending ? (
-        <Skeleton className="h-40" />
-      ) : !list.length ? (
-        <button
-          type="button"
-          onClick={onNew}
-          className="flex flex-col items-center gap-1 rounded-xl border border-dashed py-10 text-sm text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
+    <Panel title={tr("Notes")} action={<More to="/notes">{tr("All notes")}</More>}>
+      {notes.isPending ? (
+        <Skeleton className="h-32" />
+      ) : !rows.length ? (
+        <Link
+          to="/notes"
+          className="flex flex-col items-center gap-1 rounded-xl border border-dashed py-8 text-sm text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
         >
-          <span>{tr("Nothing scheduled today.")}</span>
-          <span className="text-xs">{tr("Plan a focus block →")}</span>
-        </button>
+          <span>{tr("Nothing pinned and nothing to remember.")}</span>
+          <span className="text-xs">{tr("Write down an idea →")}</span>
+        </Link>
       ) : (
-        <div className="flex flex-col gap-2">
-          {allDay.map((e) => (
-            <button
-              key={e.id}
-              type="button"
-              onClick={() => onOpen(e)}
-              className="truncate rounded-lg px-3 py-1.5 text-left text-sm font-medium"
-              style={{ background: `color-mix(in oklab, ${calColor(e.color)} 18%, var(--card))` }}
-            >
-              {e.title} <span className="font-normal text-muted-foreground">{tr("· all day")}</span>
-            </button>
-          ))}
-          <ol className="relative flex flex-col">
-            {timed.map((e, i) => {
-              const s = parseISO(e.start);
-              const en = parseISO(e.end);
-              const past = en <= now;
-              const live = s <= now && now < en;
-              const c = calColor(e.color);
-              const gap = i > 0 ? differenceInMinutes(s, parseISO(timed[i - 1].end)) : 0;
-              return (
-                <li key={e.id}>
-                  {i === nextIdx && !live && (
-                    <div
-                      className="flex items-center gap-2 py-1 pl-[3.6rem]"
-                      aria-label={tr("Now")}
-                    >
-                      <span className="size-1.5 rounded-full bg-[var(--series-red)]" />
-                      <span className="h-px flex-1 bg-[var(--series-red)]/60" />
-                      <span className="text-[10px] font-medium text-[var(--series-red)] tabular-nums">
-                        {format(now, "h:mm")}
-                      </span>
-                    </div>
-                  )}
-                  {gap >= 45 && i !== nextIdx && (
-                    <div className="py-0.5 pl-[3.6rem] text-[11px] text-muted-foreground/70">
-                      {tr(
-                        "{0}{1}free",
-                        Math.floor(gap / 60) ? `${tr("{0}h", Math.floor(gap / 60))} ` : "",
-                        gap % 60 ? `${tr("{0}m", gap % 60)} ` : "",
-                      )}
-                    </div>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => onOpen(e)}
-                    className={cn(
-                      "group flex w-full items-stretch gap-3 rounded-xl p-1.5 text-left transition-colors hover:bg-muted/60",
-                      past && "opacity-50",
-                    )}
-                  >
-                    <span className="w-12 shrink-0 pt-1 text-right text-xs text-muted-foreground tabular-nums">
-                      {format(s, "h:mm")}
-                      <span className="block text-[10px]">{format(s, "a")}</span>
+        <ul className="grid gap-2 sm:grid-cols-2">
+          {rows.map((n) => {
+            const k = kindOf(n.kind);
+            const late = n.remind_on && n.remind_on < today;
+            return (
+              <li key={n.id}>
+                <Link
+                  to="/notes"
+                  className="flex h-full items-start gap-2 rounded-xl border p-3 text-sm transition-transform hover:-translate-y-0.5"
+                  style={{
+                    background: paper(n.color, 16),
+                    borderColor: `color-mix(in oklab, var(--series-${n.color}) 30%, var(--border))`,
+                  }}
+                >
+                  <k.icon
+                    className="mt-0.5 size-4 shrink-0"
+                    style={{ color: `var(--series-${n.color})` }}
+                  />
+                  <span className="min-w-0 flex-1">
+                    <span className="line-clamp-2 font-medium">
+                      {n.title ?? n.body ?? (n.url && host(n.url))}
                     </span>
-                    <span
-                      className={cn(
-                        "flex min-w-0 flex-1 flex-col rounded-lg border-l-[3px] px-3 py-2",
-                        live && "ring-1 ring-primary/30",
-                      )}
-                      style={{
-                        borderLeftColor: c,
-                        background: `color-mix(in oklab, ${c} ${live ? 18 : 10}%, var(--card))`,
-                      }}
-                    >
-                      <span className="flex items-center gap-2">
-                        <span className="truncate text-sm font-medium">{e.title}</span>
-                        {live && (
-                          <span className="rounded-full bg-primary px-1.5 text-[10px] font-semibold text-primary-foreground">
-                            {tr("NOW")}
-                          </span>
+                    {n.remind_on && (
+                      <span
+                        className={cn(
+                          "text-xs",
+                          late ? "font-medium text-destructive" : "text-muted-foreground",
                         )}
-                      </span>
-                      <span className="text-xs text-muted-foreground tabular-nums">
-                        {fmtRange(s, en)}
-                        {e.location && ` · ${e.location}`}
-                      </span>
-                    </span>
-                    {e.meet_url && !past && (
-                      <a
-                        href={e.meet_url}
-                        target="_blank"
-                        rel="noreferrer"
-                        onClick={(ev) => ev.stopPropagation()}
-                        aria-label={tr("Join video call")}
-                        className="flex items-center self-center rounded-lg p-2 text-primary hover:bg-primary/10"
                       >
-                        <Video className="size-4" />
-                      </a>
+                        {n.remind_on === today ? tr("today") : fmtDay(n.remind_on)}
+                      </span>
                     )}
-                  </button>
-                </li>
-              );
-            })}
-          </ol>
-        </div>
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
       )}
     </Panel>
   );
@@ -473,10 +403,6 @@ export function TodayPage() {
   const today = todayISO();
   const me = useMe();
   const summary = useToday(today);
-  const cals = useCalendars();
-  const start = useMemo(() => startOfDay(now), [now]);
-  const events = useEvents(start.toISOString(), addDays(start, 1).toISOString());
-  const [draft, setDraft] = useState<Draft | null>(null);
   const s = summary.data;
   const learn = useStudy().data?.sessions;
 
@@ -485,16 +411,7 @@ export function TodayPage() {
   const progress = s
     ? (s.habits_done + s.metrics_logged) / Math.max(1, s.habits_due + s.metrics_total)
     : 0;
-  const upcoming = (events.data ?? []).filter((e) => !e.all_day && parseISO(e.end) > now);
-  const next = upcoming[0];
   const overdue = s?.tasks.filter((t) => t.overdue).length ?? 0;
-
-  const newEvent = () => {
-    const st = new Date(now);
-    st.setMinutes(0, 0, 0);
-    st.setHours(st.getHours() + 1);
-    setDraft({ mode: "new", start: st, end: new Date(st.getTime() + 3600_000), allDay: false });
-  };
 
   return (
     <div className="flex flex-col gap-5">
@@ -516,12 +433,9 @@ export function TodayPage() {
               {first && `, ${first}`}
             </h1>
             <p className="mt-2 text-sm text-muted-foreground">
-              {next
-                ? parseISO(next.start) <= now
-                  ? tr("Now: {0}, until {1}.", next.title, format(parseISO(next.end), "h:mm a"))
-                  : tr("Next: {0} at {1}.", next.title, format(parseISO(next.start), "h:mm a"))
-                : tr("No more events today.")}
-              {s && s.tasks.length > 0 && ` ${tr("{0} {0|task|tasks} due.", s.tasks.length)}`}
+              {s && s.tasks.length > 0
+                ? tr("{0} {0|task|tasks} due.", s.tasks.length)
+                : tr("Nothing due today.")}
             </p>
           </div>
           <div className="flex items-center gap-6">
@@ -573,7 +487,7 @@ export function TodayPage() {
 
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
         <div className="flex min-w-0 flex-col gap-5">
-          <Agenda onNew={newEvent} onOpen={(e) => setDraft({ mode: "edit", event: e })} />
+          <NotesPanel />
           <Learning today={today} />
         </div>
         <div className="flex flex-col gap-5">
@@ -582,15 +496,6 @@ export function TodayPage() {
           <Metrics />
         </div>
       </div>
-
-      {draft && cals.data && (
-        <EventDialog
-          key={draft.mode === "edit" ? draft.event.id : "new"}
-          draft={draft}
-          calendars={cals.data}
-          onClose={() => setDraft(null)}
-        />
-      )}
     </div>
   );
 }

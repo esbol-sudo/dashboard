@@ -22,6 +22,8 @@ from app.modules.education.models import (
     StudyTimer,
 )
 from app.modules.finance.models import (
+    Debt,
+    DebtPayment,
     FinanceSettings,
     SavingsAccount,
     SavingsEntry,
@@ -43,6 +45,7 @@ from app.modules.islam.models import (
     SavedAyah,
 )
 from app.modules.mcp.models import ApiToken
+from app.modules.notes.models import Note
 from app.modules.prep.models import PrepProgress
 from app.modules.push.models import AppSecret, PushPrefs, PushSent, PushSubscription, Reminder
 from app.modules.scripts.models import Script
@@ -83,6 +86,9 @@ __all__ = [
     "QuickTodo",
     "PushSent",
     "PushSubscription",
+    "Debt",
+    "DebtPayment",
+    "Note",
     "SavingsAccount",
     "SavingsEntry",
     "Script",

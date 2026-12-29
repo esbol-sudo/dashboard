@@ -3,13 +3,13 @@ import { createRootRoute, createRoute, createRouter, redirect } from "@tanstack/
 import { ISLAM_TABS, type IslamTab } from "@/components/islam/tabs";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { ApplicationsPage } from "@/pages/ApplicationsPage";
-import { CalendarPage } from "@/pages/CalendarPage";
 import { EducationPage } from "@/pages/EducationPage";
 import { FinancePage } from "@/pages/FinancePage";
 import { HabitsPage } from "@/pages/HabitsPage";
 import { HealthPage } from "@/pages/HealthPage";
 import { InterviewsPage } from "@/pages/InterviewsPage";
 import { IslamPage } from "@/pages/IslamPage";
+import { NotesPage } from "@/pages/NotesPage";
 import { PrepPage } from "@/pages/PrepPage";
 import { ScriptsPage } from "@/pages/ScriptsPage";
 import { BoardPage, ProjectsPage } from "@/pages/TasksPage";
@@ -54,9 +54,20 @@ const moved = (path: string, hash?: string) =>
     },
   });
 
+// The calendar was removed; old links land on Notes
+const gone = (path: string, to: string) =>
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path,
+    beforeLoad: () => {
+      throw redirect({ to });
+    },
+  });
+
 const routeTree = rootRoute.addChildren([
   page("/", TodayPage),
-  page("/calendar", CalendarPage),
+  page("/notes", NotesPage),
+  gone("/calendar", "/notes"),
   moved("/metrics"),
   page("/habits", HabitsPage),
   page("/tasks", ProjectsPage),

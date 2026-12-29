@@ -56,7 +56,7 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
   );
 }
 
-const WIDE_PAGES = new Set(["/tasks", "/calendar", "/interviews"]);
+const WIDE_PAGES = new Set(["/tasks", "/interviews"]);
 const isWide = (path: string) => WIDE_PAGES.has(path) || path.startsWith("/tasks/");
 
 function Brand() {

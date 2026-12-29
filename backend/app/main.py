@@ -16,6 +16,7 @@ from app.modules.calendar.router import router as calendar_router
 from app.modules.dashboard.router import router as dashboard_router
 from app.modules.education.router import router as education_router
 from app.modules.education.study import router as study_router
+from app.modules.finance.debts import router as debts_router
 from app.modules.finance.router import router as finance_router
 from app.modules.finance.savings import router as savings_router
 from app.modules.google.router import router as google_router
@@ -25,6 +26,7 @@ from app.modules.islam.prayer import router as prayer_router
 from app.modules.islam.router import router as islam_router
 from app.modules.mcp import server as mcp_server
 from app.modules.mcp.tokens import router as tokens_router
+from app.modules.notes.router import router as notes_router
 from app.modules.prep.router import router as prep_router
 from app.modules.push.reminders import router as reminders_router
 from app.modules.push.router import router as push_router
@@ -64,6 +66,8 @@ for r in (
     health_router,
     finance_router,
     savings_router,
+    debts_router,
+    notes_router,
     islam_router,
     prayer_router,
     scripts_router,

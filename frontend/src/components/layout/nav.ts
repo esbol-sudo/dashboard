@@ -1,7 +1,6 @@
 import {
   BookOpenCheck,
   Briefcase,
-  CalendarDays,
   ClipboardList,
   Flame,
   GraduationCap,
@@ -9,6 +8,7 @@ import {
   ListTodo,
   MoonStar,
   MessageSquareText,
+  NotebookPen,
   Sun,
   Wallet,
 } from "lucide-react";
@@ -19,7 +19,7 @@ export const NAV_GROUPS = [
     label: tr("Personal"),
     items: [
       { to: "/", label: tr("Today"), icon: Sun },
-      { to: "/calendar", label: tr("Calendar"), icon: CalendarDays },
+      { to: "/notes", label: tr("Notes"), icon: NotebookPen },
       { to: "/habits", label: tr("Habits & metrics"), icon: Flame },
       { to: "/tasks", label: tr("Projects"), icon: ListTodo },
       { to: "/education", label: tr("Education"), icon: BookOpenCheck },

@@ -5,6 +5,7 @@ import {
   unwrap,
   type BuyIn,
   type Currency,
+  type DebtIn,
   type NewSavingsIn,
   type SavingsEntryIn,
   type SavingsIn,
@@ -18,6 +19,7 @@ const fk = {
   transactions: (month: string) => ["finance", "transactions", month] as const,
   wishes: ["finance", "wishes"] as const,
   savings: ["finance", "savings"] as const,
+  debts: ["finance", "debts"] as const,
 };
 
 export function useFinanceSummary(month: string) {
@@ -199,6 +201,88 @@ export function useDeleteSavingsEntry() {
       unwrap(
         await api.DELETE("/finance/savings/{account_id}/entries/{entry_id}", {
           params: { path: { account_id: id, entry_id: entry } },
+        }),
+      ),
+    onSuccess: refresh,
+  });
+}
+
+export function useDebts() {
+  return useQuery({
+    queryKey: fk.debts,
+    queryFn: async () => unwrap(await api.GET("/finance/debts")),
+  });
+}
+
+export function useSaveDebt() {
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: async ({ id, data }: { id?: number; data: DebtIn }) =>
+      id
+        ? unwrap(
+            await api.PUT("/finance/debts/{debt_id}", {
+              params: { path: { debt_id: id } },
+              body: data,
+            }),
+          )
+        : unwrap(await api.POST("/finance/debts", { body: data })),
+    onSuccess: refresh,
+  });
+}
+
+export function useDeleteDebt() {
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: async (id: number) =>
+      unwrap(await api.DELETE("/finance/debts/{debt_id}", { params: { path: { debt_id: id } } })),
+    onSuccess: refresh,
+  });
+}
+
+/** A payment on a debt, and optionally the same amount as an expense. */
+export function usePayDebt() {
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: async ({
+      id,
+      data,
+      expense,
+    }: {
+      id: number;
+      data: { day: string; amount: number; note: string | null };
+      expense?: string; // category
+    }) => {
+      const out = unwrap(
+        await api.POST("/finance/debts/{debt_id}/payments", {
+          params: { path: { debt_id: id } },
+          body: data,
+        }),
+      );
+      if (expense)
+        unwrap(
+          await api.POST("/finance/transactions", {
+            body: {
+              kind: "expense",
+              amount: data.amount,
+              day: data.day,
+              category: expense,
+              note: data.note ?? out.title,
+            },
+          }),
+        );
+      return out;
+    },
+    onSuccess: refresh,
+  });
+}
+
+export function useDeleteDebtPayment() {
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: async ({ id, payment }: { id: number; payment: number }) =>
+      unwrap(
+        await api.DELETE("/finance/debts/{debt_id}/payments/{payment_id}", {
+          params: { path: { debt_id: id, payment_id: payment } },
         }),
       ),
     onSuccess: refresh,
