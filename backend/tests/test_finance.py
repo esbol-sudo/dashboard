@@ -29,6 +29,10 @@ async def test_months_and_categories(client):
         {"category": "Food", "amount": 3000.3},
     ]
     assert s["categories"]["expense"][0] == "Food"
+    # the balance is all-time, the same whichever month is open
+    assert s["balance"] == 487299.7
+    old = (await client.get("/finance/summary", params={"month": "2020-01"})).json()
+    assert old["balance"] == 487299.7
     rows = (await client.get("/finance/transactions", params={"month": "2027-01"})).json()
     assert [r["day"] for r in rows] == ["2027-01-31", "2027-01-15", "2027-01-05", "2027-01-01"]
 

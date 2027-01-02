@@ -6,7 +6,7 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from pydantic import BaseModel, Field, HttpUrl, field_validator
-from sqlalchemy import func, select
+from sqlalchemy import case, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -97,6 +97,7 @@ class FinanceSummary(BaseModel):
     income_by_category: list[CategoryTotal]
     categories: dict[Kind, list[str]]  # ever used, most frequent first
     planned_total: float  # expected price of what's still to buy
+    balance: float  # all-time income − expenses, whatever the month
 
 
 class SettingsIO(BaseModel):
@@ -242,6 +243,8 @@ async def summary(
             WishItem.user_id == user.id, WishItem.transaction_id.is_(None)
         )
     )
+    signed = case((Transaction.kind == "income", Transaction.amount), else_=-Transaction.amount)
+    balance = await db.scalar(select(func.sum(signed)).where(mine))
     prefs = await db.get(FinanceSettings, user.id)
     return FinanceSummary.model_validate(
         {
@@ -258,6 +261,7 @@ async def summary(
             "income_by_category": by_category["income"],
             "categories": used,
             "planned_total": planned or 0,
+            "balance": balance or 0,
         }
     )
 

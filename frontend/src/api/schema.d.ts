@@ -2837,6 +2837,8 @@ export interface components {
             };
             /** Planned Total */
             planned_total: number;
+            /** Balance */
+            balance: number;
         };
         /** GoalIn */
         GoalIn: {

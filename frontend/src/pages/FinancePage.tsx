@@ -151,8 +151,8 @@ export function FinancePage() {
         <StatTile label={tr("Income")} value={money(now.income)} />
         <StatTile
           label={tr("Balance")}
-          value={money(now.income - now.expense)}
-          hint={tr("income − expenses")}
+          value={money(s.balance)}
+          hint={tr("all time · {0} this month", money(now.income - now.expense))}
         />
         <StatTile
           label={tr("Planned purchases")}

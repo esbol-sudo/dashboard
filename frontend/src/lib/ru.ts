@@ -537,7 +537,7 @@ export const ru = {
   "{0} less than the month before": "на {0} меньше, чем месяцем раньше",
   "same as the month before": "как месяцем раньше",
   Balance: "Остаток",
-  "income − expenses": "доходы − расходы",
+  "all time · {0} this month": "за всё время · за месяц {0}",
   "Planned purchases": "Планируемые покупки",
   "{0} on the list": "в списке: {0}",
   "By month": "По месяцам",
