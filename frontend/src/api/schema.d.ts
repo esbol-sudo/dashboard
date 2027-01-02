@@ -1256,6 +1256,45 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/library": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Items
+         * @description The latest finished first; the ones not finished yet by when they were added.
+         */
+        get: operations["list_items_library_get"];
+        put?: never;
+        /** Create Item */
+        post: operations["create_item_library_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/library/{item_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Item */
+        put: operations["update_item_library__item_id__put"];
+        post?: never;
+        /** Delete Item */
+        delete: operations["delete_item_library__item_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/islam/dhikrs": {
         parameters: {
             query?: never;
@@ -3057,6 +3096,74 @@ export interface components {
             p256dh: string;
             /** Auth */
             auth: string;
+        };
+        /** LibraryIn */
+        LibraryIn: {
+            /**
+             * Kind
+             * @default book
+             * @enum {string}
+             */
+            kind?: "book" | "film" | "series" | "video" | "link";
+            /**
+             * Status
+             * @default done
+             * @enum {string}
+             */
+            status?: "want" | "doing" | "done";
+            /** Title */
+            title: string;
+            /** Creator */
+            creator?: string | null;
+            /** Url */
+            url?: string | null;
+            /** Rating */
+            rating?: number | null;
+            /** Review */
+            review?: string | null;
+            /** Takeaways */
+            takeaways?: string | null;
+            /** Finished On */
+            finished_on?: string | null;
+        };
+        /** LibraryOut */
+        LibraryOut: {
+            /** Id */
+            id: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "book" | "film" | "series" | "video" | "link";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "want" | "doing" | "done";
+            /** Title */
+            title: string;
+            /** Creator */
+            creator: string | null;
+            /** Url */
+            url: string | null;
+            /** Rating */
+            rating: number | null;
+            /** Review */
+            review: string | null;
+            /** Takeaways */
+            takeaways: string | null;
+            /** Finished On */
+            finished_on: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
         };
         /** MarkIn */
         MarkIn: {
@@ -7663,6 +7770,135 @@ export interface operations {
             header?: never;
             path: {
                 note_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_items_library_get: {
+        parameters: {
+            query?: {
+                kind?: ("book" | "film" | "series" | "video" | "link") | null;
+                q?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_item_library_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LibraryIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_item_library__item_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LibraryIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_item_library__item_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: number;
             };
             cookie?: never;
         };

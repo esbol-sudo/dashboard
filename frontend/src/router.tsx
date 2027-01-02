@@ -9,6 +9,7 @@ import { HabitsPage } from "@/pages/HabitsPage";
 import { HealthPage } from "@/pages/HealthPage";
 import { InterviewsPage } from "@/pages/InterviewsPage";
 import { IslamPage } from "@/pages/IslamPage";
+import { LibraryPage } from "@/pages/LibraryPage";
 import { NotesPage } from "@/pages/NotesPage";
 import { PrepPage } from "@/pages/PrepPage";
 import { ScriptsPage } from "@/pages/ScriptsPage";
@@ -67,6 +68,7 @@ const gone = (path: string, to: string) =>
 const routeTree = rootRoute.addChildren([
   page("/", TodayPage),
   page("/notes", NotesPage),
+  page("/library", LibraryPage),
   gone("/calendar", "/notes"),
   moved("/metrics"),
   page("/habits", HabitsPage),

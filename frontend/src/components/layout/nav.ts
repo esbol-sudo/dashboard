@@ -5,6 +5,7 @@ import {
   Flame,
   GraduationCap,
   HeartPulse,
+  LibraryBig,
   ListTodo,
   MoonStar,
   MessageSquareText,
@@ -12,6 +13,7 @@ import {
   Sun,
   Wallet,
 } from "lucide-react";
+import { LIBRARY_NAME } from "@/components/library/kinds";
 import { tr } from "@/lib/i18n";
 
 export const NAV_GROUPS = [
@@ -20,6 +22,7 @@ export const NAV_GROUPS = [
     items: [
       { to: "/", label: tr("Today"), icon: Sun },
       { to: "/notes", label: tr("Notes"), icon: NotebookPen },
+      { to: "/library", label: LIBRARY_NAME, icon: LibraryBig },
       { to: "/habits", label: tr("Habits & metrics"), icon: Flame },
       { to: "/tasks", label: tr("Projects"), icon: ListTodo },
       { to: "/education", label: tr("Education"), icon: BookOpenCheck },

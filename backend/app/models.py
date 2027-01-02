@@ -44,6 +44,7 @@ from app.modules.islam.models import (
     RamadanPeriod,
     SavedAyah,
 )
+from app.modules.library.models import LibraryItem
 from app.modules.mcp.models import ApiToken
 from app.modules.notes.models import Note
 from app.modules.prep.models import PrepProgress
@@ -88,6 +89,7 @@ __all__ = [
     "PushSubscription",
     "Debt",
     "DebtPayment",
+    "LibraryItem",
     "Note",
     "SavingsAccount",
     "SavingsEntry",

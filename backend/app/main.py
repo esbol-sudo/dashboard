@@ -24,6 +24,7 @@ from app.modules.health.router import router as health_router
 from app.modules.interviews.router import router as interviews_router
 from app.modules.islam.prayer import router as prayer_router
 from app.modules.islam.router import router as islam_router
+from app.modules.library.router import router as library_router
 from app.modules.mcp import server as mcp_server
 from app.modules.mcp.tokens import router as tokens_router
 from app.modules.notes.router import router as notes_router
@@ -68,6 +69,7 @@ for r in (
     savings_router,
     debts_router,
     notes_router,
+    library_router,
     islam_router,
     prayer_router,
     scripts_router,
